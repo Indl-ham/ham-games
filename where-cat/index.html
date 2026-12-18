@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>고양이는 어디에?</title>
+<meta name="claude:search" content="in, on, under, next to, behind, in front of 같은 위치를 나타내는 영어 표현을 익히는 초등 영어 게임입니다. Put the cat under the desk 같은 문장을 읽거나 듣고 방 안의 고양이를 옮기거나, Where is the cat? 에 알맞은 문장을 고릅니다. 1~6모둠 대결.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Jua&display=swap" rel="stylesheet">
+<style>
+/* 세이지색 벽의 작은 방. 고양이 한 마리가 주인공 */
+:root{
+  --bg:#E7EEE2;--panel:#FFFFFF;--ink:#2B3A33;--muted:#62756B;--line:#C7D6C5;--acc:#E57A2E;
+  --wall:#DCE7D3;--floor:#D2A677;--ok:#1E8A55;--no:#C9443B;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:18px/1.55 Jua,system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button{font-family:Jua,system-ui,sans-serif;font-weight:400}
+.en{font-family:Fredoka,Jua,sans-serif;font-weight:500}
+main{max-width:1160px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.1}
+.top h1 small{font:500 .5em Fredoka,sans-serif;color:var(--muted);margin-left:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:18px;padding:22px;border:2px solid var(--line)}
+.lab{font-size:19px;margin:16px 0 8px}.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:18px Jua,sans-serif;color:var(--ink);width:100%;padding:8px 0}
+.lvdesc{color:var(--muted);font-size:16px;margin-top:6px}
+.preps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.preps div{background:var(--bg);border-radius:12px;padding:8px 10px}
+.preps b{font:600 20px Fredoka,sans-serif;display:block}
+.preps span{color:var(--muted);font-size:16px}
+
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.tm{border-radius:12px;padding:4px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:17px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-size:24px;font-weight:400}
+.who{color:var(--muted)}
+.say{font-family:Fredoka,sans-serif;font-weight:600;font-size:clamp(26px,3.6vw,38px);line-height:1.25;margin:4px 0}
+.ko{color:var(--muted);font-size:18px;min-height:26px}
+.room{border-radius:20px;overflow:hidden;border:3px solid var(--ink);margin-top:12px;background:var(--wall)}
+.room svg{display:block;width:100%;height:auto}
+.spot{cursor:pointer}
+.spot circle{fill:rgb(255 255 255 / .001);stroke:transparent;stroke-width:3}
+.spot.on circle{fill:rgb(255 255 255 / .35);stroke:#fff;stroke-dasharray:6 6}
+.spot.on:hover circle,.spot.on:focus-visible circle{stroke:var(--acc);fill:rgb(229 122 46 / .18)}
+.spot:focus{outline:none}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.choices button{font:500 22px Fredoka,sans-serif;min-height:58px}
+.choices button.right{background:#D8F1E4;border-color:var(--ok)}
+.choices button.wrong{background:#FADBD7;border-color:var(--no)}
+.choices button:disabled{opacity:1}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
+.fb{min-height:56px;margin-top:10px}
+.fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:2px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)}
+.rank .n{font-size:24px}.rank .nm{font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>고양이는 어디에? <small>Where's the cat?</small></h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">놀이 방법</div><div class="row" id="mBtns"></div>
+      <div class="lab">위치 낱말</div><div class="row" id="lvBtns"></div>
+      <div class="lvdesc" id="lvDesc"></div>
+      <div class="lab">한글 뜻</div><div class="row" id="kBtns"></div>
+      <div class="lab">모둠마다 몇 문제?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">시작</button></div>
+    </div>
+    <div class="box">
+      <div class="lab">위치를 나타내는 말</div>
+      <div class="preps">
+        <div><b>in</b><span>~ 안에</span></div><div><b>on</b><span>~ 위에 (닿아서)</span></div><div><b>under</b><span>~ 아래에</span></div>
+        <div><b>next to</b><span>~ 옆에</span></div><div><b>behind</b><span>~ 뒤에</span></div><div><b>in front of</b><span>~ 앞에</span></div>
+      </div>
+      <p style="color:var(--muted);margin:14px 0 0"><b>옮기기</b>: 문장을 읽거나 듣고 방 안의 동그라미를 눌러 고양이를 옮겨요.<br><b>문장 고르기</b>: 고양이가 있는 곳을 보고 <span class="en">Where is the cat?</span>에 알맞은 대답을 골라요.</p>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="bar">
+      <div>
+        <div class="who" id="who"></div>
+        <div class="say" id="say"></div>
+        <div class="ko" id="ko"></div>
+      </div>
+      <div class="ctl"><button id="speakBtn">🔊 듣기</button><button class="main" id="nextBtn" hidden>다음</button></div>
+    </div>
+    <div class="room" id="room"></div>
+    <div class="choices" id="choices"></div>
+    <div class="fb" id="fb"></div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div style="font-size:20px;color:var(--muted)">고양이 찾기 대장</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+/* 자리: prep, obj, 고양이 발 위치(x,y), 크기, 그리는 층(back: 가구 뒤, mid: 바구니 안, front: 가구 앞), 자세 */
+const SPOTS = [
+  { id: "onBed", prep: "on", obj: "bed", x: 205, y: 262, s: 1, layer: "front", lv: 0, ko: "침대 위에" },
+  { id: "underBed", prep: "under", obj: "bed", x: 200, y: 402, s: .78, layer: "front", lv: 0, ko: "침대 아래에", lie: 1 },
+  { id: "onDesk", prep: "on", obj: "desk", x: 470, y: 268, s: .9, layer: "front", lv: 0, ko: "책상 위에" },
+  { id: "underDesk", prep: "under", obj: "desk", x: 470, y: 402, s: .82, layer: "front", lv: 0, ko: "책상 아래에" },
+  { id: "inBasket", prep: "in", obj: "basket", x: 64, y: 392, s: .85, layer: "mid", lv: 0, ko: "바구니 안에" },
+  { id: "onBox", prep: "on", obj: "box", x: 712, y: 316, s: .9, layer: "front", lv: 0, ko: "상자 위에" },
+  { id: "nextBox", prep: "next to", obj: "box", x: 772, y: 402, s: .9, layer: "front", lv: 1, ko: "상자 옆에" },
+  { id: "behindBox", prep: "behind", obj: "box", x: 648, y: 334, s: .95, layer: "back", lv: 2, ko: "상자 뒤에" },
+  { id: "frontBox", prep: "in front of", obj: "box", x: 680, y: 452, s: 1, layer: "front", lv: 2, ko: "상자 앞에" },
+];
+const OBJ_KO = { bed: "침대", desk: "책상", basket: "바구니", box: "상자" };
+const LEVELS = [["in · on · under", "가장 기본이 되는 세 낱말"], ["+ next to", "옆에"], ["+ behind · in front of", "뒤에, 앞에까지 모두"]];
+
+/* 고양이 그림 (발 아래 가운데가 0,0) */
+function catSvg(x, y, s, lie, hidden) {
+  const c = "#F2A04E", d = "#D9772A", tail = lie ? `<path d="M30 -12 Q52 -14 54 -30" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/>` : `<path d="M14 -6 Q40 -4 36 -34 Q34 -46 26 -44" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`;
+  const body = lie
+    ? `<ellipse cx="4" cy="-14" rx="34" ry="14" fill="${c}"/><circle cx="-30" cy="-22" r="16" fill="${c}"/><path d="M-44 -30 L-42 -46 L-32 -36Z M-26 -37 L-18 -48 L-16 -33Z" fill="${c}"/><circle cx="-36" cy="-24" r="2.4" fill="#2B3A33"/><circle cx="-26" cy="-24" r="2.4" fill="#2B3A33"/><path d="M-6 -24 q6 -4 12 0 M10 -26 q6 -4 12 0" stroke="${d}" stroke-width="3" fill="none"/>`
+    : `<ellipse cx="0" cy="-22" rx="20" ry="22" fill="${c}"/><circle cx="0" cy="-54" r="18" fill="${c}"/><path d="M-16 -62 L-14 -80 L-3 -68Z M16 -62 L14 -80 L3 -68Z" fill="${c}"/><path d="M-12 -66 L-11 -74 L-6 -68Z M12 -66 L11 -74 L6 -68Z" fill="#F7C9A8"/><circle cx="-6" cy="-56" r="2.6" fill="#2B3A33"/><circle cx="6" cy="-56" r="2.6" fill="#2B3A33"/><path d="M-3 -49 L3 -49 L0 -46Z" fill="#C2554A"/><path d="M-10 -30 q10 -6 20 0 M-12 -20 q12 -6 24 0" stroke="${d}" stroke-width="3" fill="none"/><ellipse cx="-9" cy="-2" rx="7" ry="4" fill="#F7C9A8"/><ellipse cx="9" cy="-2" rx="7" ry="4" fill="#F7C9A8"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})" class="cat">${tail}${body}</g>`;
+}
+function roomSvg(Q) {
+  const sp = SPOTS.find(p => p.id === Q.cat);
+  const cat = layer => sp && sp.layer === layer ? catSvg(sp.x, sp.y, sp.s, sp.lie) : "";
+  let s = `<svg viewBox="0 0 820 470" role="img" aria-label="${sp ? esc(`고양이는 ${sp.ko} 있어요`) : "방"}">
+  <rect width="820" height="470" fill="var(--wall)"/>
+  ${[60, 200, 340, 480, 620, 760].map(x => `<circle cx="${x}" cy="70" r="5" fill="#C9D9BD"/><circle cx="${x + 70}" cy="150" r="5" fill="#C9D9BD"/>`).join("")}
+  <rect x="300" y="60" width="140" height="110" rx="8" fill="#BFE0F0" stroke="#fff" stroke-width="8"/><line x1="370" y1="60" x2="370" y2="170" stroke="#fff" stroke-width="5"/>
+  <rect y="330" width="820" height="140" fill="var(--floor)"/>
+  ${[0, 1, 2, 3, 4].map(i => `<line x1="0" y1="${350 + i * 26}" x2="820" y2="${350 + i * 26}" stroke="#B98B5E" stroke-width="2"/>`).join("")}
+  <rect y="322" width="820" height="10" fill="#B07C4D"/>`;
+  // 상자 뒤 고양이 (상자보다 먼저)
+  s += cat("back");
+  // 침대
+  s += `<rect x="96" y="180" width="22" height="200" rx="8" fill="#5D8C8A"/><rect x="110" y="262" width="210" height="28" rx="10" fill="#F4F1EA" stroke="#5D8C8A" stroke-width="3"/><rect x="112" y="250" width="62" height="20" rx="10" fill="#fff" stroke="#C7D6C5" stroke-width="2"/>
+    <rect x="110" y="290" width="215" height="46" rx="6" fill="#6FA3A0"/><rect x="118" y="336" width="14" height="66" fill="#4E7876"/><rect x="304" y="336" width="14" height="66" fill="#4E7876"/>`;
+  // 책상
+  s += `<rect x="380" y="268" width="180" height="16" rx="4" fill="#C98B4A"/><rect x="392" y="284" width="12" height="118" fill="#9E6A35"/><rect x="536" y="284" width="12" height="118" fill="#9E6A35"/><rect x="400" y="236" width="34" height="32" rx="4" fill="#E57A2E"/><rect x="510" y="214" width="10" height="54" fill="#6A7F74"/><path d="M500 214 h30 l-8 -16 h-14z" fill="#F4D35E"/>`;
+  // 바구니 (안의 고양이는 앞판 앞에 그리기 전에)
+  s += `<ellipse cx="64" cy="350" rx="50" ry="12" fill="#8C5A2E"/>`;
+  s += cat("mid");
+  s += `<path d="M14 350 L24 404 Q64 414 104 404 L114 350 Q64 364 14 350Z" fill="#C88A4C" stroke="#8C5A2E" stroke-width="3"/>${[0, 1, 2].map(i => `<path d="M18 ${366 + i * 13} Q64 ${378 + i * 13} 110 ${366 + i * 13}" fill="none" stroke="#8C5A2E" stroke-width="2"/>`).join("")}`;
+  // 상자
+  s += `<path d="M618 318 L640 300 L760 300 L738 318Z" fill="#E2B677" stroke="#9C6B33" stroke-width="2.5"/><rect x="618" y="318" width="120" height="96" fill="#D9A35E" stroke="#9C6B33" stroke-width="2.5"/><path d="M738 318 L760 300 V396 L738 414Z" fill="#C08742" stroke="#9C6B33" stroke-width="2.5"/><path d="M670 318 v30" stroke="#9C6B33" stroke-width="2"/><rect x="664" y="318" width="12" height="18" fill="#EFD3A4"/>`;
+  s += cat("front");
+  // 자리 동그라미
+  if (Q.spots) for (const p of SPOTS.filter(p => p.lv <= setup.lv)) {
+    const cy = p.y - 34 * p.s;
+    s += `<g class="spot${Q.spots ? " on" : ""}" data-s="${p.id}" tabindex="0" role="button" aria-label="${esc(p.ko)}"><circle cx="${p.x}" cy="${cy}" r="${30 * p.s + 4}"/></g>`;
+  }
+  return s + `</svg>`;
+}
+
+let setup = { n: 4, names: [], mode: 2, lv: 1, ko: 1, per: 4 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+function meow() { try { ac = ac || new AudioContext(); const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(780, t + .12); o.frequency.linearRampToValueAtTime(460, t + .35); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + .4); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .42); } catch (e) {} }
+function speak(text) { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = .85; speechSynthesis.speak(u); } catch (e) {} }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("mBtns", [[0, "옮기기"], [1, "문장 고르기"], [2, "번갈아"]], "mode");
+  opt("lvBtns", LEVELS.map((l, i) => [i, l[0]]), "lv");
+  opt("kBtns", [[1, "보여 주기"], [0, "숨기기"]], "ko");
+  opt("qBtns", [[3, "3문제"], [4, "4문제"], [6, "6문제"]], "per");
+  $("lvDesc").textContent = LEVELS[setup.lv][1];
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })), k: 0, total: setup.n * setup.per, last: null };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newQ() {
+  const pool = SPOTS.filter(p => p.lv <= setup.lv);
+  // 높은 단계는 새 낱말이 자주 나오게
+  const fresh = pool.filter(p => p.lv === setup.lv);
+  let sp; do sp = setup.lv && Math.random() < .45 ? pick(fresh) : pick(pool); while (G.last === sp.id);
+  G.last = sp.id;
+  const kind = setup.mode === 2 ? (G.k % 2 ? "choose" : "move") : setup.mode ? "choose" : "move";
+  const Q = { kind, ans: sp.id };
+  if (kind === "move") { let start; do start = pick(pool).id; while (start === sp.id); Q.cat = start; Q.spots = true; }
+  else {
+    Q.cat = sp.id;
+    const others = shuffle(pool.filter(p => p.id !== sp.id && (p.obj === sp.obj || p.prep === sp.prep))).concat(shuffle(pool.filter(p => p.id !== sp.id)));
+    const ids = [...new Set([sp.id, ...others.map(p => p.id)])].slice(0, 4);
+    Q.opts = shuffle(ids);
+  }
+  G.Q = Q; G.res = null; G.picked = null; render();
+  if (kind === "move") setTimeout(() => G && G.Q === Q && speak(`Put the cat ${sp.prep} the ${sp.obj}.`), 250);
+}
+function render() {
+  const t = team(), Q = G.Q, sp = SPOTS.find(p => p.id === Q.ans);
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span> 차례 · ${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째`;
+  if (Q.kind === "move") {
+    $("say").textContent = `Put the cat ${sp.prep} the ${sp.obj}.`;
+    $("ko").textContent = setup.ko || G.res ? `고양이를 ${sp.ko} 놓아요.` : "";
+    $("choices").innerHTML = "";
+  } else {
+    $("say").textContent = "Where is the cat?";
+    $("ko").textContent = setup.ko || G.res ? "고양이는 어디에 있나요?" : "";
+    $("choices").innerHTML = Q.opts.map((id, i) => { const p = SPOTS.find(s => s.id === id); let c = ""; if (G.res) { if (id === Q.ans) c = "right"; else if (i === G.picked) c = "wrong"; } return `<button data-o="${i}" class="${c}" ${G.res ? "disabled" : ""}>It's ${esc(p.prep)} the ${esc(p.obj)}.</button>`; }).join("");
+  }
+  $("room").innerHTML = roomSvg({ cat: Q.cat, spots: Q.kind === "move" && !G.res });
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 문제");
+  if (!G.res) $("fb").innerHTML = "";
+}
+function judge(ok, msg) {
+  G.res = ok ? "ok" : "no"; if (ok) { team().score++; meow(); setTimeout(() => tone(990, .12), 380); } else tone(180, .3, "square");
+  render();
+  $("fb").innerHTML = (ok ? `<h2 class="ok">Good job! +1</h2>` : `<h2 class="no">Oops! 아쉬워요</h2>`) + `<p>${msg}</p>`;
+  $("nextBtn").focus();
+}
+$("room").onclick = e => {
+  const g = e.target.closest(".spot"); if (!g || !G || G.res || G.Q.kind !== "move") return;
+  const id = g.dataset.s, p = SPOTS.find(s => s.id === id), a = SPOTS.find(s => s.id === G.Q.ans);
+  G.Q.cat = id; G.picked = id;
+  speak(`The cat is ${p.prep} the ${p.obj}.`);
+  judge(id === G.Q.ans, id === G.Q.ans ? `<span class="en">The cat is ${esc(a.prep)} the ${esc(a.obj)}.</span> 고양이는 ${a.ko} 있어요.` : `지금 고양이는 <span class="en">${esc(p.prep)} the ${esc(p.obj)}</span> (${p.ko}) 있어요. 정답은 <span class="en">${esc(a.prep)} the ${esc(a.obj)}</span>, 곧 ${a.ko} 놓아야 해요.`);
+  if (id !== G.Q.ans) setTimeout(() => { if (G && G.res === "no") { G.Q.cat = G.Q.ans; $("room").innerHTML = roomSvg({ cat: G.Q.ans }); } }, 1400);
+};
+$("room").onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest?.(".spot")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
+$("choices").onclick = e => {
+  const b = e.target.closest("button[data-o]"); if (!b || G.res) return;
+  G.picked = +b.dataset.o; const id = G.Q.opts[G.picked], a = SPOTS.find(s => s.id === G.Q.ans);
+  speak(`It's ${a.prep} the ${a.obj}.`);
+  judge(id === G.Q.ans, `<span class="en">It's ${esc(a.prep)} the ${esc(a.obj)}.</span> 고양이는 ${a.ko} 있어요.`);
+};
+$("speakBtn").onclick = () => { if (!G) return; const Q = G.Q, a = SPOTS.find(s => s.id === Q.ans); speak(Q.kind === "move" ? `Put the cat ${a.prep} the ${a.obj}.` : "Where is the cat?"); };
+function next() { G.k++; if (G.k >= G.total) return finish(); newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score} / ${setup.per}점` : tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie || G.tm.length === 1 ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span style="font-size:22px">${t.score} / ${setup.per}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; try { speechSynthesis.cancel(); } catch (e) {} show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

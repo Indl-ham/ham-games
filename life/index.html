@@ -93,6 +93,24 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .hist li.big-ev .t{font-weight:700}
 .hist li.new{animation:flash 1s}
 .hist li.bad .a{color:#C9303D}
+.hist li.quiet .t{color:#9AA1B5}
+.hist li.fact .t{color:#3D6FB6;font-size:.92rem}
+.hist li.fact .t::before{content:"📊 "}
+.cd{color:var(--mute);font-size:.85rem;margin:10px 0 0}
+.lmap{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:360px;margin:0 auto}
+.lmap i{aspect-ratio:1;border-radius:2px;background:#EEF0F6}
+.lmap i.exp{outline:2px solid var(--ink);outline-offset:-1px}
+.lmap i.now{outline:2px solid var(--acc);outline-offset:-1px}
+.lmap-k{display:flex;justify-content:center;align-items:center;gap:6px;font-size:.8rem;color:var(--mute);margin-top:6px}
+.lmap-k b{display:inline-block;width:60px;height:8px;border-radius:2px;background:linear-gradient(90deg,#8FA0C8,#F5A623)}
+.cert{text-align:left}
+.cert h2{font-size:1.6rem;text-align:center}
+.cert .no{text-align:center;color:var(--mute);font-size:.85rem;margin-bottom:10px}
+.cert dl{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;border-top:2px dashed #C9CEDC;padding-top:10px}
+.cert dt{color:var(--mute)}
+.cert dd{font-weight:700}
+.fam{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;text-align:left;font-size:.88rem;margin-top:12px;border-top:1px dashed #D4D8E4;padding-top:10px}
+.fam span.gone{color:#A3A9BA;text-decoration:line-through}
 .hist li.bad .t{color:#9E2230}
 .stage.hit::after{content:"";position:absolute;inset:0;background:#E8505B;mix-blend-mode:multiply;animation:hit 1.2s forwards;pointer-events:none}
 @keyframes hit{from{opacity:.55}to{opacity:0}}
@@ -145,6 +163,11 @@ dialog p{margin:6px 0 12px}
     <div class="box past hidden" id="past" style="margin-top:14px"></div>
   </section>
 
+  <!-- 출생 신고 -->
+  <section id="certS" class="hidden">
+    <div class="box cert" id="certBox"></div>
+  </section>
+
   <!-- 사는 중 -->
   <section id="play" class="hidden" style="display:grid;gap:14px">
     <div class="box stage">
@@ -159,16 +182,23 @@ dialog p{margin:6px 0 12px}
         <button class="btn alt" id="stepBtn">한 해 ▸</button>
       </div>
       <div class="yrbar" aria-hidden="true"><i id="yrFill"></i></div>
+      <div class="lmap-k" id="spdNote">1년 ≈ 12초</div>
     </div>
     <div class="box">
       <div class="chips" id="chips"></div>
       <div class="stats" id="stats"></div>
+      <div class="fam" id="fam"></div>
     </div>
     <div class="box">
       <div class="sec-t" id="actT">올해 무엇에 힘쓸까요?</div>
       <div class="acts" id="acts"></div>
       <div class="life" id="life"></div>
       <div class="hint" id="hint"></div>
+    </div>
+    <div class="box">
+      <div class="sec-t">인생 지도</div>
+      <div class="lmap" id="lmap"></div>
+      <div class="lmap-k">한 칸 = 1년</div><div class="lmap-k">덜 행복 <b></b> 더 행복 · 굵은 테두리 = 기대수명</div>
     </div>
     <div class="box hist">
       <div class="sec-t">생애 이력</div>
@@ -187,6 +217,11 @@ dialog p{margin:6px 0 12px}
       <div class="achs" id="achs"></div>
       <div class="years"><button class="btn go" id="againBtn">새 인생 시작</button></div>
     </div>
+    <div class="box">
+      <div class="sec-t">인생 지도</div>
+      <div class="lmap" id="lmap2"></div>
+      <div class="lmap-k">한 칸 = 1년</div><div class="lmap-k">덜 행복 <b></b> 더 행복 · 굵은 테두리 = 기대수명</div>
+    </div>
     <div class="box hist">
       <div class="sec-t">생애 이력 전체</div>
       <ol id="hist2"></ol>
@@ -194,7 +229,7 @@ dialog p{margin:6px 0 12px}
   </section>
 </main>
 
-<dialog id="dlg"><h3 id="dT"></h3><p id="dP"></p><div class="dch" id="dC"></div></dialog>
+<dialog id="dlg"><h3 id="dT"></h3><p id="dP"></p><div class="dch" id="dC"></div><p class="cd" id="dCd" hidden></p></dialog>
 
 <script>
 {
@@ -293,7 +328,7 @@ function fx(o) {
     else S[k] = clamp(S[k] + o[k]);
   }
 }
-function log(t, big, bad) { S.log.push({ a: S.age, t, big: !!big, bad: !!bad, n: S.log.length }); if (bad) S.hit = true; }
+function log(t, big, bad, fact) { S.log.push({ a: S.age, t, big: !!big, bad: !!bad, fact: !!fact, n: S.log.length }); if (bad) S.hit = true; }
 function give(id) { if (!S.ach.includes(id)) { S.ach.push(id); log(`${ACH[id][0]} 이룬 일: ${ACH[id][1]}`, true); } }
 const once = id => S.once[id] ? false : (S.once[id] = 1, true);
 const studying = () => !!S.edu.stage;
@@ -323,13 +358,25 @@ function place() {
 }
 
 // ---------- 태어나기 ----------
+// 한국 시·도 (인구 비율에 가깝게), 사는 곳의 모습
+const REGIONS = [["서울", 18, "c"], ["경기", 27, "m"], ["부산", 6, "c"], ["인천", 6, "c"], ["대구", 5, "c"], ["경남", 6, "m"], ["경북", 5, "r"], ["충남", 4, "m"],
+  ["전남", 3, "r"], ["전북", 3, "r"], ["충북", 3, "m"], ["강원", 3, "r"], ["대전", 3, "c"], ["광주", 3, "c"], ["울산", 2, "c"], ["제주", 1, "i"], ["세종", 1, "c"]];
+const MOMN = ["지영", "수진", "은정", "미영", "혜진", "현정", "지은", "선영", "정은", "민정", "유진", "소영"];
+const DADN = ["성민", "정훈", "동현", "준호", "성호", "재훈", "상현", "민수", "지훈", "현우", "영진", "태호"];
+const HOMES = [["자가", 57], ["전세", 15], ["월세", 24], ["부모님 댁에 함께", 4]];
+const LIFE_EXP = [80.6, 86.4];     // 통계청 2023년 생명표: 남·여 기대수명
+// 가족이 해마다 나이 들고, 나이에 따라 세상을 떠날 수 있음
+function famDies(m) { return chance(Math.min(.9, 0.05 * Math.exp((m.age - 80) / 9) * (m.g ? .72 : 1.05))); }
 function born(g) {
   const sur = pick(SUR), nm = randName(g);
-  const town = R(0, TOWNS.length - 1), wealth = wpick([0, 1, 2, 3], [25, 45, 22, 8]);
+  const reg = wpick(REGIONS, REGIONS.map(r => r[1]));
+  const town = { c: 1, i: 4, r: pick([2, 3, 0]), m: pick([1, 3, 0]) }[reg[2]];
+  const q = R(1, 5), wealth = [0, 0, 1, 1, 2, 3][q] ?? 1;
   const per = pick(PERS);
   S = {
     g, name: sur + nm, given: nm, age: 0, town, wealth, per: per[0],
     hp: R(55, 88), joy: R(55, 78), smart: R(15, 50), social: R(15, 50), fit: R(15, 50), art: R(15, 50),
+    region: reg[0], rtype: { c: "도시", i: "섬", r: "농촌", m: pick(["도시", "읍내"]) }[reg[2]], q, joyHist: [],
     m: 0, evAt: -1, badAt: -1, armyM: 0, loan: 0, money: 0, look: randLook(g), edu: { stage: null }, eduLv: 0, exam: 0, job: null, retired: false, pension: 0,
     partner: null, married: false, kids: [], grand: 0, house: false, pet: null, trips: 0, vol: 0, friend: null,
     dream: null, ach: [], log: [], once: {}, act: null, big: false, joySum: 0, yrs: 0, dead: false, cause: ""
@@ -337,14 +384,28 @@ function born(g) {
   const tal = pick(Object.keys(TALENT));
   S[tal] = clamp(S[tal] + 18);
   fx(per[1]);
-  const season = pick(SEASONS);
+  const month = R(1, 12);
   const pj = [pick(PJOBS), pick(PJOBS)];
   const sibs = wpick([0, 1, 2, 3], [35, 40, 18, 7]);
   const older = sibs ? R(0, sibs) : 0;
-  log(`${season}날, ${TOWNS[town][1]} ${TOWNS[town][0]}의 ${WEALTH[wealth]} 집에서 ${g ? "딸" : "아들"}로 태어났어요. 이름은 ${S.name}.`, true);
-  log(`아빠는 ${pj[0]}, 엄마는 ${pj[1]}예요.` + (sibs ? ` 형제는 ${sibs}명${older ? `(위로 ${older}명)` : ""}이에요.` : " 외동이에요."));
+  const momAge = clamp(Math.round(33 + (Math.random() + Math.random() + Math.random() - 1.5) * 5) + older * 2, 22, 45);
+  const dadAge = momAge + R(-1, 5);
+  const home = wpick(HOMES.map(h => h[0]), HOMES.map(h => h[1]));
+  S.fam = [
+    { rel: "아빠", name: sur + pick(DADN), age: dadAge, g: 0, job: pj[0], alive: true },
+    { rel: "엄마", name: pick(SUR) + pick(MOMN), age: momAge, g: 1, job: pj[1], alive: true },
+    { rel: "친할아버지", age: dadAge + R(25, 33), g: 0 }, { rel: "친할머니", age: dadAge + R(23, 31), g: 1 },
+    { rel: "외할아버지", age: momAge + R(25, 33), g: 0 }, { rel: "외할머니", age: momAge + R(23, 31), g: 1 }
+  ];
+  // 이미 떠나신 조부모님
+  for (const m of S.fam.slice(2)) { m.alive = true; for (let a = m.age - 40; a < m.age; a++) if (a > 50 && famDies({ age: a, g: m.g })) { m.alive = false; break; } }
+  S.siblings = sibs; S.older = older; S.home = home; S.bornM = month;
+  S.cert = { month, home, momAge, dadAge, order: older === 0 ? "첫째" : ["", "둘째", "셋째", "넷째"][older] || `${older + 1}째` };
+  log(`2026년 ${month}월, ${reg[0]}의 ${S.rtype} ${WEALTH[wealth]} 집에서 ${g ? "딸" : "아들"}로 태어났어요. ${S.cert.order}예요. 이름은 ${S.name}.`, true);
+  log(`아빠 ${dadAge}세(${pj[0]}), 엄마 ${momAge}세(${pj[1]}). 집은 ${home}예요.` + (sibs ? ` 형제는 ${sibs}명이에요.` : " 외동이에요."));
   log(`${per[0]} 아이예요. 타고난 재능은 '${TALENT[tal]}'!`);
-  S.siblings = sibs;
+  const gone = S.fam.slice(2).filter(m => !m.alive).map(m => m.rel);
+  if (gone.length) log(`${gone.join("·")}는 내가 태어나기 전에 하늘나라로 떠나셨어요.`);
 }
 
 // ---------- 해마다 할 일 ----------
@@ -499,6 +560,7 @@ function marryDlg() {
   runQ(render);
 }
 function wed(cost, joy) {
+  log("요즘 한국에서 처음 결혼하는 평균 나이는 남자 약 34세, 여자 약 31세예요.", false, false, true);
   S.big = true; S.married = true; fx({ money: -cost, joy, social: 2 }); give("marry");
   return { t: `${j(S.partner.name, "과", "와")} 결혼했어요! 💍`, big: true };
 }
@@ -609,7 +671,6 @@ const E = [
     { t: "1000만 원을 보탠다", f: () => { if (chance(.55)) { fx({ money: 1500, joy: 3, social: 2 }); return "친구 가게가 잘 되어 2500만 원으로 돌려받았어요!"; } fx({ money: -1000, joy: -3 }); return "친구 가게가 문을 닫아 보탠 돈을 잃었어요."; } },
     { t: "정중히 거절한다", f: () => { fx({ social: -1 }); return "돈을 보태 달라는 친구의 부탁을 정중히 거절했어요."; } }] },
   { a: [30, 90], w: 2, c: () => S.friend, f: () => { fx({ joy: 6 }); if (S.age >= 50) give("friend"); return `어릴 적 단짝 ${j(S.friend, "과", "와")} 오랜만에 만나 밤새 웃었어요. 🫶`; } },
-  { a: [45, 70], w: 2, o: "parents", f: () => { fx({ joy: -8 }); return { t: "부모님이 오랜 삶을 마치고 하늘나라로 떠나셨어요. 고마웠다는 말을 많이 했어요.", big: true }; } },
   { a: [45, 70], w: 1, o: "inherit", c: () => S.wealth >= 2, f: () => { const m = S.wealth === 3 ? 30000 : 8000; fx({ money: m }); return `부모님이 남겨 주신 ${won(m)}을 물려받았어요.`; } },
   { a: [35, 90], w: 1, c: () => S.smart + S.art > 135 && !S.ach.includes("book"), f: () => { give("book"); fx({ money: 500, joy: 6 }); return { t: "내 이야기를 담은 책을 펴냈어요! 📖", big: true }; } },
   { a: [20, 95], w: 2, f: () => { fx({ joy: 3 }); return pick(["비 갠 오후, 쌍무지개를 봤어요. 🌈", "밤하늘에서 별똥별을 보고 소원을 빌었어요. 🌠", "오래된 사진첩을 보며 한참 웃었어요. 📷", "동네 고양이가 매일 인사하러 와요. 🐈"]); } },
@@ -643,14 +704,14 @@ function randomEvent() {
   const e = wpick(pool, pool.map(x => x.w));
   if (e.o) S.once[e.o] = 1;
   if (e.f) { const r = e.f(); if (r) logR(r); return; }
-  Q.push({ t: `${a}세 ${S.m}개월째, 어느 날`, p: e.q, ch: e.ch });
+  Q.push({ t: `${a}세 ${S.m}개월째, 어느 날`, p: e.q, ch: e.ch, minor: true });
 }
 function logR(r) { if (typeof r === "string") log(r); else if (r) log(r.t, r.big, r.bad); }
 
 // ---------- 나이마다 정해진 일 ----------
 function milestones() {
   const a = S.age;
-  if (a === 1) log("첫걸음을 뗐어요! 👣");
+  if (a === 1) { log("첫걸음을 뗐어요! 👣"); log("한국에서 태어난 아기 1,000명 중 약 997명이 첫 돌을 맞아요.", false, false, true); }
   if (a === 2) log(`처음 한 말은 "${pick(["엄마", "아빠", "맘마", "멍멍", "까까"])}"였어요.`);
   if (a === 5) log("유치원에 다니기 시작했어요. 🐣");
   if (a === 7) { log("초등학교에 입학했어요! 🎒", true); give("school"); }
@@ -660,6 +721,7 @@ function milestones() {
     S.exam = clamp(9 - Math.floor((S.smart + R(-12, 12)) / 11), 1, 9);
     log(`대학 입학 시험을 봤어요. 결과는 ${S.exam}등급! ${S.exam <= 2 ? "🎯" : ""}`, true);
   }
+  if (a === 18) log("한국 고등학교 졸업생 10명 중 약 7명이 대학에 가요.", false, false, true);
   if (a === 19) pathDlg();
   if (a === 20 && S.g === 0 && !S.once.army) {
     S.once.army = 1; S.armyM = 18;
@@ -676,7 +738,9 @@ function milestones() {
     if (ka >= 27 && ka <= 38 && chance(.12) && S.grand < 6) { S.grand++; fx({ joy: 8 }); give("grand"); log(`${k.name}에게 아기가 생겨 손주를 보았어요! 🧸`, true); }
   }
   if (S.pet && a - S.pet.born >= 13 && chance(.35)) { fx({ joy: -6 }); log(`오랜 친구 ${S.pet.kind} ${j(S.pet.name, "이", "가")} 무지개다리를 건넜어요. 함께해서 행복했어.`); S.pet = null; }
-  if (a === 80) give("a80");
+  if (a === 65) log("한국에서는 65세부터 노인으로 보고, 기초연금 같은 도움을 받을 수 있어요.", false, false, true);
+  if (a === 80) { give("a80"); log(`같은 해 태어난 ${S.g ? "여자" : "남자"} 중 약 ${S.g ? 80 : 62}%가 80세를 맞아요.`, false, false, true); }
+  if (a === 90) log(`같은 해 태어난 ${S.g ? "여자" : "남자"} 중 약 ${S.g ? 45 : 25}%가 90세를 맞아요.`, false, false, true);
   if (a === 100) give("a100");
 }
 function pathDlg() {
@@ -739,6 +803,16 @@ function natural() {
   else delete S.once.debt;
   if (S.money >= 100000) give("rich");
   if (S.partner) S.partner.years++;
+  for (const f of S.fam || []) {
+    if (!f.alive) continue;
+    f.age++;
+    if (famDies(f)) {
+      f.alive = false;
+      const par = f.rel === "아빠" || f.rel === "엄마";
+      fx({ joy: par ? -10 : -5 });
+      log(`${f.rel}${par ? "가" : "께서"} ${f.age}세로 하늘나라로 떠나셨어요.${par ? " 고마웠다는 말을 많이 했어요." : ""}`, par);
+    }
+  }
   if (S.ill) {
     fx({ hp: -R(1, 4), joy: -2 });
     if (a < 19 && chance(.5)) { S.ill = false; log("부모님과 병원을 다니며 치료해서 병이 나았어요. 💪", true); }
@@ -770,6 +844,8 @@ function monthStep(after) {
     const act = curActs().find(x => x.id === S.act);
     if (act) act.f();
     S.joySum += S.joy; S.yrs++;
+    (S.joyHist ||= []).push(S.joy);
+    if (!S.log.some(e => e.a === S.age)) S.log.push({ a: S.age, t: pick(["조용히 지나간 한 해였어요.", "별일 없이 하루하루를 보냈어요.", "평범하고 무난한 한 해였어요."]), quiet: true, n: S.log.length });
     if (deathCheck()) { runQ(() => die()); return; }
     S.age++; S.big = false;
     natural();
@@ -798,11 +874,25 @@ function runQ(done) {
     b.innerHTML = `<span></span>${c.sub ? "<small></small>" : ""}`;
     b.firstChild.textContent = c.t;
     if (c.sub) b.lastChild.textContent = c.sub;
-    b.onclick = () => { dlg.close(); logR(c.f && c.f()); renderQuiet(); runQ(done); };
+    b.onclick = () => { clearInterval(cdT); dlg.close(); logR(c.f && c.f()); renderQuiet(); runQ(done); };
     box.appendChild(b);
   });
+  // 작은 선택: 시간이 흐르는 중이면 10초 뒤 저절로 정해짐. 큰 결정은 고를 때까지 기다림.
+  const cd = $("dCd");
+  clearInterval(cdT);
+  if (it.minor && running) {
+    let left = 10;
+    cd.hidden = false; cd.textContent = `작은 선택이에요. ${left}초 안에 고르지 않으면 저절로 정해져요.`;
+    cdT = setInterval(() => {
+      if (--left > 0) { cd.textContent = `작은 선택이에요. ${left}초 안에 고르지 않으면 저절로 정해져요.`; return; }
+      clearInterval(cdT);
+      const ok = [...box.querySelectorAll("button:not([disabled])")];
+      pick(ok).click();
+    }, 1000);
+  } else { cd.hidden = !it.ch || it.ch.length < 2 || it.minor; cd.textContent = "중요한 결정이에요. 고를 때까지 시간이 멈춰 있어요."; }
   dlg.showModal();
 }
+let cdT = null;
 $("dlg").addEventListener("cancel", e => e.preventDefault());
 
 // ---------- 픽셀 그림 ----------
@@ -955,7 +1045,36 @@ function genderPreview(g) {
 }
 
 // ---------- 화면 그리기 ----------
-function show(id) { ["setup", "play", "end"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
+function lmap(el) {
+  const exp = Math.round(LIFE_EXP[S.g]), n = Math.max(100, Math.ceil((S.age + 1) / 10) * 10);
+  let h = "";
+  for (let i = 0; i < n; i++) {
+    const j_ = S.joyHist[i];
+    const bg = j_ == null ? "" : `background:color-mix(in oklab,#F5A623 ${clamp(Math.round((j_ - 25) / 65 * 100))}%,#8FA0C8)`;
+    h += `<i style="${bg}" class="${i === exp ? "exp" : ""} ${i === S.age && !S.dead ? "now" : ""}" title="${i}세"></i>`;
+  }
+  el.innerHTML = h;
+}
+function renderCert() {
+  const c = S.cert, f = S.fam;
+  const no = `KOR-2026-${String(Math.floor(Math.random() * 9e6) + 1e6)}`;
+  $("certBox").innerHTML = `<h2>출생 신고</h2><p class="no">No. ${no}</p><dl>
+    <dt>이름</dt><dd>${S.name}</dd>
+    <dt>성별</dt><dd>${S.g ? "여자" : "남자"}</dd>
+    <dt>태어난 때</dt><dd>2026년 ${c.month}월</dd>
+    <dt>태어난 곳</dt><dd>${S.region} (${S.rtype})</dd>
+    <dt>가정 형편</dt><dd>${S.q}분위 · 우리나라 안에서 ${["", "가장 어려운 20%", "아래쪽 20~40%", "가운데 40~60%", "위쪽 20~40%", "가장 넉넉한 20%"][S.q]}</dd>
+    <dt>부모님</dt><dd>아빠 ${c.dadAge}세 · ${f[0].job}<br>엄마 ${c.momAge}세 · ${f[1].job}</dd>
+    <dt>집</dt><dd>${c.home}</dd>
+    <dt>형제 순서</dt><dd>${c.order}${S.siblings ? ` (형제 ${S.siblings}명)` : " (외동)"}</dd>
+    <dt>성격</dt><dd>${S.per}</dd>
+    <dt>기대수명</dt><dd>${LIFE_EXP[S.g]}세 <small style="font-weight:400;color:var(--mute)">(한국 ${S.g ? "여자" : "남자"}, 2023년 생명표)</small></dd>
+  </dl>
+  <p class="rand-note">기대수명은 평균일 뿐이에요. 어떻게 사느냐, 그리고 운에 따라 더 길 수도 짧을 수도 있어요.</p>
+  <div class="years"><button class="btn go" id="startLife">삶을 시작하기</button></div>`;
+  $("startLife").onclick = () => { running = true; show("play"); render(); schedule(); window.scrollTo(0, 0); };
+}
+function show(id) { ["setup", "certS", "play", "end"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
 function renderSetup() {
   $("gBtns").innerHTML = [["남자아이", 0], ["여자아이", 1]].map(([t, g]) => `<button class="btn gbtn" data-g="${g}" aria-pressed="${setup.g === g}">${genderPreview(g)}<b>${t}</b></button>`).join("");
   const past = loadPast();
@@ -972,9 +1091,10 @@ function render() {
   $("stg").textContent = stageName();
   $("ageT").textContent = `${S.age}세`;
   $("monT").textContent = `${S.m || 0}개월`;
+  lmap($("lmap"));
   const jb = S.job ? JOB[S.job.id] : null;
   $("chips").innerHTML = [
-    `<span class="chip">${TOWNS[S.town][1]} ${TOWNS[S.town][0]}</span>`,
+    `<span class="chip">📍 ${S.region || TOWNS[S.town][0]}${S.rtype ? " " + S.rtype : ""}</span>`,
     `<span class="chip">${S.per} 성격</span>`,
     S.age >= 14 ? `<span class="chip money ${S.money < 0 ? "neg" : ""}">💰 ${won(S.money)}</span>` : "",
     jb ? `<span class="chip">${jb.i} ${jb.n}</span>` : "",
@@ -984,6 +1104,8 @@ function render() {
     S.ill ? `<span class="chip money neg">🤒 병을 앓는 중 · 병원 치료 필요</span>` : "",
     S.dream && !S.ach.includes("dream") ? `<span class="chip">꿈: ${JOB[S.dream].n}</span>` : ""
   ].join("");
+  $("fam").innerHTML = (S.fam || []).map(f => `<span class="${f.alive ? "" : "gone"}">${f.rel} ${f.alive ? f.age + "세" : "(떠나심)"}${f.job && f.alive ? " · " + f.job : ""}</span>`).join("")
+    + (S.siblings ? `<span>형제 ${S.siblings}명 (${S.cert ? S.cert.order : ""})</span>` : "");
   $("stats").innerHTML = STATS.map(([k, n]) => `<div class="stat"><label>${n} <b>${S[k]}</b></label><div class="bar"><i style="width:${S[k]}%;background:var(--${k})"></i></div></div>`).join("");
   const acts = curActs();
   $("actT").textContent = S.age <= 2 ? "아기는 무엇을 하며 자랄까요?" : "올해 무엇에 힘쓸까요?";
@@ -997,7 +1119,7 @@ function render() {
   // 생애 이력 (최근이 위)
   const ol = $("hist");
   if (S.log.length !== lastLogN || !ol.children.length) {
-  ol.innerHTML = S.log.slice().reverse().map(e => `<li class="${e.big ? "big-ev" : ""} ${e.bad ? "bad" : ""} ${e.n >= lastLogN ? "new" : ""}"><span class="a">${e.a}세</span><span class="t"></span></li>`).join("");
+  ol.innerHTML = S.log.slice().reverse().map(e => `<li class="${e.big ? "big-ev" : ""} ${e.bad ? "bad" : ""} ${e.quiet ? "quiet" : ""} ${e.fact ? "fact" : ""} ${e.n >= lastLogN ? "new" : ""}"><span class="a">${e.a}세</span><span class="t"></span></li>`).join("");
   S.log.slice().reverse().forEach((e, i) => ol.children[i].lastChild.textContent = e.t);
   lastLogN = S.log.length;
   }
@@ -1016,6 +1138,7 @@ let running = true, speed = 1, tId = null;
 function renderClock() {
   $("playBtn").textContent = running ? "⏸ 멈춤" : "▶ 흐르기";
   $("stepBtn").disabled = busy || running;
+  $("spdNote").textContent = `1년 ≈ ${+(12 / speed).toFixed(2)}초 · 중요한 결정이 오면 시간이 멈춰요`;
   $("spd").innerHTML = SPEEDS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === speed}">${v}배</button>`).join("");
 }
 function schedule() {
@@ -1044,7 +1167,7 @@ $("stepBtn").onclick = () => {
 $("spd").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; speed = +b.dataset.s; renderClock(); schedule(); };
 // 결정 대화상자가 열려 있는 동안은 시간이 멈추고, 닫히면 다시 흐름
 $("dlg").addEventListener("close", () => { if (!busy) setTimeout(() => { if (!$("dlg").open && !busy) schedule(); }, 0); });
-$("bornBtn").onclick = () => { born(setup.g); planYear(); lastLogN = -1; busy = false; running = true; show("play"); render(); schedule(); window.scrollTo(0, 0); };
+$("bornBtn").onclick = () => { born(setup.g); planYear(); lastLogN = -1; busy = false; running = false; renderCert(); show("certS"); window.scrollTo(0, 0); };
 $("againBtn").onclick = () => { S = null; renderSetup(); show("setup"); window.scrollTo(0, 0); };
 
 // ---------- 끝 ----------
@@ -1071,12 +1194,13 @@ function die() {
 }
 function renderEnd(sc) {
   $("scene2").innerHTML = nightScene();
+  lmap($("lmap2"));
   $("endT").textContent = `${S.name}의 ${S.age}년`;
   $("endC").textContent = `${title()} · ${S.cause}`;
   $("sum").innerHTML = `<div>인생 점수<b>${sc ?? score()}</b></div><div>평균 행복<b>${S.yrs ? Math.round(S.joySum / S.yrs) : 0}</b></div><div>${S.money < 0 ? "남은 빚" : "남긴 돈"}<b style="font-size:1.05rem;line-height:1.9">${won(S.money)}</b></div>`;
   $("achs").innerHTML = S.ach.length ? S.ach.map(id => `<span>${ACH[id][0]} ${ACH[id][1]}</span>`).join("") : `<span>조용하고 평범한 삶</span>`;
   const ol = $("hist2");
-  ol.innerHTML = S.log.map(e => `<li class="${e.big ? "big-ev" : ""} ${e.bad ? "bad" : ""}"><span class="a">${e.a}세</span><span class="t"></span></li>`).join("");
+  ol.innerHTML = S.log.map(e => `<li class="${e.big ? "big-ev" : ""} ${e.bad ? "bad" : ""} ${e.quiet ? "quiet" : ""} ${e.fact ? "fact" : ""}"><span class="a">${e.a}세</span><span class="t"></span></li>`).join("");
   S.log.forEach((e, i) => ol.children[i].lastChild.textContent = e.t);
   show("end"); window.scrollTo(0, 0);
 }
@@ -1088,7 +1212,7 @@ function boot(d) {
   if (d && d.setup) setup = d.setup;
   renderSetup();
   if (d && d.S && Array.isArray(d.S.log)) {
-    S = d.S;
+    S = d.S; S.joyHist ||= []; S.fam ||= [];
     if (S.dead) renderEnd(); else { show("play"); lastLogN = -1; render(); schedule(); }
   } else show("setup");
 }

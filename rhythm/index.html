@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>리듬 메아리</title>
+<meta name="claude:search" content="4분음표, 8분음표, 2분음표, 4분쉼표, 16분음표 리듬을 듣고 악보 카드를 고르거나, 악보를 보고 북을 두드려 따라 치는 음악 리듬 게임입니다. 박자에 맞게 친 정도를 점수로 보여 주며 1~6모둠이 차례로 겨룹니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 산호빛 음악실과 커다란 북. 북이 주인공 */
+:root{
+  --bg:#FFD9CE;--panel:#FFF6F1;--ink:#24264A;--muted:#6A5F79;--line:#F2B6A6;--acc:#24264A;
+  --hot:#FF6B5B;--wood:#C9864E;--skin:#FFF1D8;--ok:#14895A;--no:#D23C35;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+  background-image:repeating-linear-gradient(180deg,transparent 0 46px,rgb(36 38 74 / .07) 46px 48px)}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+main{max-width:1100px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:#fff}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button.main{background:var(--ink);color:#fff}
+button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(32px,5vw,48px);line-height:1.1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:22px;padding:22px;border:2px solid var(--ink)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px;background:#fff}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:18px Jua,sans-serif;color:var(--ink);width:100%;padding:8px 0}
+.lvdesc{color:var(--muted);font-size:16px;margin-top:6px}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.legend div{background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px;text-align:center}
+.legend svg{width:100%;height:60px;display:block}
+.legend b{font-family:Jua,sans-serif;font-weight:400;display:block;font-size:16px}
+.legend small{color:var(--muted)}
+
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.tm{border-radius:14px;padding:4px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:17px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
+.who{color:var(--muted)}
+.q{font-family:Jua,sans-serif;font-size:clamp(22px,3vw,28px);margin:4px 0 12px}
+.beats{display:flex;gap:14px;justify-content:center;margin:6px 0 14px}
+.beats span{width:22px;height:22px;border-radius:50%;border:3px solid var(--ink);background:#fff;transition:background .08s,transform .08s}
+.beats span.on{background:var(--hot);transform:scale(1.25)}
+.count{font:400 64px/1 Jua,sans-serif;text-align:center;min-height:64px;color:var(--hot)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:620px){.cards{grid-template-columns:minmax(0,1fr)}}
+.cards button{border-radius:18px;padding:6px;background:#fff;min-height:0;display:block;position:relative}
+.cards button svg{display:block;width:100%;height:auto}
+.cards button .no{position:absolute;left:12px;top:6px;font-size:16px;color:var(--muted)}
+.cards button.right{border-color:var(--ok);background:#DDF4E8;border-width:4px}
+.cards button.wrong{border-color:var(--no);background:#FBDAD6;border-width:4px}
+.cards button:disabled{opacity:1}
+.score{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:6px;max-width:640px;margin:0 auto}
+.score svg{display:block;width:100%;height:auto}
+.padWrap{display:flex;justify-content:center;margin:16px 0}
+#pad{width:min(300px,70vw);aspect-ratio:1;border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 50% 46%,var(--skin) 0 58%,#F3D9AF 59% 62%,var(--wood) 63% 100%);box-shadow:0 12px 0 #8C552A,inset 0 0 0 6px #8C552A;font:400 26px Jua,sans-serif;color:#8C552A;transition:transform .05s}
+#pad.hit{transform:translateY(6px) scale(.98);box-shadow:0 6px 0 #8C552A,inset 0 0 0 6px #8C552A}
+#pad:disabled{opacity:.6}
+.fb{min-height:60px;margin-top:12px}
+.fb h2{margin:0;font-size:30px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:2px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:#fff;border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>리듬 메아리</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">놀이 방법</div><div class="row" id="mBtns"></div>
+      <div class="lab">리듬 난이도</div><div class="row" id="lvBtns"></div>
+      <div class="lvdesc" id="lvDesc"></div>
+      <div class="lab">빠르기</div><div class="row" id="tBtns"></div>
+      <div class="lab">모둠마다 몇 문제?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">시작</button></div>
+    </div>
+    <div class="box">
+      <div class="lab">이런 리듬이 나와요 (4분의 4박자, 한 마디)</div>
+      <div class="legend" id="legend"></div>
+      <p style="color:var(--muted);margin:14px 0 0"><b>듣고 고르기</b>: 리듬을 듣고 같은 악보 카드를 골라요 (1점).<br><b>따라 치기</b>: 악보를 보고 들은 뒤, 똑딱 소리 넷을 듣고 북을 두드려요. 스페이스 키로도 칠 수 있어요. 잘 맞으면 3점까지!</p>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="who" id="who"></div>
+    <div class="q" id="q"></div>
+    <div class="beats" id="beats" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div id="pickBox">
+      <div class="ctl" style="margin-bottom:12px"><button class="main" id="listenBtn">🔊 리듬 듣기</button></div>
+      <div class="cards" id="cards"></div>
+    </div>
+    <div id="copyBox">
+      <div class="score" id="score"></div>
+      <div class="count" id="count" aria-live="polite"></div>
+      <div class="padWrap"><button id="pad" disabled aria-label="북 치기">둥!</button></div>
+      <div class="ctl"><button id="hearBtn">🔊 들어 보기</button><button class="main" id="goBtn">치기 시작</button></div>
+    </div>
+    <div class="fb" id="fb"></div>
+    <div class="ctl"><button class="main" id="nextBtn" hidden>다음</button></div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">박자 왕</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+/* 리듬 조각: len 박, on 소리 나는 때(박) */
+const CELLS = {
+  q: { len: 1, on: [0], n: "4분음표", s: "1박" },
+  ee: { len: 1, on: [0, .5], n: "8분음표 둘", s: "반박 + 반박" },
+  r: { len: 1, on: [], n: "4분쉼표", s: "1박 쉬기" },
+  h: { len: 2, on: [0], n: "2분음표", s: "2박" },
+  ss: { len: 1, on: [0, .25, .5, .75], n: "16분음표 넷", s: "1박을 넷으로" },
+  ess: { len: 1, on: [0, .5, .75], n: "8분 + 16분 둘", s: "반박 + 반반박 둘" },
+};
+const LEVELS = [
+  { name: "쉬움", cells: ["q", "q", "ee", "r"], desc: "4분음표, 8분음표 둘, 4분쉼표" },
+  { name: "보통", cells: ["q", "ee", "ee", "r", "h"], desc: "2분음표가 더해져요" },
+  { name: "어려움", cells: ["q", "ee", "r", "h", "ss", "ess"], desc: "16분음표도 나와요" },
+];
+const TEMPOS = [[72, "느리게"], [90, "보통"], [108, "빠르게"]];
+function genPattern(lv) {
+  for (;;) {
+    const p = []; let beats = 0;
+    while (beats < 4) { const c = pick(LEVELS[lv].cells); if (beats + CELLS[c].len > 4) continue; p.push(c); beats += CELLS[c].len; }
+    const ons = onsets(p).length;
+    if (ons >= 3 && p[0] !== "r") return p;
+  }
+}
+function onsets(p) { const out = []; let b = 0; for (const c of p) { CELLS[c].on.forEach(o => out.push(b + o)); b += CELLS[c].len; } return out; }
+const key = p => p.join(",");
+function mutate(p, lv) {
+  for (let t = 0; t < 100; t++) {
+    const q = p.slice(), i = rnd(q.length), len = CELLS[q[i]].len;
+    const same = LEVELS[lv].cells.filter(c => CELLS[c].len === len && c !== q[i]);
+    if (same.length && Math.random() < .7) q[i] = pick(same);
+    else if (len === 2) q.splice(i, 1, pick(["q", "ee"].filter(c => LEVELS[lv].cells.includes(c))), "q");
+    else if (q[i + 1] && CELLS[q[i + 1]].len === 1 && LEVELS[lv].cells.includes("h")) q.splice(i, 2, "h");
+    else continue;
+    if (q[0] !== "r" && onsets(q).length >= 2) return q;
+  }
+  return genPattern(lv);
+}
+
+/* 악보 그리기 (한 줄 타악기 보표) */
+function scoreSvg(p, hl = -1, w = 520) {
+  const BW = 100, X0 = 70, Y = 70, H = 120;
+  let s = `<svg viewBox="0 0 ${X0 + BW * 4 + 44} ${H}" role="img" aria-label="${esc(p.map(c => CELLS[c].n).join(", "))}">`;
+  s += `<line x1="20" y1="${Y}" x2="${X0 + BW * 4 + 26}" y2="${Y}" stroke="#24264A" stroke-width="2"/>`;
+  s += `<text x="38" y="${Y - 6}" font-family="Jua" font-size="26" fill="#24264A" text-anchor="middle">4</text><text x="38" y="${Y + 24}" font-family="Jua" font-size="26" fill="#24264A" text-anchor="middle">4</text>`;
+  s += `<line x1="${X0 + BW * 4 + 26}" y1="${Y - 26}" x2="${X0 + BW * 4 + 26}" y2="${Y + 26}" stroke="#24264A" stroke-width="3"/><line x1="${X0 + BW * 4 + 20}" y1="${Y - 26}" x2="${X0 + BW * 4 + 20}" y2="${Y + 26}" stroke="#24264A" stroke-width="1.5"/>`;
+  let b = 0;
+  p.forEach((c, i) => {
+    const x = X0 + b * BW + 18, col = i === hl ? "#FF6B5B" : "#24264A";
+    if (i === hl) s += `<rect x="${X0 + b * BW + 2}" y="10" width="${CELLS[c].len * BW - 4}" height="${H - 20}" rx="12" fill="#FF6B5B" fill-opacity=".15"/>`;
+    const head = (hx, open) => `<ellipse cx="${hx}" cy="${Y}" rx="9" ry="6.5" transform="rotate(-22 ${hx} ${Y})" fill="${open ? "#fff" : col}" stroke="${col}" stroke-width="2.4"/>`;
+    const stem = hx => `<line x1="${hx + 8}" y1="${Y - 2}" x2="${hx + 8}" y2="${Y - 46}" stroke="${col}" stroke-width="2.4"/>`;
+    const beam = (x1, x2, yy) => `<rect x="${x1 + 7}" y="${yy}" width="${x2 - x1 + 2.4}" height="6" fill="${col}"/>`;
+    if (c === "q") s += head(x) + stem(x);
+    else if (c === "h") s += head(x, 1) + stem(x);
+    else if (c === "ee") { const x2 = x + BW / 2; s += head(x) + stem(x) + head(x2) + stem(x2) + beam(x, x2, Y - 48); }
+    else if (c === "ss") { const xs = [0, 1, 2, 3].map(k => x + k * BW / 4.4); xs.forEach(hx => s += head(hx) + stem(hx)); s += beam(xs[0], xs[3], Y - 48) + beam(xs[0], xs[3], Y - 38); }
+    else if (c === "ess") { const xs = [x, x + BW / 2.2, x + BW / 2.2 + BW / 4.4]; xs.forEach(hx => s += head(hx) + stem(hx)); s += beam(xs[0], xs[2], Y - 48) + beam(xs[1], xs[2], Y - 38); }
+    else if (c === "r") s += `<path d="M${x - 2} ${Y - 26} L${x + 8} ${Y - 14} L${x - 1} ${Y - 4} L${x + 9} ${Y + 8} Q${x - 6} ${Y + 2} ${x + 3} ${Y + 20}" fill="none" stroke="${col}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    b += CELLS[c].len;
+  });
+  for (let k = 0; k < 4; k++) s += `<text x="${X0 + k * BW + 22}" y="${H - 6}" font-family="Jua" font-size="15" fill="#6A5F79">${k + 1}</text>`;
+  return s + `</svg>`;
+}
+
+/* 소리 */
+let ac;
+const actx = () => (ac = ac || new (window.AudioContext || window.webkitAudioContext)());
+function drum(t, accent = 1) {
+  try {
+    const a = actx(), o = a.createOscillator(), g = a.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(70, t + .12);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5 * accent, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + .25);
+    const n = a.createBufferSource(), buf = a.createBuffer(1, a.sampleRate * .05, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    const ng = a.createGain(); ng.gain.value = .18 * accent; n.buffer = buf; n.connect(ng).connect(a.destination); n.start(t);
+  } catch (e) {}
+}
+function click(t, hi) { try { const a = actx(), o = a.createOscillator(), g = a.createGain(); o.type = "square"; o.frequency.value = hi ? 1600 : 1000; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .04); o.connect(g).connect(a.destination); o.start(t); o.stop(t + .05); } catch (e) {} }
+function tone(f, d = .12, type = "sine") { try { const a = actx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(a.destination); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d); o.start(); o.stop(a.currentTime + d); } catch (e) {} }
+const timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const stopAll = () => { while (timers.length) clearTimeout(timers.pop()); };
+function lightBeat(k) { document.querySelectorAll("#beats span").forEach((s, i) => s.classList.toggle("on", i === k)); }
+/* 리듬 들려주기: 똑딱 넷 + 리듬 한 마디 */
+function playPattern(p, withCount, onCell, done) {
+  const a = actx(); a.resume?.();
+  const spb = 60 / setup.tempo, t0 = a.currentTime + .15, pre = withCount ? 4 : 0;
+  for (let k = 0; k < pre; k++) { click(t0 + k * spb, k === 0); later(() => { lightBeat(k); $("count").textContent = k + 1; }, (k * spb + .15) * 1000); }
+  const start = t0 + pre * spb;
+  onsets(p).forEach(o => drum(start + o * spb, o % 1 === 0 ? 1 : .8));
+  let b = 0; p.forEach((c, i) => { const at = b; later(() => onCell && onCell(i), ((pre + at) * spb + .15) * 1000); b += CELLS[c].len; });
+  for (let k = 0; k < 4; k++) later(() => { lightBeat(k); if (withCount) $("count").textContent = ""; }, ((pre + k) * spb + .15) * 1000);
+  later(() => { lightBeat(-1); onCell && onCell(-1); done && done(); }, ((pre + 4) * spb + .2) * 1000);
+}
+
+let setup = { n: 4, names: [], mode: 0, lv: 0, tempo: 90, per: 3 };
+let G = null;
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("mBtns", [[0, "듣고 고르기"], [1, "따라 치기"]], "mode");
+  opt("lvBtns", LEVELS.map((l, i) => [i, l.name]), "lv");
+  opt("tBtns", TEMPOS, "tempo");
+  opt("qBtns", [[2, "2문제"], [3, "3문제"], [4, "4문제"]], "per");
+  $("lvDesc").textContent = LEVELS[setup.lv].desc;
+  $("legend").innerHTML = [...new Set(LEVELS[setup.lv].cells)].map(c => `<div>${cellSvg(c)}<b>${CELLS[c].n}</b><small>${CELLS[c].s}</small></div>`).join("");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+function cellSvg(c) { const full = scoreSvg(c === "h" ? ["h", "h"] : [c, c, c, c]); return full.replace(/viewBox="[^"]*"/, `viewBox="60 8 ${CELLS[c].len * 100 + 20} 104"`); }
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })), k: 0, total: setup.n * setup.per };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newQ() {
+  stopAll();
+  const p = genPattern(setup.lv), opts = [p], seen = new Set([key(p)]);
+  while (opts.length < 4) { const m = mutate(p, setup.lv); if (!seen.has(key(m))) { seen.add(key(m)); opts.push(m); } }
+  G.Q = { p, opts: shuffle(opts), heard: 0 }; G.res = null; G.picked = -1; G.busy = false; G.taps = null; G.hl = -1;
+  render();
+}
+function render() {
+  const t = team(), Q = G.Q;
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span> 차례 · ${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째`;
+  const copy = setup.mode === 1;
+  $("pickBox").hidden = copy; $("copyBox").hidden = !copy;
+  if (!copy) {
+    $("q").textContent = "리듬을 듣고 같은 악보를 골라요.";
+    $("cards").innerHTML = Q.opts.map((o, i) => { let c = ""; if (G.res) { if (key(o) === key(Q.p)) c = "right"; else if (i === G.picked) c = "wrong"; } return `<button data-o="${i}" class="${c}" ${G.res || G.busy ? "disabled" : ""}><span class="no">${i + 1}</span>${scoreSvg(o, G.res && key(o) === key(Q.p) ? G.hl : -1)}</button>`; }).join("");
+    $("listenBtn").disabled = G.busy;
+    $("listenBtn").textContent = Q.heard ? "🔊 한 번 더 듣기" : "🔊 리듬 듣기";
+  } else {
+    $("q").textContent = G.res ? "결과" : "악보를 보고, 들어 보고, 북을 쳐요.";
+    $("score").innerHTML = scoreSvg(Q.p, G.hl) + (G.taps ? tapLine() : "");
+    $("hearBtn").disabled = G.busy || !!G.res; $("goBtn").disabled = G.busy || !!G.res; $("pad").disabled = !G.recording;
+  }
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 리듬");
+  if (!G.res && !G.busy) $("fb").innerHTML = "";
+}
+/* 친 때와 맞는 때를 나란히 */
+function tapLine() {
+  const BW = 100, X0 = 70, ex = onsets(G.Q.p);
+  let s = `<svg viewBox="0 0 514 70" role="img" aria-label="친 박자 비교"><line x1="${X0}" y1="22" x2="${X0 + BW * 4}" y2="22" stroke="#C9B9C4" stroke-width="2"/><line x1="${X0}" y1="52" x2="${X0 + BW * 4}" y2="52" stroke="#C9B9C4" stroke-width="2"/>
+    <text x="${X0 - 10}" y="27" font-family="Jua" font-size="14" fill="#6A5F79" text-anchor="end">악보</text><text x="${X0 - 10}" y="57" font-family="Jua" font-size="14" fill="#6A5F79" text-anchor="end">우리</text>`;
+  ex.forEach((o, i) => s += `<circle cx="${X0 + o * BW + 22}" cy="22" r="7" fill="${G.match?.[i] ? "#14895A" : "#D23C35"}"/>`);
+  G.taps.forEach(o => { if (o > -.4 && o < 4.4) s += `<rect x="${X0 + o * BW + 22 - 2.5}" y="42" width="5" height="20" rx="2" fill="#24264A"/>`; });
+  return s + `</svg>`;
+}
+$("listenBtn").onclick = () => {
+  if (G.busy || G.res) return;
+  G.busy = true; G.Q.heard++; render();
+  playPattern(G.Q.p, false, null, () => { G.busy = false; render(); });
+};
+$("cards").onclick = e => {
+  const b = e.target.closest("button[data-o]"); if (!b || G.res || G.busy) return;
+  if (!G.Q.heard) { $("fb").innerHTML = `<p>먼저 <b>리듬 듣기</b>를 눌러요.</p>`; return; }
+  G.picked = +b.dataset.o; const ok = key(G.Q.opts[G.picked]) === key(G.Q.p);
+  G.res = ok ? "ok" : "no"; if (ok) { team().score++; tone(660); setTimeout(() => tone(990), 110); } else tone(180, .3, "square");
+  render();
+  $("fb").innerHTML = (ok ? `<h2 class="ok">딱 맞아요! +1</h2>` : `<h2 class="no">아쉬워요</h2>`) + `<p>들려준 리듬: ${esc(G.Q.p.map(c => CELLS[c].n).join(" · "))}</p>`;
+  G.busy = true;
+  playPattern(G.Q.p, false, i => { G.hl = i; render(); }, () => { G.busy = false; G.hl = -1; render(); $("nextBtn").focus(); });
+};
+$("hearBtn").onclick = () => {
+  if (G.busy || G.res) return;
+  G.busy = true; render();
+  playPattern(G.Q.p, false, i => { G.hl = i; render(); }, () => { G.busy = false; G.hl = -1; render(); });
+};
+$("goBtn").onclick = () => {
+  if (G.busy || G.res) return;
+  const a = actx(); a.resume?.();
+  const spb = 60 / setup.tempo, t0 = a.currentTime + .15;
+  G.busy = true; G.taps = null; render();
+  $("fb").innerHTML = `<p>똑딱 넷을 듣고, 다섯째 박부터 쳐요.</p>`;
+  for (let k = 0; k < 4; k++) { click(t0 + k * spb, k === 0); later(() => { lightBeat(k); $("count").textContent = k + 1; }, (k * spb + .15) * 1000); }
+  const start = t0 + 4 * spb;
+  for (let k = 0; k < 4; k++) { click(start + k * spb, false); later(() => { lightBeat(k); $("count").textContent = ""; }, ((4 + k) * spb + .15) * 1000); }
+  G.rec = { start, spb, taps: [] };
+  later(() => { G.recording = true; render(); $("pad").focus(); }, (3 * spb + .1) * 1000); // 넷째 똑딱 즈음부터 받기
+  later(() => { G.recording = false; lightBeat(-1); judgeCopy(); }, (8.6 * spb + .15) * 1000);
+};
+function hit() {
+  if (!G || !G.recording) return;
+  const a = actx(), t = a.currentTime;
+  drum(t, .9); G.rec.taps.push((t - G.rec.start) / G.rec.spb);
+  $("pad").classList.add("hit"); setTimeout(() => $("pad").classList.remove("hit"), 80);
+}
+$("pad").addEventListener("pointerdown", e => { e.preventDefault(); hit(); });
+document.addEventListener("keydown", e => { if (e.code === "Space" && G && G.recording) { e.preventDefault(); hit(); } });
+function judgeCopy() {
+  const ex = onsets(G.Q.p), taps = G.rec.taps.slice(), used = new Set(), tol = .22; // 박 단위 허용 오차
+  const match = ex.map(o => { let best = -1, bd = 9; taps.forEach((t, j) => { const d = Math.abs(t - o); if (!used.has(j) && d < bd) { bd = d; best = j; } }); if (best >= 0 && bd <= tol) { used.add(best); return 1; } return 0; });
+  const hits = match.reduce((a, b) => a + b, 0), extra = taps.length - used.size;
+  const acc = Math.max(0, Math.round((hits - extra * .5) / ex.length * 100));
+  const pts = acc >= 90 ? 3 : acc >= 70 ? 2 : acc >= 50 ? 1 : 0;
+  G.taps = taps; G.match = match; G.busy = false; G.res = pts ? "ok" : "no"; team().score += pts;
+  if (pts) [523, 659, 784].slice(0, pts).forEach((f, k) => setTimeout(() => tone(f, .15), k * 120)); else tone(180, .3, "square");
+  render();
+  $("fb").innerHTML = `<h2 class="${pts ? "ok" : "no"}">${pts === 3 ? "완벽해요!" : pts === 2 ? "잘했어요!" : pts === 1 ? "조금만 더!" : "다시 도전!"} ${pts ? "+" + pts : ""}</h2><p>맞게 친 소리 ${hits} / ${ex.length}${extra ? ` · 더 친 소리 ${extra}` : ""} · 정확도 ${acc}%</p>`;
+  $("nextBtn").focus();
+}
+function next() { stopAll(); G.k++; if (G.k >= G.total) return finish(); newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score}점` : tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie || G.tm.length === 1 ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="jua" style="font-size:22px">${t.score}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+$("nextBtn").onclick = next;
+$("startBtn").onclick = () => { actx().resume?.(); startGame(); };
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { stopAll(); G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G: G && { ...G, busy: false, recording: false } }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

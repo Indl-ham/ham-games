@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>게임 모음</title>
-<meta name="claude:search" content="수학 게임과 단어 게임을 한곳에 모아 둔 게임 선택 화면입니다. 구구단, 더하기, 나눗셈 퀴즈와 단어 유사도 맞추기 게임 카드 중 하나를 눌러 들어갑니다. 요일마다 바뀌는 파스텔 색의 깔끔한 카드 화면입니다.">
+<meta name="claude:search" content="수학 게임과 단어 게임을 한곳에 모아 둔 게임 선택 화면입니다. 구구단, 더하기, 나눗셈 퀴즈와 단어 유사도 맞추기, 모둠 끝말잇기 대결, 모둠 시장 경제 게임, 날짜별 수수께끼 카드 중 하나를 눌러 들어갑니다. 요일마다 바뀌는 파스텔 색의 깔끔한 카드 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -86,6 +86,9 @@ const GAMES = [
   { title: "더하기 게임", icon: "+", desc: "초등학생용 덧셈 퀴즈 (무제한·10·15·20문제)", url: "addition/" },
   { title: "나눗셈 도전", icon: "÷", desc: "초등학생용 나눗셈 퀴즈 (무제한·10·15·20문제)", url: "division/" },
   { title: "햄틀", icon: "가", desc: "뜻이 가까운 순위로 오늘의 단어 맞히기", url: "hamtle/" },
+  { title: "단어 사슬 배틀", icon: "ㄲ", desc: "2~6모둠 끝말잇기 대결 (두음법칙·제한 시간·목숨)", url: "word-chain/" },
+  { title: "경제 시장 게임", icon: "₩", desc: "2~6모둠이 뉴스를 읽고 사고파는 수요·공급 게임", url: "market/" },
+  { title: "수수께끼", icon: "?", desc: "날짜별 5문제와 무제한 모드, 글자 수·초성 힌트", url: "riddle/" },
 ];
 
 const today = new Date().getDay();

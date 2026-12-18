@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>경제 시장 게임</title>
+<meta name="claude:search" content="컴퓨터 한 대로 2~6모둠이 돌아가며 하는 시장 경제 보드게임입니다. 매일 아침 맞을 확률과 함께 나오는 내일의 뉴스 예보를 읽고 쌀, 사과, 우산, 아이스크림, 배추, 털장갑을 1개나 5개씩 사고팔아, 정해진 날이 끝났을 때 재산이 가장 많은 모둠이 이깁니다. 뉴스 결과마다 수요와 공급 때문에 값이 오르고 내리는 까닭을 설명해 주는 시장 가판대 모양의 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#eef7f0,#15241c);
+  --awn:#1f8a5b;
+  --panel:light-dark(#ffffff,#1f3329);
+  --soft:light-dark(#f4faf5,#193026);
+  --ink:light-dark(#163126,#edf7f0);
+  --muted:light-dark(#587366,#a9c4b5);
+  --line:light-dark(#d3e8da,#2f4a3d);
+  --acc:#ff8a1f;
+  --up:light-dark(#d93b2b,#ff7b6b);
+  --down:light-dark(#2266cc,#78a8ff);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button,.jua{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
+.awning{height:30px;background:repeating-linear-gradient(90deg,var(--awn) 0 48px,#fff 48px 96px);border-bottom:4px solid var(--awn);-webkit-mask:radial-gradient(24px 14px at 24px 30px,#0000 98%,#000) 0 0/48px 100%}
+main{max-width:1180px;margin:0 auto;padding:16px 16px 48px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.top h1{margin:0;font-size:clamp(30px,5vw,42px);line-height:1.05;flex:1}
+.top a{color:var(--muted);font-size:15px}
+.day{font-family:Jua,sans-serif;font-size:20px;background:var(--awn);color:#fff;border-radius:999px;padding:4px 16px}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button:disabled{opacity:.35;cursor:default}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:18px}
+[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{font-family:Jua,sans-serif;font-size:20px;margin:14px 0 8px}
+.lab:first-child{margin-top:0}
+
+/* 준비 */
+#setup{display:grid;gap:16px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:14px;padding:4px 10px;background:var(--soft)}
+.names i{width:16px;height:16px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:inherit;color:var(--ink);width:100%;padding:6px 0}
+.rules ol{margin:0;padding-left:22px}.rules li{margin:6px 0}
+.goodsrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.goodsrow span{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:4px 12px 4px 6px;font-family:Jua,sans-serif}
+.goodsrow svg{width:30px;height:30px}
+
+/* 게임 */
+#play{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 300px}
+@media(max-width:860px){#play,#setup{grid-template-columns:minmax(0,1fr)}}
+.news{display:flex;gap:14px;align-items:flex-start;background:light-dark(#fff6df,#3a2f17);border:2px solid light-dark(#ffd98a,#6b5524)}
+.news .tag{flex:none;font-family:Jua,sans-serif;background:var(--acc);color:#fff;border-radius:12px;padding:6px 10px;font-size:16px;line-height:1.2;text-align:center}
+.news h2{margin:0;font-size:clamp(22px,3.4vw,30px);line-height:1.2}
+.news p{margin:4px 0 0;color:var(--muted)}
+.turnbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 10px}
+.turnbar h2{margin:0;font-size:28px;color:var(--c)}
+.cash{font-family:Jua,sans-serif;font-size:22px;background:light-dark(#ffe17a,#5a4512);color:light-dark(#4a3500,#ffe9a8);border:2px solid light-dark(#f2c230,#8a6a1c);border-radius:999px;padding:4px 16px}
+.order{font-family:Jua,sans-serif;font-size:18px;color:var(--muted)}
+.prob{display:inline-flex;align-items:center;gap:8px;margin-top:8px;font-family:Jua,sans-serif;font-size:18px;color:var(--ink)}
+.prob i{display:block;width:120px;height:12px;border-radius:999px;background:light-dark(#f1e2bd,#52431f);overflow:hidden}
+.prob i b{display:block;height:100%;background:var(--acc)}
+.goods{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.good{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px;display:grid;gap:6px}
+.good .hd{display:flex;align-items:center;gap:10px}
+.good svg.ic{width:54px;height:54px;flex:none}
+.good h3{margin:0;font-size:22px}
+.price{font-family:Jua,sans-serif;font-size:30px;line-height:1}
+.chg{display:block;font-size:15px;font-family:Jua,sans-serif}
+.up{color:var(--up)}.down{color:var(--down)}.same{color:var(--muted)}
+.spark{width:100%;height:40px;display:block}
+.own{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.own span{font-size:16px;color:var(--muted)}
+.own b{font-family:Jua,sans-serif;font-weight:400;font-size:22px;color:var(--ink)}
+.trade{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.trade button{font-size:16px;padding:6px 4px}
+.trade .buy{background:color-mix(in oklab,var(--up) 14%,var(--panel))}
+.trade .sell{background:color-mix(in oklab,var(--down) 14%,var(--panel))}
+.next{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+.next button{font-size:22px;padding:10px 26px}
+
+/* 결과 */
+.result h2{margin:0 0 4px;font-size:clamp(24px,4vw,34px);line-height:1.15}
+.why{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:16px;padding:12px 14px;margin:12px 0}
+.why .w{flex:none;font-family:Jua,sans-serif;background:var(--awn);color:#fff;border-radius:10px;padding:4px 10px}
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.moves>div{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:14px;padding:8px 12px}
+.moves svg{width:36px;height:36px;flex:none}
+.moves .jua{font-size:20px}
+
+/* 순위판 */
+aside h2{margin:0 0 10px;font-size:24px}
+.board{display:grid;gap:8px}
+.board>div{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;background:var(--soft);border:2px solid transparent}
+.board>div.now{border-color:var(--c)}
+.board .n{font-family:Jua,sans-serif;font-size:20px;color:var(--muted)}
+.board .nm{font-family:Jua,sans-serif;font-size:19px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board .v{font-family:Jua,sans-serif;font-size:19px;text-align:right}
+.board small{grid-column:2/4;color:var(--muted);font-size:13px}
+.words{margin-top:16px}
+.words h3{margin:0 0 6px;font-size:20px}
+.words dl{margin:0;display:grid;gap:6px}
+.words dt{font-family:Jua,sans-serif;color:var(--awn)}
+.words dd{margin:0 0 4px;font-size:15px;color:var(--muted)}
+
+/* 끝 */
+#end{text-align:center}
+#end h2{font-size:clamp(36px,7vw,56px);margin:4px 0;line-height:1.1}
+#end .board{max-width:560px;margin:18px auto;text-align:left}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="awning" aria-hidden="true"></div>
+<main>
+  <div class="top">
+    <h1>경제 시장 게임</h1>
+    <span class="day" id="dayTag" hidden></span>
+    <button id="newBtn" hidden>새 게임</button>
+    <a href="../">게임 모음으로</a>
+  </div>
+
+  <section id="setup">
+    <div class="panel">
+      <div class="lab">모둠 수</div>
+      <div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div>
+      <div class="names" id="names"></div>
+      <div class="lab">며칠 동안 장사할까요?</div>
+      <div class="row" id="dBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">장 열기</button></div>
+    </div>
+    <div class="panel rules">
+      <div class="lab">이렇게 해요</div>
+      <ol>
+        <li>모든 모둠은 <b>1,000원</b>을 가지고 시작해요.</li>
+        <li>매일 아침 <b>내일의 뉴스 예보</b>가 나와요. 뉴스를 읽고 내일 값이 오를지 내릴지 생각해요.</li>
+        <li>모둠마다 차례로 물건을 <b>사거나 팔아요</b>. 다 했으면 ‘다음 모둠’을 눌러요.</li>
+        <li>모든 모둠이 끝나면 하루가 지나고 값이 바뀌어요. 예보마다 <b>맞을 확률</b>이 나오니, 확률이 낮으면 조심해요!</li>
+        <li>마지막 날, <b>돈 + 가진 물건의 값</b>이 가장 많은 모둠이 이겨요.</li>
+      </ol>
+      <div class="goodsrow" id="goodsRow"></div>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div>
+      <div class="panel news" id="news"></div>
+      <div id="tradeView">
+        <div class="turnbar" id="turnbar"></div>
+        <div class="goods" id="goods"></div>
+        <div class="next"><button class="main" id="doneBtn"></button></div>
+      </div>
+      <div id="resultView" class="panel result" hidden style="margin-top:16px"></div>
+    </div>
+    <aside class="panel">
+      <h2>재산 순위</h2>
+      <div class="board" id="board"></div>
+      <div class="words">
+        <h3>경제 낱말</h3>
+        <dl>
+          <dt>수요</dt><dd>물건을 사고 싶어 하는 마음과 양. 수요가 늘면 값이 올라요.</dd>
+          <dt>공급</dt><dd>팔려고 내놓은 물건의 양. 공급이 늘면 값이 내려요.</dd>
+          <dt>이익과 손해</dt><dd>싸게 사서 비싸게 팔면 이익, 반대면 손해예요.</dd>
+          <dt>분산 투자</dt><dd>여러 물건에 나눠 사 두면 예보가 틀려도 덜 잃어요.</dd>
+        </dl>
+      </div>
+    </aside>
+  </section>
+
+  <section id="end" class="panel" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">최고의 장사꾼</div>
+    <h2 id="winner"></h2>
+    <div class="board" id="endBoard"></div>
+    <p id="endNote" style="color:var(--muted)"></p>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const won = n => n.toLocaleString("ko-KR") + "원";
+const COLORS = ["#e0533a", "#2f7fd8", "#1f9d57", "#9056d6", "#d98c0b", "#d9438a"];
+
+const ICON = {
+  rice: `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 18h28l6 36a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" fill="#e9d3a6" stroke="#9c7a3c" stroke-width="2.5"/><path d="M20 18c2-6 22-6 24 0" fill="#f6ead0" stroke="#9c7a3c" stroke-width="2.5"/><path d="M20 22h24" stroke="#9c7a3c" stroke-width="3"/><text x="32" y="46" text-anchor="middle" font-family="Jua" font-size="15" fill="#7a5a22">쌀</text></svg>`,
+  apple: `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 20c-6-4-20-3-20 13 0 13 9 24 15 24 2 0 3-1 5-1s3 1 5 1c6 0 15-11 15-24 0-16-14-17-20-13z" fill="#e2413a" stroke="#9e231d" stroke-width="2.5"/><path d="M32 20c0-6 2-10 5-12" stroke="#6b3d1f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M35 14c4-5 11-5 13-3-3 5-9 6-13 3z" fill="#3aa357"/><ellipse cx="22" cy="30" rx="3" ry="5" fill="#fff" opacity=".5"/></svg>`,
+  umb: `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 32C6 18 18 8 32 8s26 10 26 24c-3-3-7-3-9 0-2-3-6-3-8 0-2-3-7-3-9 0-2-3-6-3-8 0-2-3-6-3-9 0z" fill="#3f7fe0" stroke="#1d4c9c" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 8c-6 6-8 16-8 24M32 8c6 6 8 16 8 24" stroke="#1d4c9c" stroke-width="2" fill="none"/><path d="M32 32v18a5 5 0 0 1-10 0" stroke="#333" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
+  ice: `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 32l12 28 12-28z" fill="#e6b36a" stroke="#9c6a26" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 36l14 8M28 46l8 4" stroke="#9c6a26" stroke-width="2"/><circle cx="32" cy="24" r="13" fill="#ffb7cf" stroke="#c45784" stroke-width="2.5"/><circle cx="22" cy="31" r="6" fill="#ffb7cf"/><circle cx="42" cy="31" r="6" fill="#ffb7cf"/><circle cx="34" cy="10" r="4" fill="#e2413a"/></svg>`,
+  cab: `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 58c-6-8-8-22-4-34 3-9 9-14 16-14s13 5 16 14c4 12 2 26-4 34z" fill="#f4f1dc" stroke="#9a9a6a" stroke-width="2.5"/><path d="M14 30c-6 10-2 24 8 28 2-10 0-22-8-28zM50 30c6 10 2 24-8 28-2-10 0-22 8-28z" fill="#6cc24a" stroke="#3d8a2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 14c6-6 14-6 20 0-2 8-6 12-10 14-4-2-8-6-10-14z" fill="#8fd16a" stroke="#3d8a2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 28v28" stroke="#c9c79a" stroke-width="2.5"/></svg>`,
+  glove: `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 52V26c0-4 6-4 6 0v-8c0-4 6-4 6 0v-4c0-4 6-4 6 0v4c0-4 6-4 6 0v14l4-4c3-3 8 1 5 5l-9 11v8z" fill="#e8544a" stroke="#a02a22" stroke-width="2.5" stroke-linejoin="round"/><rect x="16" y="50" width="30" height="10" rx="3" fill="#f6f2ea" stroke="#a02a22" stroke-width="2.5"/><path d="M22 55h18" stroke="#d9cfbe" stroke-width="2"/></svg>`
+};
+const GOODS = [
+  { id: "rice", name: "쌀", unit: "포대", base: 100 },
+  { id: "apple", name: "사과", unit: "상자", base: 60 },
+  { id: "umb", name: "우산", unit: "개", base: 80 },
+  { id: "ice", name: "아이스크림", unit: "통", base: 40 },
+  { id: "cab", name: "배추", unit: "포기", base: 50 },
+  { id: "glove", name: "털장갑", unit: "켤레", base: 70 }
+];
+
+/* 뉴스 사건: fx 는 값이 바뀌는 비율, w 는 경제 낱말, why 는 까닭 설명 */
+const EVENTS = [
+  { title: "다음 주 내내 장마가 온대요", fx: { umb: .5, ice: -.2 }, w: "수요", why: "비가 오면 우산을 사려는 사람이 많아져요(수요↑) → 우산 값이 올라요. 시원한 아이스크림을 찾는 사람은 줄어요." },
+  { title: "35도가 넘는 폭염 예보!", fx: { ice: .55, umb: -.15, glove: -.2 }, w: "수요", why: "더우면 아이스크림을 사려는 사람이 늘어요(수요↑) → 값이 올라요. 털장갑은 아무도 찾지 않아요." },
+  { title: "올해 사과 농사 대풍년", fx: { apple: -.4 }, w: "공급", why: "사과가 아주 많이 열려서 시장에 나온 사과가 많아졌어요(공급↑) → 값이 내려요." },
+  { title: "태풍이 과수원을 지나간대요", fx: { apple: .6 }, w: "공급", why: "바람에 사과가 많이 떨어져 팔 사과가 줄었어요(공급↓) → 값이 올라요." },
+  { title: "쌀 농사 풍년, 창고가 가득", fx: { rice: -.3 }, w: "공급", why: "쌀이 많이 나서 팔려는 쌀이 넘쳐요(공급↑) → 값이 내려요." },
+  { title: "비가 오지 않는 가뭄 소식", fx: { rice: .4, apple: .2, umb: -.2 }, w: "공급", why: "물이 부족해 쌀과 사과가 잘 자라지 못했어요(공급↓) → 값이 올라요. 비가 안 오니 우산은 덜 팔려요." },
+  { title: "다음 주는 추석 명절", fx: { apple: .4, rice: .25 }, w: "수요", why: "명절 음식과 선물을 준비하려는 사람이 많아요(수요↑) → 사과와 쌀 값이 올라요." },
+  { title: "TV 방송: 사과가 건강에 최고!", fx: { apple: .35 }, w: "수요", why: "방송을 보고 사과를 사려는 사람이 늘었어요(수요↑) → 값이 올라요." },
+  { title: "우산 공장이 새로 문을 열어요", fx: { umb: -.35 }, w: "공급", why: "우산을 만드는 곳이 많아져 우산이 넘쳐요(공급↑) → 값이 내려요." },
+  { title: "아이스크림 공장 기계 고장", fx: { ice: .45 }, w: "공급", why: "아이스크림을 적게 만들게 되어 가게에 물건이 부족해요(공급↓) → 값이 올라요." },
+  { title: "갑자기 한겨울 추위가 와요", fx: { ice: -.4, glove: .5 }, w: "수요", why: "추우면 털장갑을 사려는 사람이 늘고(수요↑) 아이스크림을 찾는 사람은 줄어요(수요↓)." },
+  { title: "김장철이 다가와요", fx: { cab: .5 }, w: "수요", why: "집집마다 김치를 담그려고 배추를 많이 사요(수요↑) → 배추 값이 올라요." },
+  { title: "배추밭에 벌레가 퍼졌어요", fx: { cab: .45 }, w: "공급", why: "벌레 때문에 팔 수 있는 배추가 줄었어요(공급↓) → 값이 올라요." },
+  { title: "배추 농사 대풍년", fx: { cab: -.35 }, w: "공급", why: "배추가 아주 많이 나서 시장에 넘쳐요(공급↑) → 값이 내려요." },
+  { title: "장갑 공장이 장갑을 잔뜩 만들었어요", fx: { glove: -.3 }, w: "공급", why: "팔려는 장갑이 많아졌어요(공급↑) → 값이 내려요." },
+  { title: "학교 눈썰매 대회가 열려요", fx: { glove: .35 }, w: "수요", why: "눈썰매를 타려면 장갑이 필요해서 사려는 사람이 늘어요(수요↑) → 값이 올라요." },
+  { title: "일주일 내내 맑은 날씨", fx: { umb: -.3, ice: .15 }, w: "수요", why: "비가 안 오니 우산을 사는 사람이 줄어요(수요↓) → 값이 내려요." },
+  { title: "학교 급식에 쌀빵이 나와요", fx: { rice: .3 }, w: "수요", why: "쌀을 쓰는 곳이 늘었어요(수요↑) → 쌀 값이 올라요." },
+  { title: "외국에서 값싼 사과가 들어와요", fx: { apple: -.3 }, w: "공급", why: "다른 나라 사과까지 팔리면서 사과가 많아졌어요(공급↑) → 값이 내려요." }
+];
+const MISS = { title: "예보가 빗나갔어요", fx: {}, w: "위험", why: "뉴스 예보가 늘 맞지는 않아요. 그래서 한 가지 물건에 돈을 모두 걸면 위험해요. 여러 물건에 나눠 두면(분산 투자) 덜 잃어요." };
+
+let setup = { n: 4, names: ["1모둠", "2모둠", "3모둠", "4모둠", "5모둠", "6모둠"], days: 10 };
+let G = null;
+
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const round5 = n => Math.max(5, Math.round(n / 5) * 5);
+const worth = t => t.cash + GOODS.reduce((s, g) => s + t.hold[g.id] * G.price[g.id], 0);
+
+function renderSetup() {
+  $("nBtns").innerHTML = [2, 3, 4, 5, 6].map(n => `<button data-n="${n}" aria-pressed="${setup.n === n}">${n}모둠</button>`).join("");
+  $("dBtns").innerHTML = [5, 7, 10, 15].map(d => `<button data-d="${d}" aria-pressed="${setup.days === d}">${d}일</button>`).join("");
+  $("names").innerHTML = setup.names.slice(0, setup.n).map((nm, i) => `<label><i style="background:${COLORS[i]}"></i><input id="nm${i}" data-i="${i}" value="${esc(nm)}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("goodsRow").innerHTML = GOODS.map(g => `<span>${ICON[g.id]}${g.name}</span>`).join("");
+$("nBtns").onclick = e => { const b = e.target.closest("button"); if (b) { setup.n = +b.dataset.n; renderSetup(); } };
+$("dBtns").onclick = e => { const b = e.target.closest("button"); if (b) { setup.days = +b.dataset.d; renderSetup(); } };
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+
+function show(id) {
+  for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id;
+  $("newBtn").hidden = $("dayTag").hidden = id !== "play";
+}
+
+function newForecast() {
+  let e = pick(EVENTS);
+  if (G.lastEv && e.title === G.lastEv) e = pick(EVENTS);
+  G.forecast = e.title;
+  G.prob = pick([50, 60, 70, 80, 90]);
+}
+
+function startGame() {
+  const price = {};
+  GOODS.forEach(g => price[g.id] = g.base);
+  G = {
+    teams: setup.names.slice(0, setup.n).map((nm, i) => ({ name: nm.trim() || `${i + 1}모둠`, c: COLORS[i], cash: 1000, hold: Object.fromEntries(GOODS.map(g => [g.id, 0])), start: 1000 })),
+    day: 1, days: setup.days, price, prev: { ...price }, hist: GOODS.reduce((o, g) => (o[g.id] = [g.base], o), {}),
+    phase: "trade", step: 0, forecast: "", lastEv: "", result: null
+  };
+  newForecast();
+  show("play"); render();
+}
+
+const order = () => G.teams.map((_, i) => (i + G.day - 1) % G.teams.length); // 날마다 먼저 하는 모둠이 바뀐다
+const curTeam = () => order()[G.step];
+
+function trade(id, d) {
+  const t = G.teams[curTeam()], p = G.price[id], q = Math.abs(d);
+  if (d > 0 && t.cash >= p * q) { t.cash -= p * q; t.hold[id] += q; }
+  else if (d < 0 && t.hold[id] >= q) { t.cash += p * q; t.hold[id] -= q; }
+  render();
+}
+
+function doneTurn() {
+  if (G.step < G.teams.length - 1) { G.step++; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  // 하루가 지난다
+  const ev = EVENTS.find(e => e.title === G.forecast);
+  const hit = Math.random() * 100 < G.prob;
+  const real = hit ? ev : MISS;
+  const before = G.teams.map(worth);
+  G.prev = { ...G.price };
+  GOODS.forEach(g => {
+    let p = G.price[g.id];
+    p += (g.base - p) * .15;                       // 값은 천천히 원래 값으로 돌아가려 한다
+    const f = real.fx[g.id];
+    p *= 1 + (f != null ? f : (Math.random() - .5) * .12);
+    G.price[g.id] = round5(p);
+    G.hist[g.id].push(G.price[g.id]);
+  });
+  G.result = { forecast: ev.title, prob: G.prob, hit, title: real.title, w: real.w, why: real.why, gain: G.teams.map((t, i) => worth(t) - before[i]) };
+  G.lastEv = ev.title;
+  G.phase = "result";
+  render();
+}
+
+function nextDay() {
+  if (G.day >= G.days) return finish();
+  G.day++; G.step = 0; G.phase = "trade"; G.result = null;
+  newForecast(); render();
+}
+
+function finish() {
+  G.phase = "end";
+  const rank = G.teams.map(t => ({ ...t, v: worth(t) })).sort((a, b) => b.v - a.v);
+  $("winner").textContent = rank[0].name;
+  $("winner").style.color = rank[0].c;
+  $("endBoard").innerHTML = rank.map((t, k) => {
+    const p = t.v - t.start;
+    return `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="v">${won(t.v)}</span><small class="${p > 0 ? "up" : p < 0 ? "down" : "same"}">처음보다 ${p >= 0 ? "+" : ""}${won(p)} ${p > 0 ? "이익" : p < 0 ? "손해" : ""}</small></div>`;
+  }).join("");
+  $("endNote").textContent = `${G.days}일 동안의 장사가 끝났어요. 어떤 뉴스를 보고 무엇을 샀는지 모둠끼리 이야기해 봐요.`;
+  show("end");
+}
+
+function spark(id) {
+  const h = G.hist[id].slice(-12);
+  const max = Math.max(...h), min = Math.min(...h), rg = max - min || 1, n = Math.max(h.length - 1, 1);
+  const pts = h.map((v, i) => `${(i / n * 100).toFixed(1)},${(36 - (v - min) / rg * 32).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--awn)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+function chg(id) {
+  const d = G.price[id] - G.prev[id];
+  return d > 0 ? `<span class="chg up">어제보다 ▲${d}원</span>` : d < 0 ? `<span class="chg down">어제보다 ▼${-d}원</span>` : `<span class="chg same">어제와 같아요</span>`;
+}
+
+function render() {
+  if (G.phase === "end") return finish();
+  $("dayTag").textContent = `${G.day}일째 / ${G.days}일`;
+  const ci = G.phase === "trade" ? curTeam() : -1;
+
+  // 순위판
+  const rank = G.teams.map((t, i) => ({ t, i, v: worth(t) })).sort((a, b) => b.v - a.v);
+  $("board").innerHTML = rank.map((r, k) => `<div class="${r.i === ci ? "now" : ""}" style="--c:${r.t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(r.t.name)}</span><span class="v">${won(r.v)}</span><small>돈 ${won(r.t.cash)} · ${GOODS.map(g => r.t.hold[g.id] ? `${g.name} ${r.t.hold[g.id]}` : "").filter(Boolean).join(", ") || "물건 없음"}</small></div>`).join("");
+
+  if (G.phase === "trade") {
+    $("news").innerHTML = `<span class="tag">내일<br>뉴스 예보</span><div><h2>${esc(G.forecast)}</h2><div class="prob">이 예보가 맞을 확률 ${G.prob}%<i><b style="width:${G.prob}%"></b></i></div><p>내일 어떤 물건 값이 오르고 내릴까요? 생각한 다음 사고팔아요.</p></div>`;
+    $("tradeView").hidden = false; $("resultView").hidden = true;
+    const t = G.teams[ci];
+    $("turnbar").innerHTML = `<h2 style="--c:${t.c}">${esc(t.name)} 차례</h2><span class="order">${G.teams.length}모둠 중 ${G.step + 1}번째 모둠</span><span class="cash">가진 돈 ${won(t.cash)}</span>`;
+    $("goods").innerHTML = GOODS.map(g => {
+      const p = G.price[g.id], h = t.hold[g.id];
+      return `<div class="good"><div class="hd">${ICON[g.id]}<div><h3>${g.name}</h3><div class="price">${won(p)}</div>${chg(g.id)}</div></div>
+        ${spark(g.id)}
+        <div class="own"><span>가진 수</span><b>${h}${g.unit}</b></div>
+        <div class="trade"><button class="buy" data-id="${g.id}" data-d="1" ${t.cash < p ? "disabled" : ""}>사기 +1</button><button class="sell" data-id="${g.id}" data-d="-1" ${h ? "" : "disabled"}>팔기 −1</button><button class="buy" data-id="${g.id}" data-d="5" ${t.cash < p * 5 ? "disabled" : ""}>사기 +5</button><button class="sell" data-id="${g.id}" data-d="-5" ${h >= 5 ? "" : "disabled"}>팔기 −5</button></div></div>`;
+    }).join("");
+    const last = G.step === G.teams.length - 1;
+    $("doneBtn").textContent = last ? "하루 지나기 →" : `다 했어요 → ${G.teams[order()[G.step + 1]].name}`;
+  } else {
+    const r = G.result;
+    $("news").innerHTML = `<span class="tag">어제<br>예보</span><div><h2>${esc(r.forecast)}</h2><p>맞을 확률 ${r.prob ?? 80}%였는데 ${r.hit ? "예보가 맞았어요!" : "예보가 빗나갔어요!"}</p></div>`;
+    $("tradeView").hidden = true; $("resultView").hidden = false;
+    const best = Math.max(...r.gain);
+    $("resultView").innerHTML = `<h2>${G.day}일째 장이 끝났어요: ${esc(r.title)}</h2>
+      <div class="why"><span class="w">${esc(r.w)}</span><div>${esc(r.why)}</div></div>
+      <div class="moves">${GOODS.map(g => `<div>${ICON[g.id]}<div><div class="jua">${g.name} ${won(G.price[g.id])}</div>${chg(g.id)}</div></div>`).join("")}</div>
+      <div class="lab">오늘 재산 변화</div>
+      <div class="moves">${G.teams.map((t, i) => { const d = r.gain[i]; return `<div style="${d === best && d > 0 ? `border:2px solid ${t.c}` : ""}"><div><div class="jua" style="color:${t.c}">${esc(t.name)}</div><span class="chg ${d > 0 ? "up" : d < 0 ? "down" : "same"}">${d > 0 ? "+" : ""}${won(d)}</span></div></div>`; }).join("")}</div>
+      <div class="next"><button class="main" id="nextBtn">${G.day >= G.days ? "최종 결과 보기" : `${G.day + 1}일째 장 열기 →`}</button></div>`;
+    $("nextBtn").onclick = nextDay;
+  }
+}
+
+$("goods").onclick = e => { const b = e.target.closest("button[data-id]"); if (b) trade(b.dataset.id, +b.dataset.d); };
+$("doneBtn").onclick = doneTurn;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { G = null; show("setup"); renderSetup(); };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G) {
+    G = d.G; G.prob ??= 80;
+    GOODS.forEach(g => { G.price[g.id] ??= g.base; G.prev[g.id] ??= g.base; G.hist[g.id] ??= [g.base]; G.teams.forEach(t => t.hold[g.id] ??= 0); }); if (G.phase !== "end") show("play"); render(); }
+  else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

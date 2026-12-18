@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시계탑 시각 맞추기</title>
+<meta name="claude:search" content="커다란 시계탑의 긴바늘과 짧은바늘을 끌어서 문제의 시각을 맞추는 수학 게임입니다. 시계를 보고 시각을 고르는 문제도 섞여 나옵니다. 정각·30분, 5분 단위, 1분 단위 시각 읽기와 '몇 분 뒤', '몇 시간 전' 같은 시간 계산 단계가 있고, 1~6모둠이 차례로 풀어 점수를 얻습니다. 긴바늘을 돌리면 짧은바늘도 진짜 시계처럼 함께 움직입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* 해 질 녘 광장의 시계탑. 시계판이 주인공이고 나머지는 하늘처럼 비워 둔다 */
+:root{
+  color-scheme:light;
+  --bg:#ECE8F7;--bg2:#F8E9E4;--panel:#FFFFFF;--ink:#2A2346;--muted:#625B80;--line:#D8D1EE;
+  --face:#FFFDF5;--rim:#3B2F6B;--hour:#2A2346;--minute:#E2533B;--acc:#F4B400;
+  --ok:#1E9A5A;--no:#D9423B;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+  background:linear-gradient(180deg,var(--bg),var(--bg2))}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+main{max-width:1100px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
+button:hover:not(:disabled){border-color:var(--rim)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--rim);border-color:var(--rim);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.05}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:18px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}
+.lab:first-child{margin-top:0}
+.lvdesc{font-size:16px;color:var(--muted);margin-top:6px}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:inherit;color:var(--ink);width:100%;padding:6px 0}
+.rules ul{margin:0;padding-left:20px}.rules li{margin:6px 0}
+
+#play{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+@media(max-width:860px){#play{grid-template-columns:minmax(0,1fr)}}
+.tower{position:relative;display:flex;flex-direction:column;align-items:center}
+.tower .roof{width:0;height:0;border-left:min(48vw,245px) solid transparent;border-right:min(48vw,245px) solid transparent;border-bottom:70px solid var(--rim);margin-bottom:-4px}
+.tower .wall{background:#5A4C93;padding:24px;border-radius:0 0 24px 24px;width:min(92vw,460px)}
+#clk{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#clk .hand{cursor:grab}
+#clk.drag .hand{cursor:grabbing}
+#clk .hand:focus{outline:none}
+#clk .hand:focus-visible .grip{stroke:var(--acc);stroke-width:5}
+.nudge{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.nudge button{min-width:0;flex:1 1 60px;font-size:16px;padding:6px 6px}
+.qside{display:flex;flex-direction:column;gap:14px}
+.who{font-size:22px}
+.who small{display:block;font-family:"Gowun Dodum",sans-serif;font-size:16px;color:var(--muted)}
+.qbox{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:18px 20px}
+.qbox .tag{display:inline-block;font-family:Jua,sans-serif;font-size:15px;padding:2px 10px;border-radius:999px;background:var(--bg);color:var(--muted);margin-bottom:6px}
+.qbox .q{font-size:clamp(22px,3.2vw,28px);line-height:1.45;font-family:Jua,sans-serif}
+.qbox .q b{font-family:Fredoka,Jua,sans-serif;font-weight:600;color:var(--minute)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.choices button{font-size:22px;min-height:58px}
+.choices button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.choices button.wrong{background:var(--no);border-color:var(--no);color:#fff}
+.now{font-family:Fredoka,Jua,sans-serif;font-size:20px;color:var(--muted)}
+.fb{min-height:60px}
+.fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:4px 0 0;font-size:19px}
+.tms{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.tm{padding:4px 10px;border-radius:12px;background:var(--panel);border:2px solid var(--line);text-align:center}
+.tm.now2{border-color:var(--c)}
+.tm b{display:block;font-family:Jua,sans-serif;font-weight:400;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm span{font-family:Jua,sans-serif;font-size:21px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>시계탑 시각 맞추기</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">단계</div><div class="row" id="lvBtns"></div><div class="lvdesc" id="lvDesc"></div>
+      <div class="lab">모둠마다 몇 문제?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">시계탑 오르기</button></div>
+    </div>
+    <div class="box rules">
+      <ul>
+        <li><b>바늘 맞추기</b>: 긴바늘(빨강)과 짧은바늘(남색)을 끌어서 문제의 시각을 만들어요.</li>
+        <li>긴바늘을 한 바퀴 돌리면 짧은바늘도 한 칸 따라가요. 진짜 시계처럼요.</li>
+        <li>아래 단추로 1시간, 5분, 1분씩 움직일 수도 있어요.</li>
+        <li><b>시각 읽기</b>: 시계를 보고 알맞은 시각을 골라요.</li>
+        <li>맞히면 1점! 틀리면 바른 시각을 시계로 보여 줘요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="tower">
+      <div class="roof" aria-hidden="true"></div>
+      <div class="wall">
+        <svg id="clk" viewBox="0 0 300 300" role="img" aria-label="시계"></svg>
+        <div class="nudge" id="nudge">
+          <button data-d="-60">−1시간</button><button data-d="-5">−5분</button><button data-d="-1">−1분</button>
+          <button data-d="1">+1분</button><button data-d="5">+5분</button><button data-d="60">+1시간</button>
+        </div>
+      </div>
+    </div>
+    <div class="qside">
+      <div class="who" id="who"></div>
+      <div class="qbox">
+        <span class="tag" id="tag"></span>
+        <div class="q" id="q"></div>
+        <div class="choices" id="choices"></div>
+        <div class="now" id="nowTxt"></div>
+      </div>
+      <div class="row"><button class="main" id="checkBtn" style="font-size:22px;padding:10px 30px">이 시각으로 확인</button><button class="main" id="nextBtn" hidden style="font-size:20px">다음</button></div>
+      <div class="fb" id="fb"></div>
+      <div class="tms" id="tms"></div>
+    </div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">시계탑 지킴이</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const LV = [
+  { name: "정각·30분", desc: "1~2학년: 몇 시, 몇 시 30분", step: 30 },
+  { name: "5분 단위", desc: "2학년: 몇 시 몇 분 (5분씩)", step: 5 },
+  { name: "1분 단위", desc: "2~3학년: 몇 시 몇 분 (1분씩)", step: 1 },
+  { name: "시간 계산", desc: "3학년: 몇 분 뒤, 몇 시간 전 시각 구하기", step: 5 },
+];
+/* 시각은 0~719분(12시간)으로 다룬다. 0 = 12시 */
+const H = t => { const h = Math.floor(((t % 720) + 720) % 720 / 60); return h === 0 ? 12 : h; };
+const M = t => ((t % 60) + 60) % 60;
+const say = t => M(t) === 0 ? `${H(t)}시` : `${H(t)}시 ${M(t)}분`;
+const sayB = t => M(t) === 0 ? `<b>${H(t)}시</b>` : `<b>${H(t)}시 ${M(t)}분</b>`;
+const norm = t => ((t % 720) + 720) % 720;
+const ro = t => M(t) === 0 ? "로" : "으로";      // 3시로, 3시 30분으로
+const ye = t => M(t) === 0 ? "예요" : "이에요";  // 3시예요, 3시 30분이에요
+
+function makeQ(lv) {
+  const st = LV[lv].step;
+  const rnd = () => R(0, 720 / st - 1) * st;
+  if (lv < 3) {
+    const t = rnd();
+    if (Math.random() < .55) return { kind: "set", tag: "바늘 맞추기", q: `시계를 ${sayB(t)}${ro(t)} 맞춰 보세요.`, ans: t, start: norm(t + pick([-1, 1]) * R(2, 5) * Math.max(st, 5) + R(1, 3) * 60) };
+    // 읽기: 헷갈리는 보기 (시와 분을 바꿔 읽은 것, 한 시간 차이 등)
+    const opts = new Set([t]);
+    const tries = [t + 60, t - 60, t + st * 2, t - st * 2, (M(t) / 5 % 12) * 60 + H(t) * 5 % 60, t + 30];
+    for (const x of shuffle(tries)) { if (opts.size >= 4) break; const n = norm(x); if (lv === 0 && M(n) % 30) continue; opts.add(n); }
+    while (opts.size < 4) opts.add(rnd());
+    return { kind: "read", tag: "시각 읽기", q: "시계가 가리키는 시각은?", ans: t, show: t, opts: shuffle([...opts]) };
+  }
+  // 시간 계산
+  const t = R(0, 143) * 5;
+  const type = R(0, 3);
+  if (type === 0) { const d = R(2, 11) * 5; return { kind: "set", tag: "시간 계산", q: `지금은 ${sayB(t)}${ye(t)}. <b>${d}분 뒤</b>의 시각으로 시계를 맞춰요.`, ans: norm(t + d), start: t, explain: `${say(t)} + ${d}분 = ${say(t + d)}` }; }
+  if (type === 1) { const h = R(1, 3), d = R(0, 5) * 10; return { kind: "set", tag: "시간 계산", q: `지금은 ${sayB(t)}${ye(t)}. <b>${h}시간 ${d ? d + "분 " : ""}전</b>의 시각으로 시계를 맞춰요.`, ans: norm(t - h * 60 - d), start: t, explain: `${say(t)} − ${h}시간${d ? " " + d + "분" : ""} = ${say(t - h * 60 - d)}` }; }
+  if (type === 2) { const d = R(3, 10) * 5; return { kind: "set", tag: "시간 계산", q: `영화가 ${sayB(t)}에 시작해서 <b>1시간 ${d}분</b> 동안 해요. 끝나는 시각은?`, ans: norm(t + 60 + d), start: t, explain: `${say(t)} + 1시간 ${d}분 = ${say(t + 60 + d)}` }; }
+  const d = R(2, 9) * 5, s = norm(t), e = norm(t + d);
+  const opts = new Set([d]); while (opts.size < 4) { const x = d + pick([-10, -5, 5, 10, 15, -15]); if (x > 0) opts.add(x); }
+  return { kind: "dur", tag: "걸린 시간", q: `${sayB(s)}에 출발해서 ${sayB(e)}에 도착했어요. 몇 분 걸렸을까요?`, ans: d, opts: shuffle([...opts]), show: e, explain: `${say(e)} − ${say(s)} = ${d}분` };
+}
+
+let setup = { n: 4, names: [], lv: 0, per: 3 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("lvBtns", LV.map((l, i) => [i, l.name]), "lv");
+  $("lvDesc").textContent = LV[setup.lv].desc;
+  opt("qBtns", [[3, "3문제"], [5, "5문제"], [8, "8문제"]], "per");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })), k: 0, total: setup.n * setup.per };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newQ() {
+  G.Q = makeQ(setup.lv); G.res = null; G.picked = null;
+  G.T = G.Q.kind === "set" ? G.Q.start : G.Q.show;
+  if (G.Q.kind === "set" && norm(G.T) === G.Q.ans) G.T = norm(G.T + 65);
+  drawClock(); render();
+}
+
+/* 시계 그리기 */
+const C = 150;
+function drawClock() {
+  let h = `<circle cx="${C}" cy="${C}" r="144" fill="var(--rim)"/><circle cx="${C}" cy="${C}" r="132" fill="var(--face)"/>`;
+  for (let i = 0; i < 60; i++) {
+    const a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = big ? 112 : 120, r2 = 128;
+    h += `<line x1="${C + r1 * Math.sin(a)}" y1="${C - r1 * Math.cos(a)}" x2="${C + r2 * Math.sin(a)}" y2="${C - r2 * Math.cos(a)}" stroke="var(--ink)" stroke-width="${big ? 4 : 1.5}" stroke-linecap="round"/>`;
+  }
+  for (let i = 1; i <= 12; i++) { const a = i * 30 * Math.PI / 180; h += `<text x="${C + 92 * Math.sin(a)}" y="${C - 92 * Math.cos(a) + 10}" text-anchor="middle" font-family="Fredoka,Jua" font-weight="600" font-size="28" fill="var(--ink)">${i}</text>`; }
+  const locked = G.Q.kind !== "set" || G.res;
+  h += `<g class="hand" id="hH" data-h="h" ${locked ? "" : 'tabindex="0" role="slider" aria-label="짧은바늘 (시)"'}><line class="grip" x1="${C}" y1="${C}" x2="${C}" y2="${C - 70}" stroke="transparent" stroke-width="34" stroke-linecap="round"/><line x1="${C}" y1="${C + 14}" x2="${C}" y2="${C - 66}" stroke="var(--hour)" stroke-width="11" stroke-linecap="round"/></g>`;
+  h += `<g class="hand" id="hM" data-h="m" ${locked ? "" : 'tabindex="0" role="slider" aria-label="긴바늘 (분)"'}><line class="grip" x1="${C}" y1="${C}" x2="${C}" y2="${C - 110}" stroke="transparent" stroke-width="30" stroke-linecap="round"/><line x1="${C}" y1="${C + 18}" x2="${C}" y2="${C - 108}" stroke="var(--minute)" stroke-width="6" stroke-linecap="round"/></g>`;
+  h += `<circle cx="${C}" cy="${C}" r="9" fill="var(--ink)"/><circle cx="${C}" cy="${C}" r="3.5" fill="var(--acc)"/>`;
+  $("clk").innerHTML = h;
+  setHands();
+}
+function setHands() {
+  const t = norm(G.T);
+  $("hH").setAttribute("transform", `rotate(${t / 2} ${C} ${C})`);
+  $("hM").setAttribute("transform", `rotate(${M(t) * 6} ${C} ${C})`);
+  $("hH").setAttribute("aria-valuetext", `${H(t)}시`); $("hM").setAttribute("aria-valuetext", `${M(t)}분`);
+  $("nowTxt").textContent = G.Q.kind === "set" && G.res && G.res !== "ok" ? "" : "";
+}
+function move(d) { if (G.Q.kind !== "set" || G.res) return; G.T = norm(G.T + d); setHands(); tone(900, .02); }
+
+/* 바늘 끌기 */
+let drag = null;
+function angleAt(e) {
+  const r = $("clk").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 300 - C, y = (e.clientY - r.top) / r.height * 300 - C;
+  return (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360;
+}
+$("clk").addEventListener("pointerdown", e => {
+  if (G.Q.kind !== "set" || G.res) return;
+  let hand = e.target.closest(".hand")?.dataset.h;
+  if (!hand) { // 바늘이 아닌 곳을 눌렀으면 가까운 쪽 바늘을 잡는다 (안쪽은 짧은바늘)
+    const r = $("clk").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 300 - C, y = (e.clientY - r.top) / r.height * 300 - C;
+    hand = Math.hypot(x, y) < 75 ? "h" : "m";
+  }
+  drag = hand; $("clk").classList.add("drag"); $("clk").setPointerCapture(e.pointerId); e.preventDefault();
+  dragTo(e);
+});
+$("clk").addEventListener("pointermove", e => { if (drag) dragTo(e); });
+const endDrag = () => { drag = null; $("clk").classList.remove("drag"); };
+$("clk").addEventListener("pointerup", endDrag);
+$("clk").addEventListener("pointercancel", endDrag);
+function dragTo(e) {
+  const a = angleAt(e), step = setup.lv === 2 ? 1 : 5;
+  if (drag === "m") {
+    const m = Math.round(a / 6 / step) * step % 60;
+    let dm = m - M(G.T); if (dm > 30) dm -= 60; if (dm < -30) dm += 60;
+    if (dm) { G.T = norm(G.T + dm); setHands(); tone(900, .015); }
+  } else {
+    const hNew = Math.floor(a / 30) % 12; // 짧은바늘이 지난 숫자
+    const t = norm(hNew * 60 + M(G.T));
+    if (t !== norm(G.T)) { G.T = t; setHands(); tone(700, .02); }
+  }
+}
+$("clk").addEventListener("keydown", e => {
+  const hand = e.target.closest?.(".hand")?.dataset.h; if (!hand) return;
+  const up = e.key === "ArrowUp" || e.key === "ArrowRight", dn = e.key === "ArrowDown" || e.key === "ArrowLeft";
+  if (!up && !dn) return; e.preventDefault();
+  move((up ? 1 : -1) * (hand === "h" ? 60 : setup.lv === 2 ? 1 : 5));
+});
+$("nudge").onclick = e => { const b = e.target.closest("button[data-d]"); if (b) move(+b.dataset.d); };
+
+function render() {
+  const t = team(), Q = G.Q;
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span>${G.tm.length > 1 ? " 차례" : ""}<small>${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째 문제 · ${LV[setup.lv].name}</small>`;
+  $("tag").textContent = Q.tag; $("q").innerHTML = Q.q;
+  const isSet = Q.kind === "set";
+  $("nudge").hidden = !isSet || !!G.res;
+  $("checkBtn").hidden = !isSet || !!G.res;
+  $("nowTxt").hidden = !isSet;
+  $("choices").hidden = isSet;
+  if (!isSet) $("choices").innerHTML = Q.opts.map((o, i) => {
+    const lbl = Q.kind === "dur" ? `${o}분` : say(o);
+    let cls = ""; if (G.res) { if (o === Q.ans) cls = "right"; else if (i === G.picked) cls = "wrong"; }
+    return `<button data-o="${i}" class="${cls}" ${G.res ? "disabled" : ""}>${lbl}</button>`;
+  }).join("");
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 문제");
+  $("tms").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now2" : ""}" style="--c:${x.c}"><b>${esc(x.name)}</b><span>${x.score}점</span></div>`).join("") : "";
+  const fb = $("fb");
+  if (!G.res) { fb.innerHTML = ""; return; }
+  const right = Q.kind === "dur" ? `${Q.ans}분` : say(Q.ans);
+  fb.innerHTML = G.res === "ok" ? `<h2 class="ok">딩동! 맞았어요 +1</h2>${Q.explain ? `<p>${esc(Q.explain)}</p>` : ""}` : `<h2 class="no">아쉬워요. 정답은 ${right}</h2>${Q.explain ? `<p>${esc(Q.explain)}</p>` : `<p>시계에 바른 시각을 보여 줄게요.</p>`}`;
+}
+function judge(ok) {
+  G.res = ok ? "ok" : "no";
+  if (ok) { team().score++; tone(660); setTimeout(() => tone(880), 90); } else tone(180, .3, "square");
+  if (G.Q.kind === "set" && !ok) G.T = G.Q.ans;
+  drawClock(); render(); $("nextBtn").focus();
+}
+$("checkBtn").onclick = () => { if (!G.res && G.Q.kind === "set") judge(norm(G.T) === G.Q.ans); };
+$("choices").onclick = e => { const b = e.target.closest("button[data-o]"); if (!b || G.res) return; G.picked = +b.dataset.o; judge(G.Q.opts[G.picked] === G.Q.ans); };
+function next() { G.k++; if (G.k >= G.total) return finish(); newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score} / ${setup.per}점` : tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie || G.tm.length === 1 ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="jua" style="font-size:22px">${t.score} / ${setup.per}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); drawClock(); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

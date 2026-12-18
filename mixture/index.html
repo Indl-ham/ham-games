@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>혼합물 분리 실험실</title>
+<meta name="claude:search" content="체, 자석, 물에 녹이기, 거름종이로 거르기, 뜰채로 건지기, 증발시키기를 차례로 골라 혼합물을 분리하는 4학년 과학 게임입니다. 콩·팥·좁쌀, 모래와 소금, 철가루와 모래, 흙탕물 같은 혼합물을 실험대에서 직접 나누어 보고, 적은 단계로 성공할수록 점수가 높습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 모눈 실험 노트 위의 실험대. 접시들이 주인공 */
+:root{
+  --paper:#F3F7EE;--grid:#DCE8D2;--panel:#FFFFFF;--ink:#203029;--muted:#5D6F66;--line:#C9D8C0;--acc:#2E8C6A;
+  --water:#9FD3F0;--steel:#9AA4AE;--ok:#1F8F5A;--no:#C8463A;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+  background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+main{max-width:1160px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;transition:border-color .12s}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid #E0A526;outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:18px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+@media(max-width:860px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:18px Jua,sans-serif;color:var(--ink);width:100%;padding:8px 0}
+.lvdesc{color:var(--muted);font-size:16px;margin-top:6px}
+.toolGuide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.toolGuide div{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}
+.toolGuide b{font-family:Jua,sans-serif;font-weight:400;display:block}
+.toolGuide small{color:var(--muted);font-size:15px;line-height:1.4;display:block}
+@media(max-width:560px){.toolGuide{grid-template-columns:minmax(0,1fr)}}
+.ico{width:44px;height:44px;display:grid;place-items:center;font-size:28px;border-radius:12px;background:#EEF5E8}
+.ico svg{width:34px;height:34px}
+
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.tm{border-radius:12px;padding:4px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:17px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
+.head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:10px}
+.who{color:var(--muted)}
+.goal{font-family:Jua,sans-serif;font-size:clamp(22px,3vw,28px);line-height:1.3}
+.goal em{font-style:normal;background:#FFF0B8;padding:0 6px;border-radius:6px}
+.bench{background:linear-gradient(to top,#E3EBDD 0 58px,#fff 58px);border:2px solid var(--line);border-radius:20px;padding:18px 14px 10px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center;min-height:200px;align-items:flex-end}
+.dish{width:220px;text-align:center}
+.dish svg{width:220px;height:auto;display:block}
+.dish .tag{font-size:15px;line-height:1.35;min-height:42px;margin-top:4px}
+.dish .tag b{font-family:Jua,sans-serif;font-weight:400}
+.dish.pure .tag b{color:var(--ok)}
+.dish.done svg{filter:drop-shadow(0 0 0 transparent)}
+.dish.pop{animation:pop .45s}
+@keyframes pop{0%{transform:scale(.85);opacity:.2}100%{transform:none;opacity:1}}
+.recipe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;min-height:62px;padding:8px;border:2px dashed var(--line);border-radius:14px;background:#fff}
+.recipe .step{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;min-height:46px}
+.recipe .step .ico{width:34px;height:34px;font-size:20px}.recipe .step .ico svg{width:26px;height:26px}
+.recipe .step.run{border-color:var(--acc);background:#E5F4EC}
+.recipe .step.idle{border-style:dashed;color:var(--muted)}
+.recipe .arrow{color:var(--muted)}
+.recipe .empty{color:var(--muted);font-size:16px;padding:0 6px}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.tools button{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 10px;min-height:56px}
+.tools button .ico{width:40px;height:40px;flex:none}
+.log{margin:12px 0 0;padding-left:22px;min-height:24px}
+.log li{margin:2px 0}
+.log li.none{color:var(--muted)}
+.fb{min-height:56px;margin-top:10px}
+.fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:2px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>혼합물 분리 실험실</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">실험 난이도</div><div class="row" id="lvBtns"></div>
+      <div class="lvdesc" id="lvDesc"></div>
+      <div class="lab">모둠마다 몇 번 실험할까요?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">실험 시작</button></div>
+    </div>
+    <div class="box">
+      <div class="lab">실험 도구</div>
+      <div class="toolGuide" id="guide"></div>
+      <p style="color:var(--muted);margin:14px 0 0">도구를 차례대로 골라 실험 순서를 만들고 <b>실험하기</b>를 눌러요. 도구는 아직 섞여 있는 접시에만 써져요. 목표를 이루면 성공! 가장 짧은 순서로 성공하면 3점, 한 단계 더 쓰면 2점, 그보다 길면 1점이에요.</p>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="head"><div class="who" id="who"></div><div class="goal" id="goal"></div></div>
+    <div class="bench" id="bench"></div>
+    <div class="recipe" id="recipe"></div>
+    <div class="tools" id="tools"></div>
+    <div class="ctl"><button id="clearBtn">순서 지우기</button><button class="main" id="runBtn" style="font-size:22px;padding:8px 28px">실험하기</button><button class="main" id="nextBtn" hidden>다음</button></div>
+    <ol class="log" id="log"></ol>
+    <div class="fb" id="fb"></div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">오늘의 꼬마 과학자</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const ig = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? "이" : "가";
+const eul = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? "을" : "를";
+
+/* 물질: size 3 큼 / 2 중간 / 1 작음 / 0 가루, mag 자석에 붙음, sol 물에 녹음, flt 물에 뜸 */
+const STUFF = {
+  kong: { n: "콩", size: 3, c: "#E6CF7E", r: 7, k: 9 },
+  pat: { n: "팥", size: 2, c: "#8E2F35", r: 4.6, k: 16 },
+  jo: { n: "좁쌀", size: 1, c: "#F2C14E", r: 2.4, k: 46 },
+  sand: { n: "모래", size: 1, c: "#C7A46A", r: 2, k: 60 },
+  salt: { n: "소금", size: 0, sol: 1, c: "#FFFFFF", r: 1.8, k: 50, stroke: 1 },
+  sugar: { n: "설탕", size: 0, sol: 1, c: "#FFF4D6", r: 2, k: 46, stroke: 1 },
+  iron: { n: "철가루", size: 0, mag: 1, c: "#3B3F44", r: 1.5, k: 70 },
+  soil: { n: "흙", size: 0, c: "#6E4B2E", r: 2.1, k: 60 },
+  foam: { n: "스타이로폼 알갱이", size: 1, flt: 1, c: "#FAFAFA", r: 3.2, k: 18, stroke: 1 },
+  bead: { n: "플라스틱 구슬", size: 3, c: "#4FA3E0", r: 7, k: 8 },
+  steel: { n: "쇠구슬", size: 3, mag: 1, c: "#9AA4AE", r: 7, k: 8 },
+};
+const SIEVE_SVG = (big) => `<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="#fff" stroke="#203029" stroke-width="2.5"/>${(big ? [[11, 11], [23, 11], [11, 23], [23, 23], [17, 17]] : [[9, 13], [15, 9], [21, 9], [25, 15], [9, 21], [15, 17], [21, 17], [13, 25], [19, 25], [25, 22]]).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${big ? 3.2 : 1.6}" fill="#203029"/>`).join("")}</svg>`;
+const FUNNEL_SVG = `<svg viewBox="0 0 34 34"><path d="M4 6 H30 L19 19 V30 H15 V19Z" fill="#fff" stroke="#203029" stroke-width="2.5" stroke-linejoin="round"/><path d="M8 9 H26 L17 18Z" fill="#E9E2CF"/></svg>`;
+const NET_SVG = `<svg viewBox="0 0 34 34"><path d="M20 14 L31 3" stroke="#8B5A2B" stroke-width="3" stroke-linecap="round"/><ellipse cx="13" cy="21" rx="10" ry="9" fill="#fff" stroke="#203029" stroke-width="2.5"/><path d="M6 17 L20 25 M6 23 L18 15 M10 28 L16 13" stroke="#203029" stroke-width="1"/></svg>`;
+const TOOLS = {
+  bigSieve: { n: "큰 구멍 체", ico: SIEVE_SVG(true), d: "콩처럼 큰 알갱이만 체에 남아요." },
+  smallSieve: { n: "작은 구멍 체", ico: SIEVE_SVG(false), d: "팥보다 큰 알갱이는 남고, 좁쌀·모래·가루는 빠져요." },
+  magnet: { n: "자석", ico: "🧲", d: "철로 된 것만 붙어 나와요." },
+  water: { n: "물 붓기", ico: "💧", d: "물을 부어요. 소금·설탕은 녹아요." },
+  filter: { n: "거름종이로 거르기", ico: FUNNEL_SVG, d: "녹지 않은 것은 종이에 남고 물은 빠져요." },
+  net: { n: "뜰채로 건지기", ico: NET_SVG, d: "물에 뜬 것을 건져요." },
+  heat: { n: "증발시키기", ico: "🔥", d: "물을 날려 보내면 녹아 있던 것이 남아요." },
+};
+const TOOL_ORDER = ["bigSieve", "smallSieve", "magnet", "water", "filter", "net", "heat"];
+/* 혼합물. items 섞인 것, water 처음부터 물이 있음, goal 따로 얻을 것(clean = 깨끗한 물), best 가장 짧은 단계 수 */
+const MIXES = [
+  { lv: 0, items: ["kong", "pat", "jo"], goal: ["kong", "pat", "jo"], best: 2, title: "콩·팥·좁쌀을 모두 따로 나누기" },
+  { lv: 0, items: ["steel", "bead"], goal: ["steel", "bead"], best: 1, title: "쇠구슬과 플라스틱 구슬 나누기" },
+  { lv: 0, items: ["soil"], water: 1, goal: ["clean"], best: 1, title: "흙탕물에서 깨끗한 물 얻기" },
+  { lv: 0, items: ["salt"], water: 1, goal: ["salt"], best: 1, title: "소금물에서 소금 얻기" },
+  { lv: 0, items: ["iron", "sand"], goal: ["iron", "sand"], best: 1, title: "철가루와 모래 나누기" },
+  { lv: 1, items: ["sand", "salt"], goal: ["sand", "salt"], best: 3, title: "모래와 소금을 따로 얻기" },
+  { lv: 1, items: ["foam", "sand"], goal: ["foam", "sand"], best: 3, title: "스타이로폼 알갱이와 모래 나누기" },
+  { lv: 1, items: ["kong", "iron", "salt"], goal: ["kong", "iron", "salt"], best: 2, title: "콩·철가루·소금을 모두 따로 나누기" },
+  { lv: 1, items: ["soil", "salt"], water: 1, goal: ["salt"], best: 2, title: "흙이 섞인 소금물에서 소금 얻기" },
+  { lv: 1, items: ["jo", "sugar"], goal: ["jo", "sugar"], best: 3, title: "좁쌀과 설탕을 따로 얻기" },
+  { lv: 2, items: ["iron", "salt", "sand"], goal: ["iron", "salt", "sand"], best: 4, title: "철가루·소금·모래를 모두 따로 얻기" },
+  { lv: 2, items: ["pat", "foam", "salt"], goal: ["pat", "foam", "salt"], best: 4, title: "팥·스타이로폼 알갱이·소금을 모두 따로 얻기" },
+  { lv: 2, items: ["kong", "steel", "jo", "sand"], goal: ["kong", "steel"], best: 2, title: "콩과 쇠구슬만 따로 골라내기" },
+  { lv: 2, items: ["steel", "sand", "sugar"], goal: ["steel", "sand", "sugar"], best: 4, title: "쇠구슬·모래·설탕을 모두 따로 얻기" },
+];
+const LEVELS = [["쉬움", "한두 단계면 되는 실험이에요."], ["보통", "물에 녹이고, 거르고, 증발시키는 실험이 나와요."], ["어려움", "서너 단계가 필요한 실험도 나와요."]];
+
+/* 실험 흉내: 접시 = { items:[{id,dis}], water } */
+const kinds = p => p.items.length;
+const mixed = p => p.items.length > 1 || (p.water && p.items.length > 0);
+function apply(piles, tool) {
+  const out = [], notes = [];
+  for (const p of piles) {
+    if (!mixed(p)) { out.push(p); continue; }
+    const split = (a, b, note) => { if (a.items.length && (b.items.length || b.water)) { out.push(a, b); notes.push(note); return true; } return false; };
+    const solids = p.items.filter(i => !i.dis);
+    if (tool === "bigSieve" || tool === "smallSieve") {
+      if (p.water) { out.push(p); continue; }
+      const min = tool === "bigSieve" ? 3 : 2, stay = p.items.filter(i => STUFF[i.id].size >= min), pass = p.items.filter(i => STUFF[i.id].size < min);
+      if (stay.length && pass.length && split({ items: stay, water: 0 }, { items: pass, water: 0 }, `체에 ${names(stay)}${ig(lastName(stay))} 남고 ${names(pass)}${ig(lastName(pass))} 빠졌어요.`)) continue;
+    } else if (tool === "magnet") {
+      const m = solids.filter(i => STUFF[i.id].mag), rest = p.items.filter(i => !m.includes(i));
+      if (m.length && (rest.length || p.water) && split({ items: m, water: 0 }, { items: rest, water: p.water }, `자석에 ${names(m)}${ig(lastName(m))} 붙어 나왔어요.`)) continue;
+    } else if (tool === "water") {
+      if (!p.water) {
+        const items = p.items.map(i => ({ id: i.id, dis: STUFF[i.id].sol ? 1 : 0 })), d = items.filter(i => i.dis);
+        out.push({ items, water: 1 }); notes.push(d.length ? `물을 부으니 ${names(d)}${ig(lastName(d))} 녹았어요.` : "물을 부었어요. 녹는 것은 없어요."); continue;
+      }
+    } else if (tool === "filter") {
+      if (p.water && solids.length) { out.push({ items: solids, water: 0 }, { items: p.items.filter(i => i.dis), water: 1 }); notes.push(`거름종이에 ${names(solids)}${ig(lastName(solids))} 남고 물${p.items.some(i => i.dis) ? "(녹은 것 포함)" : ""}만 빠졌어요.`); continue; }
+    } else if (tool === "net") {
+      const f = solids.filter(i => STUFF[i.id].flt);
+      if (p.water && f.length) { out.push({ items: f, water: 0 }, { items: p.items.filter(i => !f.includes(i)), water: 1 }); notes.push(`물에 뜬 ${names(f)}${eul(lastName(f))} 뜰채로 건졌어요.`); continue; }
+    } else if (tool === "heat") {
+      if (p.water) { const items = p.items.map(i => ({ id: i.id, dis: 0 })); out.push({ items, water: 0 }); notes.push(items.length ? `물이 날아가고 ${names(items)}${ig(lastName(items))} 남았어요.` : "물이 모두 날아갔어요."); continue; }
+    }
+    out.push(p);
+  }
+  return { piles: out.filter(p => p.items.length || p.water), notes };
+}
+const names = list => list.map(i => STUFF[i.id].n).join("·");
+const lastName = list => STUFF[list[list.length - 1].id].n;
+function reached(piles, goal) {
+  return goal.every(g => g === "clean" ? piles.some(p => p.water && !p.items.length) : piles.some(p => !p.water && p.items.length === 1 && p.items[0].id === g));
+}
+/* 가장 짧은 순서 찾기 (예시 답) */
+function solve(mix) {
+  const start = [{ items: mix.items.map(id => ({ id, dis: mix.water && STUFF[id].sol ? 1 : 0 })), water: mix.water ? 1 : 0 }];
+  let layer = [{ piles: start, seq: [] }];
+  for (let d = 0; d < 6; d++) {
+    const nx = [];
+    for (const s of layer) for (const t of TOOL_ORDER) { const r = apply(s.piles, t); if (!r.notes.length) continue; const seq = [...s.seq, t]; if (reached(r.piles, mix.goal)) return seq; nx.push({ piles: r.piles, seq }); }
+    layer = nx.slice(0, 4000);
+  }
+  return null;
+}
+
+/* 그림 */
+function seeded(n) { let s = n * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function dishSvg(p, key) {
+  const wet = p.water, rr = seeded(key + 7);
+  let s = `<svg viewBox="0 0 170 130" role="img" aria-label="${esc(p.items.map(i => STUFF[i.id].n).join(", ") + (wet ? " 물" : ""))}">`;
+  if (wet) {
+    s += `<path d="M30 20 H140 V112 Q140 122 130 122 H40 Q30 122 30 112Z" fill="#fff" stroke="#203029" stroke-width="2.5"/>`;
+    const tint = p.items.some(i => i.dis) ? "#B9E0F2" : "#A9D8F0";
+    const muddy = p.items.some(i => !i.dis && STUFF[i.id].size === 0 && !STUFF[i.id].mag);
+    s += `<path d="M32 48 H138 V112 Q138 120 130 120 H40 Q32 120 32 112Z" fill="${muddy ? "#B79A73" : tint}" opacity=".85"/>`;
+    p.items.filter(i => i.dis).forEach(() => { for (let k = 0; k < 10; k++) s += `<circle cx="${40 + rr() * 90}" cy="${60 + rr() * 55}" r="1" fill="#fff" opacity=".9"/>`; });
+    p.items.filter(i => !i.dis).forEach(i => { const st = STUFF[i.id]; for (let k = 0; k < Math.min(st.k, 30); k++) { const y = st.flt ? 46 + rr() * 6 : 108 + rr() * 8; s += `<circle cx="${40 + rr() * 90}" cy="${y}" r="${st.r}" fill="${st.c}" ${st.stroke ? 'stroke="#8A9A92" stroke-width=".8"' : ""}/>`; } });
+    s += `<path d="M30 20 H140" stroke="#203029" stroke-width="2.5"/><path d="M118 30 H138 M124 40 H138 M118 50 H138" stroke="#203029" stroke-width="1.2" opacity=".5"/>`;
+  } else {
+    s += `<ellipse cx="85" cy="104" rx="76" ry="20" fill="#fff" stroke="#203029" stroke-width="2.5"/><ellipse cx="85" cy="100" rx="64" ry="13" fill="#F4F6F1"/>`;
+    const all = []; p.items.forEach(i => { const st = STUFF[i.id]; for (let k = 0; k < st.k; k++) all.push(st); });
+    const pileH = Math.min(46, 10 + all.length * .35);
+    shuffle(all.slice()).sort(() => rr() - .5).forEach(st => {
+      const u = rr(), v = rr(), x = 85 + (u * 2 - 1) * 58 * (1 - v * .55), y = 102 - v * pileH + rr() * 6;
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${st.r}" fill="${st.c}" ${st.stroke ? 'stroke="#8A9A92" stroke-width=".8"' : ""}/>`;
+    });
+  }
+  return s + `</svg>`;
+}
+function dishTag(p, goal) {
+  if (!p.items.length) return `<b>깨끗한 물</b>`;
+  const t = p.items.map(i => STUFF[i.id].n + (i.dis ? "(녹음)" : "")).join(" + ");
+  return `<b>${esc(t)}</b>${p.water && p.items.some(i => !i.dis) ? "<br>+ 물" : p.water ? " 물" : ""}`;
+}
+
+let setup = { n: 4, names: [], lv: 0, per: 2 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("lvBtns", LEVELS.map((l, i) => [i, l[0]]), "lv");
+  opt("qBtns", [[1, "1번"], [2, "2번"], [3, "3번"]], "per");
+  $("lvDesc").textContent = LEVELS[setup.lv][1];
+  $("guide").innerHTML = TOOL_ORDER.map(t => `<div><span class="ico">${TOOLS[t].ico}</span><span><b>${TOOLS[t].n}</b><small>${TOOLS[t].d}</small></span></div>`).join("");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  const pool = MIXES.map((m, i) => i).filter(i => MIXES[i].lv <= setup.lv && (setup.lv === 0 || MIXES[i].lv >= setup.lv - 1));
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })), k: 0, total: setup.n * setup.per, pool, bag: [] };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newQ() {
+  if (!G.bag.length) G.bag = shuffle(G.pool.slice());
+  const mi = G.bag.pop(), mix = MIXES[mi];
+  G.Q = { mi, seq: [], piles: [{ items: mix.items.map(id => ({ id, dis: mix.water && STUFF[id].sol ? 1 : 0 })), water: mix.water ? 1 : 0 }], ran: -1, logs: [] };
+  G.res = null; G.busy = false; G.seed = rnd(1000); render();
+}
+function render() {
+  const t = team(), Q = G.Q, mix = MIXES[Q.mi];
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span> 차례 · ${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째`;
+  $("goal").innerHTML = `목표: <em>${esc(mix.title)}</em>`;
+  $("bench").innerHTML = Q.piles.map((p, i) => {
+    const pure = !mixed(p) && (p.items.length === 1 || !p.items.length);
+    return `<div class="dish${pure ? " pure" : ""}${Q.ran >= 0 ? " pop" : ""}">${dishSvg(p, G.seed + i * 31 + p.items.length)}<div class="tag">${dishTag(p)}</div></div>`;
+  }).join("");
+  const lock = G.busy || !!G.res;
+  $("recipe").innerHTML = Q.seq.length ? Q.seq.map((s, i) => `${i ? '<span class="arrow" aria-hidden="true">→</span>' : ""}<button class="step${i === Q.ran ? " run" : ""}${Q.idle?.[i] ? " idle" : ""}" data-i="${i}" ${lock ? "disabled" : ""} aria-label="${i + 1}단계 ${TOOLS[s].n}${lock ? "" : " 빼기"}"><span class="ico">${TOOLS[s].ico}</span>${TOOLS[s].n}</button>`).join("") : `<span class="empty">아래 도구를 눌러 실험 순서를 만들어요 (최대 6단계)</span>`;
+  $("tools").innerHTML = TOOL_ORDER.map(k => `<button data-t="${k}" ${lock || Q.seq.length >= 6 ? "disabled" : ""}><span class="ico">${TOOLS[k].ico}</span>${TOOLS[k].n}</button>`).join("");
+  $("tools").hidden = !!G.res; $("clearBtn").hidden = !!G.res; $("runBtn").hidden = !!G.res;
+  $("runBtn").disabled = lock || !Q.seq.length; $("clearBtn").disabled = lock || !Q.seq.length;
+  $("log").innerHTML = Q.logs.map(l => `<li class="${l.none ? "none" : ""}">${esc(l.t)}</li>`).join("");
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 실험");
+  if (!G.res) $("fb").innerHTML = "";
+}
+$("tools").onclick = e => { const b = e.target.closest("button[data-t]"); if (!b || G.busy || G.res || G.Q.seq.length >= 6) return; G.Q.seq.push(b.dataset.t); tone(600, .05); render(); };
+$("recipe").onclick = e => { const b = e.target.closest("button[data-i]"); if (!b || G.busy || G.res) return; G.Q.seq.splice(+b.dataset.i, 1); render(); };
+$("clearBtn").onclick = () => { if (G.busy || G.res) return; G.Q.seq = []; render(); };
+$("runBtn").onclick = () => {
+  if (G.busy || G.res || !G.Q.seq.length) return;
+  const Q = G.Q, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  G.busy = true; Q.idle = [];
+  let i = 0;
+  const stepOnce = () => {
+    if (!G || G.Q !== Q) return;
+    if (i >= Q.seq.length) return judge();
+    const r = apply(Q.piles, Q.seq[i]);
+    Q.ran = i;
+    if (r.notes.length) { Q.piles = r.piles; r.notes.forEach(t => Q.logs.push({ t: `${TOOLS[Q.seq[i]].n}: ${t}` })); tone(440 + i * 80, .12); }
+    else { Q.idle[i] = 1; Q.logs.push({ t: `${TOOLS[Q.seq[i]].n}: 아무 일도 일어나지 않았어요.`, none: 1 }); tone(220, .1, "triangle"); }
+    i++; render(); setTimeout(stepOnce, reduce ? 0 : 900);
+  };
+  render(); setTimeout(stepOnce, reduce ? 0 : 300);
+};
+function judge() {
+  const Q = G.Q, mix = MIXES[Q.mi], ok = reached(Q.piles, mix.goal);
+  const used = Q.seq.length, pts = !ok ? 0 : used <= mix.best ? 3 : used === mix.best + 1 ? 2 : 1;
+  G.res = ok ? "ok" : "no"; G.busy = false; Q.ran = -1; team().score += pts;
+  if (ok) { [523, 659, 784].slice(0, pts).forEach((f, k) => setTimeout(() => tone(f, .15), k * 120)); } else tone(170, .35, "square");
+  render();
+  const ex = solve(mix);
+  const exTxt = ex ? ex.map(t => TOOLS[t].n).join(" → ") : "";
+  $("fb").innerHTML = ok
+    ? `<h2 class="ok">실험 성공! +${pts}</h2><p>${used} 단계로 해냈어요.${used > mix.best ? ` 더 짧은 방법: ${esc(exTxt)}` : " 가장 짧은 방법이에요!"}</p>`
+    : `<h2 class="no">아직 섞여 있어요</h2><p>이렇게 해 볼 수 있어요: ${esc(exTxt)}</p>`;
+  $("nextBtn").focus();
+}
+function next() { G.k++; if (G.k >= G.total) return finish(); newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score}점` : tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie || G.tm.length === 1 ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="jua" style="font-size:22px">${t.score}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done && !d.G.busy) { G = d.G; show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+// 시험용: 모든 혼합물에 풀이가 있고 best가 맞는지
+window.__mixCheck = () => MIXES.map(m => { const s = solve(m); return [m.title, s ? s.length : null, m.best]; });
+}
+</script>
+</body>
+</html>

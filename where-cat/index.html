@@ -69,7 +69,7 @@ button:disabled{opacity:.45;cursor:default}
 .fb{min-height:56px;margin-top:10px}
 .fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
 .fb p{margin:2px 0 0}
-.ctl{display:flex;gap:8px;flex-wrap:wrap}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 220px}
 
 #end{max-width:640px;margin:0 auto;text-align:center}
 #end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
@@ -306,5 +306,6 @@ function boot(d) {
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }
 </script>
+<script src="../common/ux.js"></script>
 </body>
 </html>

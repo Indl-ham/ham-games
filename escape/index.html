@@ -6,7 +6,7 @@
 <title>교실 방탈출</title>
 <meta name="claude:search" content="반 전체가 힘을 모아 방 네 개의 자물쇠를 풀고 탈출하는 협동 게임입니다. 방마다 계산, 숨은 그림 세기, 수 규칙, 시계, 초성 암호, 상식 문제 세 개를 풀어 숫자를 얻고, 모양 순서대로 자물쇠 번호를 맞춥니다. 저·중·고학년 단계, 제한 시간, 힌트 세 번, 틀린 번호는 30초 감점, 학년별 최고 기록이 있습니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Yeon+Sung&display=swap" rel="stylesheet">
 <style>
 /* 밤의 학교: 남색 벽, 쪽지 종이, 황동 자물쇠. 자물쇠 하나만 크게, 나머지는 조용하게 */
 :root{
@@ -20,12 +20,13 @@
   --ok:#3BB273;--no:#E5484D;
 }
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.6 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+body{margin:0;min-height:100vh;color:var(--ink);font:700 19px/1.55 Gaegu,"Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
   background:
     radial-gradient(900px 520px at 50% 0,#34407e 0,transparent 70%),
     repeating-linear-gradient(90deg,transparent 0 119px,rgb(255 255 255 / .025) 119px 120px),
     var(--wall)}
-h1,h2,h3,button,.jua{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
+button,.jua{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
+h1,h2,h3{font-family:"Yeon Sung",Jua,system-ui,sans-serif;font-weight:400}
 main{max-width:1040px;margin:0 auto;padding:72px 18px 56px}
 [hidden]{display:none!important}
 button{font-size:18px;min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid var(--line);background:var(--wall2);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
@@ -37,7 +38,7 @@ button.main:hover:not(:disabled){border-color:var(--brass-lo);background:#d6a73a
 button[aria-pressed=true]{background:var(--paper);color:var(--paper-ink);border-color:var(--paper)}
 button:disabled{opacity:.35;cursor:default}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.5px}
+.top h1{margin:0;flex:1;font-size:clamp(36px,6vw,54px);line-height:1.05}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
 /* 첫 화면 */
@@ -45,18 +46,18 @@ button:disabled{opacity:.35;cursor:default}
 @media(max-width:800px){#setup{grid-template-columns:minmax(0,1fr)}}
 .door{position:relative;background:linear-gradient(#6b4a2b,#5a3c22);border:10px solid #3c2715;border-bottom:0;border-radius:140px 140px 0 0;padding:64px 30px 34px;box-shadow:inset 0 0 0 3px #7d5a37,0 30px 60px rgb(0 0 0 / .35)}
 .door::after{content:"";position:absolute;right:26px;top:56%;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--brass-hi),var(--brass-lo))}
-.door .lab{font-family:Jua,sans-serif;font-size:19px;color:#f3e2c4;margin:18px 0 8px}
+.door .lab{font-family:"Yeon Sung",Jua,sans-serif;font-size:22px;font-size:19px;color:#f3e2c4;margin:18px 0 8px}
 .door .lab:first-child{margin-top:0}
 .door button{background:#4a3019;border-color:#7d5a37;color:#f3e2c4}
 .door button[aria-pressed=true]{background:var(--paper);color:var(--paper-ink);border-color:var(--paper)}
 .door #startBtn{font-size:24px;padding:12px 36px;margin-top:26px;background:var(--brass);color:#2a1d02;border-color:var(--brass-lo)}
-.best{margin-top:16px;color:#e6cfa6;font-size:15px}
+.best{margin-top:16px;color:#e6cfa6;font-size:18px}
 .rules{position:relative;background:var(--paper);color:var(--paper-ink);padding:26px 26px 22px;border-radius:3px;transform:rotate(1.2deg);box-shadow:0 18px 30px rgb(0 0 0 / .3);
-  background-image:repeating-linear-gradient(transparent 0 31px,var(--paper-line) 31px 32px);background-position:0 18px}
+  background-image:repeating-linear-gradient(transparent 0 34px,var(--paper-line) 34px 35px);background-position:0 22px}
 .rules::before{content:"";position:absolute;top:-12px;left:50%;width:110px;height:26px;transform:translateX(-50%) rotate(-3deg);background:var(--tape);opacity:.85}
 .rules h2{margin:0 0 6px;font-size:26px}
-.rules ol{margin:0;padding-left:22px;line-height:2}
-.rules p{margin:8px 0 0;color:#6a6577;font-size:15px}
+.rules ol{margin:0;padding-left:22px;line-height:1.68;font-size:21px}
+.rules p{margin:8px 0 0;color:#6a6577;font-size:18px}
 .sym-ink{font-family:Jua,sans-serif}
 
 /* 진행: 복도에 놓인 문 네 개 */
@@ -73,7 +74,7 @@ button:disabled{opacity:.35;cursor:default}
 @keyframes pulse{50%{opacity:.55}}
 #hintBox{font-family:Jua,sans-serif;font-size:18px;color:var(--muted);padding-left:12px;border-left:2px solid var(--line)}
 .roomTitle{margin-bottom:20px}
-.roomTitle h2{margin:0;font-size:clamp(28px,4.6vw,40px);line-height:1.15}
+.roomTitle h2{margin:0;font-size:clamp(32px,5.2vw,46px);line-height:1.15}
 .roomTitle p{margin:2px 0 0;color:var(--muted)}
 
 /* 쪽지 */
@@ -83,26 +84,26 @@ button:disabled{opacity:.35;cursor:default}
 .pz:nth-child(1){transform:rotate(-1.4deg)}.pz:nth-child(2){transform:rotate(.8deg)}.pz:nth-child(3){transform:rotate(-.5deg)}
 .pz::before{content:"";position:absolute;top:-11px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(2deg);background:var(--tape);opacity:.85}
 .pz.solved{transform:rotate(0) scale(.98)}
-.pz .hd{display:flex;align-items:center;gap:8px;font-family:Jua,sans-serif;font-size:17px;color:#6a6577}
+.pz .hd{display:flex;align-items:center;gap:8px;font-size:19px;color:#6a6577}
 .pz .sym{font-size:30px;line-height:1}
-.pz .q{font-size:18px;flex:1}
+.pz .q{font-size:21px;flex:1;line-height:1.45}
 .pz .q .big{font-family:Jua,sans-serif;font-size:30px;display:block;text-align:center;margin:8px 0;letter-spacing:.5px}
 .pz svg{color:var(--paper-ink)}
 .pz .ans{display:flex;gap:8px}
 .pz input{width:68px;font:28px Jua,sans-serif;text-align:center;border:0;border-bottom:3px solid var(--paper-ink);border-radius:0;background:transparent;color:var(--paper-ink);padding:2px}
 .pz .ans button{background:var(--paper-ink);border-color:var(--paper-ink);color:var(--paper)}
 .pz .ans button[data-hint]{background:transparent;color:var(--paper-ink);border-color:var(--paper-line)}
-.pz .msg{min-height:24px;font-size:15px;color:#6a6577}
+.pz .msg{min-height:24px;font-size:18px;color:#6a6577}
 .pz .msg.no{color:#c2363c}
 .pz .got{font-family:Jua,sans-serif;font-size:26px;text-align:center;padding:6px 0;border:3px solid var(--ok);color:var(--ok);border-radius:8px;transform:rotate(-4deg);align-self:center;min-width:120px}
-.pz .hintTxt{background:#f4e7bf;border-radius:4px;padding:8px 10px;font-size:15px}
+.pz .hintTxt{background:#f4e7bf;border-radius:4px;padding:8px 10px;font-size:18px}
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;font-size:24px;text-align:center;background:#f4e7bf;border-radius:4px;padding:6px}
 .shake{animation:shake .35s}
 @keyframes shake{25%{translate:-6px 0}75%{translate:6px 0}}
 
 /* 황동 자물쇠: 이 화면의 주인공 */
 .lock{margin:44px auto 0;max-width:520px;text-align:center}
-.lock .order{font-family:Jua,sans-serif;font-size:20px;color:var(--muted);margin-bottom:14px}
+.lock .order{font-size:22px;color:var(--muted);margin-bottom:14px}
 .lock .order b{font-size:30px;margin:0 6px;vertical-align:-3px;font-weight:400}
 .padlock{position:relative;padding-top:92px;max-width:380px;margin:0 auto}
 .shackle{position:absolute;top:0;left:50%;width:210px;height:150px;transform:translateX(-50%);border:26px solid #b9bfd1;border-bottom:0;border-radius:110px 110px 0 0;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
@@ -123,7 +124,7 @@ button:disabled{opacity:.35;cursor:default}
 /* 끝 */
 #end{text-align:center;padding:30px 0}
 #end .door-end{font-size:84px;line-height:1}
-#end h2{font-size:clamp(40px,8vw,64px);margin:8px 0 0;line-height:1.1}
+#end h2{font-size:clamp(46px,9vw,74px);margin:8px 0 0;line-height:1.1}
 #end .big{font-family:Jua,sans-serif;font-size:26px;color:var(--brass-hi)}
 #end p{color:var(--muted)}
 
@@ -265,7 +266,7 @@ function genClock(lv) {
 }
 const JA = ["ㄱ", "ㄴ", "ㄷ", "ㄹ", "ㅁ", "ㅂ", "ㅅ", "ㅇ", "ㅈ"];
 function genCipher(lv) {
-  const table = `<div style="font-size:15px;color:var(--muted);text-align:center">ㄱ=1 ㄴ=2 ㄷ=3 ㄹ=4 ㅁ=5 ㅂ=6 ㅅ=7 ㅇ=8 ㅈ=9</div>`;
+  const table = `<div style="font:15px Jua,sans-serif;color:#6a6577;text-align:center">ㄱ=1 ㄴ=2 ㄷ=3 ㄹ=4 ㅁ=5 ㅂ=6 ㅅ=7 ㅇ=8 ㅈ=9</div>`;
   if (lv === 0) { const a = R(1, 9); return { q: `암호표를 보고 숫자로 바꿔요.<span class="big">${JA[a - 1]}</span>${table}`, a, hint: "ㄱ부터 차례로 1, 2, 3…" }; }
   if (lv === 1) { const x = R(1, 8), y = R(1, 9 - x); return { q: `암호를 풀어 계산해요.<span class="big">${JA[x - 1]} + ${JA[y - 1]}</span>${table}`, a: x + y, hint: `${JA[x - 1]}=${x}` }; }
   const x = R(2, 9), y = R(2, 9);

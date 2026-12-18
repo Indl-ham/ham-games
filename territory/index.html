@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>퀴즈 땅따먹기</title>
+<meta name="claude:search" content="바다 위 육각형 섬 지도에서 땅을 골라 문제를 맞히면 깃발을 꽂아 차지하는 2~6모둠 퀴즈 전략 게임입니다. 수학, 국어, 과학, 사회, 상식 다섯 과목 땅이 있고, 보물섬은 3점입니다. 내 땅과 맞닿은 다른 모둠 땅은 빼앗을 수 있고, 가장 크게 이어진 땅에는 보너스 점수가 붙습니다. 학년 단계와 제한 시간을 고를 수 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Poor+Story&display=swap" rel="stylesheet">
+<style>
+/* 낮 바다 위 섬 지도. 판(지도) 하나만 크게, 나머지는 바다 위 종이처럼 조용히 */
+:root{
+  color-scheme:light;
+  --sea:#2B7FA6;--sea-deep:#1F6488;--foam:#CFEAF3;
+  --sand:#F3E6C4;--sand-dk:#D9C390;
+  --ink:#16324A;--muted:#4C6A80;
+  --panel:#F8F3E3;--line:#D9C390;--acc:#FFB547;
+  --ok:#2E9E5B;--no:#D9423B;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:18px/1.6 "Poor Story","Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+  background:
+    radial-gradient(circle at 20% 30%,rgb(255 255 255 / .07) 0 2px,transparent 3px) 0 0/46px 46px,
+    radial-gradient(circle at 70% 60%,rgb(255 255 255 / .05) 0 2px,transparent 3px) 0 0/62px 62px,
+    linear-gradient(180deg,#3590b8,var(--sea) 40%,var(--sea-deep))}
+h1,h2,h3,button,.jua{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
+main{max-width:1180px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid var(--sand-dk);background:var(--panel);color:var(--ink);cursor:pointer;transition:transform .12s}
+button:hover:not(:disabled){border-color:var(--ink)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--ink);border-color:var(--ink);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.05;color:#fff;text-shadow:0 2px 0 var(--sea-deep)}
+.top button{background:rgb(255 255 255 / .15);color:#fff;border-color:rgb(255 255 255 / .4)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sheet{background:var(--panel);border-radius:6px;padding:22px;box-shadow:0 14px 30px rgb(10 40 60 / .3)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}
+.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:22px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px;background:#fff}
+.names svg{flex:none}
+.names input{border:0;background:none;font:inherit;color:var(--ink);width:100%;padding:8px 0}
+.rules h2{margin:0 0 8px;font-size:26px}
+.rules ul{margin:0;padding-left:20px}.rules li{margin:6px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:15px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+
+/* 놀이 화면 */
+#play{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) 260px;align-items:start}
+@media(max-width:900px){#play{grid-template-columns:minmax(0,1fr)}}
+.boardWrap{position:relative}
+#board{width:100%;height:auto;display:block;overflow:visible}
+.hex polygon{stroke:var(--sand-dk);stroke-width:2;transition:filter .15s}
+.hex text{pointer-events:none;font-family:Jua,sans-serif}
+.hex.can{cursor:pointer}
+.hex.can polygon{stroke:#fff;stroke-width:3.5}
+.hex.can:hover polygon,.hex.can:focus polygon{filter:brightness(1.08)}
+.hex:focus{outline:none}
+.hex:focus-visible polygon{stroke:var(--acc);stroke-width:5}
+.hex.no.enemy{opacity:.7}
+.hex.last polygon{animation:plant .6s}
+@keyframes plant{0%{transform:scale(.8)}60%{transform:scale(1.08)}}
+.hex polygon{transform-box:fill-box;transform-origin:center}
+.turn{display:flex;align-items:center;gap:10px;color:#fff;font-family:Jua,sans-serif;font-size:24px;margin-bottom:8px}
+.turn small{font-family:"Poor Story",sans-serif;font-size:16px;opacity:.9}
+.side{display:flex;flex-direction:column;gap:10px}
+.tm{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;padding:10px 12px;border-radius:6px;background:var(--panel);border-left:8px solid var(--c);box-shadow:0 6px 14px rgb(10 40 60 / .2)}
+.tm.now{outline:3px solid #fff;outline-offset:2px}
+.tm b{font-family:Jua,sans-serif;font-weight:400;font-size:19px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm .pt{font-family:Jua,sans-serif;font-size:28px;line-height:1}
+.tm .sub{grid-column:2/4;font-size:15px;color:var(--muted)}
+.side .note{color:#e3f3f9;font-size:16px;line-height:1.5}
+
+/* 문제 쪽지: 판 위에 펼쳐진다 */
+.qwrap{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgb(14 45 66 / .55)}
+.qcard{width:min(640px,100%);background:var(--panel);border-radius:8px;padding:22px 22px 18px;box-shadow:0 30px 60px rgb(0 0 0 / .35);animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+.qhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.qhead .subj{font-family:Jua,sans-serif;font-size:17px;padding:2px 12px;border-radius:999px;color:#fff}
+.qhead .who{flex:1;font-family:Jua,sans-serif;font-size:19px;text-align:right}
+.qtimer{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:12px}
+.qtimer i{display:block;height:100%;background:var(--ink);transform-origin:left}
+.qtext{font-size:clamp(22px,3.4vw,28px);line-height:1.45;margin:6px 0 16px;font-family:Jua,sans-serif}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.choices{grid-template-columns:minmax(0,1fr)}}
+.choices button{font-size:21px;min-height:64px;text-align:left;padding:10px 14px;background:#fff;display:flex;gap:10px;align-items:center}
+.choices button span{font-size:15px;color:var(--muted);width:22px;flex:none}
+.choices button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.choices button.wrong{background:var(--no);border-color:var(--no);color:#fff}
+.choices button.right span,.choices button.wrong span{color:#fff}
+.qres{min-height:30px;margin-top:12px;display:flex;align-items:center;gap:10px}
+.qres b{flex:1;font-family:Jua,sans-serif;font-weight:400;font-size:22px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:6px;background:#fff;border-left:8px solid var(--c)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+.rank small{display:block;color:var(--muted);font-size:13px}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>퀴즈 땅따먹기</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="sheet">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">학년</div><div class="row" id="lvBtns"></div>
+      <div class="lab">모둠마다 몇 번?</div><div class="row" id="rBtns"></div>
+      <div class="lab">문제 제한 시간</div><div class="row" id="tBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">섬으로 출발</button></div>
+    </div>
+    <div class="sheet rules">
+      <h2>깃발을 꽂아 섬을 넓혀요</h2>
+      <ul>
+        <li>차례가 되면 빈 땅을 하나 골라요. 땅 색깔이 문제 과목이에요.</li>
+        <li>문제를 맞히면 그 땅에 우리 모둠 깃발을 꽂아요.</li>
+        <li>우리 땅과 맞닿은 다른 모둠 땅도 골라서 빼앗을 수 있어요.</li>
+        <li>💎 보물 땅은 3점, 나머지 땅은 1점이에요.</li>
+        <li>끝나면 가장 크게 이어진 우리 땅의 칸 수만큼 보너스를 더해요.</li>
+      </ul>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="boardWrap">
+      <div class="turn" id="turn"></div>
+      <svg id="board" role="group" aria-label="섬 지도"></svg>
+    </div>
+    <div class="side">
+      <div id="teams"></div>
+      <div class="note">점수 = 땅 점수 + 가장 크게 이어진 땅의 칸 수</div>
+    </div>
+  </section>
+
+  <section id="end" class="sheet" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">섬의 주인</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 새 섬</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+
+<div class="qwrap" id="qwrap" hidden>
+  <div class="qcard" role="dialog" aria-modal="true" aria-labelledby="qtext">
+    <div class="qhead"><span class="subj" id="qsubj"></span><span class="who" id="qwho"></span></div>
+    <div class="qtimer" id="qtimer"><i id="qbar"></i></div>
+    <div class="qtext" id="qtext"></div>
+    <div class="choices" id="choices"></div>
+    <div class="qres"><b id="qmsg"></b><button class="main" id="qnext" hidden>계속</button></div>
+  </div>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#F2A007", "#7A4FD0", "#1B9C5A", "#E0529C"];
+const SUBJ = {
+  수학: { c: "#5B9BD5", fill: "#D7E8F7", ch: "수" },
+  국어: { c: "#E07A9A", fill: "#F8DCE5", ch: "국" },
+  과학: { c: "#5DAE6B", fill: "#D9EFD9", ch: "과" },
+  사회: { c: "#E39B3F", fill: "#F8E3C6", ch: "사" },
+  상식: { c: "#9A7BD0", fill: "#E6DEF5", ch: "상" },
+};
+const SUBJ_KEYS = Object.keys(SUBJ);
+const LV = ["저학년", "중학년", "고학년"];
+
+/* [학년(0 저,1 중,2 고), 문제, 정답, 오답, 오답, 오답] */
+const BANK = {
+  국어: [
+    [0, "'가다'의 반대말은?", "오다", "타다", "서다", "자다"],
+    [0, "바르게 쓴 낱말은?", "깨끗이", "깨끗히", "깨끗기", "깨끄시"],
+    [0, "'크다'의 반대말은?", "작다", "적다", "짧다", "낮다"],
+    [0, "받침이 없는 낱말은?", "나무", "사람", "연필", "책상"],
+    [0, "흉내 내는 말이 아닌 것은?", "학교", "깡충깡충", "멍멍", "반짝반짝"],
+    [1, "웃어른께 쓰는 말로 알맞은 것은?", "할머니께서 진지를 드세요", "할머니가 밥을 먹어요", "할머니께서 밥을 먹어", "할머니가 진지를 먹어"],
+    [1, "바르게 쓴 문장은?", "문을 닫아요", "문을 닿아요", "문을 닥아요", "문을 다다요"],
+    [1, "'낫다'를 바르게 쓴 문장은?", "감기가 다 나았어요", "감기가 다 낳았어요", "감기가 다 났어요", "감기가 다 낮았어요"],
+    [1, "'발 없는 말이 천 리 간다'의 뜻은?", "말은 빨리 퍼지니 조심해야 한다", "말은 다리가 없다", "멀리 여행을 가야 한다", "천천히 걸어야 한다"],
+    [1, "'낮말은 새가 듣고 ○○은 쥐가 듣는다'", "밤말", "옛말", "참말", "혼잣말"],
+    [2, "'개구리 올챙이 적 생각 못 한다'와 뜻이 가까운 것은?", "형편이 나아지자 옛날 일을 잊는다", "개구리는 기억력이 나쁘다", "어릴 때가 행복하다", "올챙이는 빨리 자란다"],
+    [2, "다음 중 바르게 띄어 쓴 것은?", "먹을 만큼 먹어라", "먹을만큼 먹어라", "먹을 만큼먹어라", "먹을만큼먹어라"],
+    [2, "'설레다'를 바르게 쓴 것은?", "마음이 설레요", "마음이 설레여요", "마음이 설래요", "마음이 설레이어요"],
+    [2, "사자성어 '일석이조'의 뜻은?", "한 가지 일로 두 가지 이익을 얻음", "돌 하나를 두 번 던짐", "하루에 두 번 일함", "새 두 마리가 싸움"],
+    [2, "'금강산도 ○○○'에 들어갈 말은?", "식후경", "구경꾼", "산꼭대기", "꽃구경"],
+  ],
+  과학: [
+    [0, "곤충의 다리는 몇 개일까요?", "6개", "4개", "8개", "10개"],
+    [0, "물이 얼면 무엇이 될까요?", "얼음", "수증기", "구름", "소금"],
+    [0, "올챙이가 자라면 무엇이 될까요?", "개구리", "물고기", "도롱뇽", "거북"],
+    [0, "자석에 붙는 것은?", "철 클립", "나무 젓가락", "고무지우개", "유리컵"],
+    [1, "식물이 햇빛을 받아 양분을 만드는 곳은?", "잎", "뿌리", "꽃", "열매"],
+    [1, "물이 끓어 기체가 된 것을 무엇이라 할까요?", "수증기", "얼음", "이슬", "서리"],
+    [1, "지구가 스스로 한 바퀴 도는 데 걸리는 시간은?", "하루", "한 달", "일주일", "1년"],
+    [1, "소리는 무엇이 떨려서 날까요?", "물체", "빛", "그림자", "온도"],
+    [1, "강낭콩이 싹 틀 때 꼭 필요한 것은?", "물", "소금", "모래", "설탕"],
+    [2, "사람의 몸에서 피를 온몸으로 보내는 기관은?", "심장", "위", "폐", "콩팥"],
+    [2, "태양계에서 가장 큰 행성은?", "목성", "지구", "화성", "금성"],
+    [2, "산성 용액에 넣으면 붉게 변하는 리트머스 종이 색은?", "푸른색", "붉은색", "노란색", "흰색"],
+    [2, "전구 두 개를 한 줄로 이어 연결하는 방법은?", "직렬연결", "병렬연결", "교차연결", "평행연결"],
+    [2, "숨을 쉴 때 우리 몸에 들어오는 기체는?", "산소", "이산화 탄소", "질소만", "수소"],
+    [2, "물이 어는 온도는?", "0℃", "10℃", "100℃", "-10℃"],
+  ],
+  사회: [
+    [0, "우리나라의 국기 이름은?", "태극기", "무궁화기", "한글기", "대한기"],
+    [0, "우리나라의 국화(나라꽃)는?", "무궁화", "장미", "개나리", "진달래"],
+    [0, "불이 나면 거는 전화번호는?", "119", "112", "114", "120"],
+    [0, "횡단보도에서 건너도 되는 신호등 색은?", "초록색", "빨간색", "노란색", "파란 화살표만"],
+    [1, "한글을 만든 임금은?", "세종대왕", "이순신", "광개토대왕", "정조"],
+    [1, "우리나라의 수도는?", "서울", "부산", "인천", "세종"],
+    [1, "지도에서 방위표의 위쪽은 보통 어느 방향일까요?", "북쪽", "남쪽", "동쪽", "서쪽"],
+    [1, "우리나라에서 가장 큰 섬은?", "제주도", "울릉도", "독도", "강화도"],
+    [1, "범죄 신고 전화번호는?", "112", "119", "114", "110"],
+    [2, "거북선을 만들어 나라를 지킨 장군은?", "이순신", "강감찬", "을지문덕", "김유신"],
+    [2, "고구려, 백제, 신라 세 나라가 있던 시대는?", "삼국 시대", "조선 시대", "고려 시대", "고조선 시대"],
+    [2, "우리나라 헌법에서 나라의 주인은?", "국민", "대통령", "국회의원", "판사"],
+    [2, "물건값이 오르면 보통 사려는 양은?", "줄어든다", "늘어난다", "그대로다", "두 배가 된다"],
+    [2, "독도는 어느 바다에 있을까요?", "동해", "서해", "남해", "황해"],
+    [2, "조선을 세운 사람은?", "이성계", "왕건", "주몽", "온조"],
+  ],
+  상식: [
+    [0, "일주일은 며칠일까요?", "7일", "5일", "10일", "6일"],
+    [0, "무지개 색은 몇 가지일까요?", "7가지", "5가지", "6가지", "8가지"],
+    [0, "1년은 몇 달일까요?", "12달", "10달", "11달", "13달"],
+    [0, "봄 다음에 오는 계절은?", "여름", "가을", "겨울", "봄"],
+    [1, "축구에서 한 팀 선수는 경기장에 몇 명?", "11명", "9명", "5명", "12명"],
+    [1, "피아노 건반의 흰 건반 '도' 다음 음은?", "레", "미", "시", "솔"],
+    [1, "빨강과 노랑을 섞으면 어떤 색?", "주황", "초록", "보라", "갈색"],
+    [1, "올림픽 오륜기의 고리는 몇 개?", "5개", "4개", "6개", "7개"],
+    [2, "파랑과 노랑을 섞으면 어떤 색?", "초록", "주황", "보라", "분홍"],
+    [2, "윤년의 2월은 며칠까지 있을까요?", "29일", "28일", "30일", "31일"],
+    [2, "1시간은 몇 초일까요?", "3600초", "600초", "360초", "6000초"],
+    [2, "세계에서 가장 넓은 바다는?", "태평양", "대서양", "인도양", "북극해"],
+  ],
+};
+function mathQ(lv) {
+  let q, a, opts = new Set();
+  if (lv === 0) { const x = R(5, 49), y = R(3, 40); if (Math.random() < .5) { q = `${x} + ${y} = ?`; a = x + y; } else { const b = Math.max(x, y), c = Math.min(x, y); q = `${b} − ${c} = ?`; a = b - c; } }
+  else if (lv === 1) { const x = R(3, 9), y = R(3, 9); if (Math.random() < .5) { q = `${x} × ${y} = ?`; a = x * y; } else { q = `${x * y} ÷ ${x} = ?`; a = y; } }
+  else { const t = R(0, 2); if (t === 0) { const x = R(12, 39), y = R(3, 9); q = `${x} × ${y} = ?`; a = x * y; } else if (t === 1) { const d = R(2, 9), k = R(2, 9), e = R(2, 20); q = `${d * k} ÷ ${d} + ${e} = ?`; a = k + e; } else { const den = pick([4, 5, 6, 8, 10]), n1 = R(1, den - 2), n2 = R(1, den - n1 - 1); q = `${n1}/${den} + ${n2}/${den} = ?`; a = `${n1 + n2}/${den}`; const w = [`${n1 + n2}/${den * 2}`, `${n1 + n2 + 1}/${den}`, `${Math.max(1, n1 + n2 - 1)}/${den}`]; return { q, a, opts: shuffle([a, ...new Set(w.filter(x => x !== a))].slice(0, 4)) }; } }
+  opts.add(a);
+  while (opts.size < 4) { const d = a + pick([-10, -2, -1, 1, 2, 10, 3, -3]); if (d >= 0) opts.add(d); }
+  return { q, a: String(a), opts: shuffle([...opts].map(String)) };
+}
+function makeQ(subj, lv, used) {
+  if (subj === "수학") return mathQ(lv);
+  let pool = BANK[subj].filter((x, i) => x[0] <= lv && !used.has(subj + i));
+  if (!pool.length) pool = BANK[subj].filter(x => x[0] <= lv);
+  // 지금 학년 문제를 먼저 낸다
+  const same = pool.filter(x => x[0] === lv);
+  const it = pick(same.length && Math.random() < .7 ? same : pool);
+  used.add(subj + BANK[subj].indexOf(it));
+  return { q: it[1], a: it[2], opts: shuffle(it.slice(2)) };
+}
+
+/* ---------- 섬 지도 (육각형, 홀수 줄이 오른쪽으로 밀린 배치) ---------- */
+const COLS = 8, ROWS = 6, HR = 38, HW = Math.sqrt(3) * HR;
+const SHAPE = [ // 1 = 땅, 0 = 바다. 섬 모양을 만든다
+  "01111100",
+  "11111110",
+  "11111111",
+  "11111111",
+  "01111111",
+  "00111110",
+];
+function nbrs(r, c) {
+  const d = r % 2 ? [[0, 1], [0, -1], [-1, 0], [-1, 1], [1, 0], [1, 1]] : [[0, 1], [0, -1], [-1, -1], [-1, 0], [1, -1], [1, 0]];
+  return d.map(([dr, dc]) => [r + dr, c + dc]).filter(([y, x]) => y >= 0 && y < ROWS && x >= 0 && x < COLS && SHAPE[y][x] === "1");
+}
+const key = (r, c) => r * COLS + c;
+function hexPts(cx, cy) { const p = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); p.push((cx + HR * Math.cos(a)).toFixed(1) + "," + (cy + HR * Math.sin(a)).toFixed(1)); } return p.join(" "); }
+const center = (r, c) => [HW / 2 + 6 + c * HW + (r % 2 ? HW / 2 : 0), HR + 6 + r * HR * 1.5];
+
+/* ---------- 상태 ---------- */
+let setup = { n: 4, names: [], lv: 1, rounds: 6, sec: 30 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .08; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+const flagSvg = (c, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2v17" stroke="#16324A" stroke-width="2" stroke-linecap="round"/><path d="M6 3h11l-3 4 3 4H6z" fill="${c}"/></svg>`;
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [2, 3, 4, 5, 6].map(n => [n, n + "모둠"]), "n");
+  opt("lvBtns", LV.map((l, i) => [i, l]), "lv");
+  opt("rBtns", [[4, "4번"], [6, "6번"], [8, "8번"]], "rounds");
+  opt("tBtns", [[0, "없음"], [20, "20초"], [30, "30초"], [45, "45초"]], "sec");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label>${flagSvg(COLORS[i], 20)}<input data-i="${i}" value="${esc(setup.names[i] || (i + 1) + "모둠")}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+  $("legend").innerHTML = SUBJ_KEYS.map(k => `<span><i style="background:${SUBJ[k].fill};outline:2px solid ${SUBJ[k].c}"></i>${k}</span>`).join("") + `<span>💎 보물 3점</span>`;
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  const cells = {};
+  const land = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (SHAPE[r][c] === "1") land.push([r, c]);
+  // 과목을 고르게 나눈다
+  const subs = shuffle(land.map((_, i) => SUBJ_KEYS[i % SUBJ_KEYS.length]));
+  const treasure = new Set(shuffle(land.map(([r, c]) => key(r, c))).slice(0, 4));
+  land.forEach(([r, c], i) => { cells[key(r, c)] = { r, c, subj: subs[i], owner: -1, gem: treasure.has(key(r, c)) }; });
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i] })),
+        cells, turn: 0, total: setup.n * setup.rounds, used: new Set(), last: null };
+  show("play"); render();
+}
+const team = () => G.turn % G.tm.length;
+function canTake(cell, t) {
+  if (cell.owner === t) return false;
+  if (cell.owner === -1) return true;
+  return nbrs(cell.r, cell.c).some(([r, c]) => G.cells[key(r, c)].owner === t);
+}
+function biggest(t) {
+  const seen = new Set(); let best = 0;
+  for (const k in G.cells) {
+    const s = G.cells[k]; if (s.owner !== t || seen.has(+k)) continue;
+    let n = 0; const st = [+k]; seen.add(+k);
+    while (st.length) { const cur = G.cells[st.pop()]; n++; for (const [r, c] of nbrs(cur.r, cur.c)) { const kk = key(r, c); if (!seen.has(kk) && G.cells[kk].owner === t) { seen.add(kk); st.push(kk); } } }
+    best = Math.max(best, n);
+  }
+  return best;
+}
+function scoreOf(t) {
+  let land = 0, cnt = 0; for (const k in G.cells) if (G.cells[k].owner === t) { cnt++; land += G.cells[k].gem ? 3 : 1; }
+  const big = biggest(t);
+  return { land, cnt, big, total: land + big };
+}
+
+function render() {
+  const t = team(), T = G.tm[t];
+  const round = Math.floor(G.turn / G.tm.length) + 1;
+  $("turn").innerHTML = `${flagSvg(T.c, 28)}<span style="color:#fff">${esc(T.name)} 차례</span><small>${round} / ${setup.rounds}바퀴 · 땅을 골라요</small>`;
+  const maxX = HW * COLS + HW / 2 + 12, maxY = HR * 1.5 * (ROWS - 1) + HR * 2 + 12;
+  $("board").setAttribute("viewBox", `0 0 ${maxX.toFixed(0)} ${maxY.toFixed(0)}`);
+  let svg = "";
+  for (const k in G.cells) {
+    const s = G.cells[k], [cx, cy] = center(s.r, s.c), sj = SUBJ[s.subj];
+    const can = canTake(s, t);
+    const own = s.owner >= 0 ? G.tm[s.owner] : null;
+    const fill = own ? own.c : sj.fill;
+    const lbl = `${s.subj} 땅${s.gem ? ", 보물 3점" : ""}${own ? ", " + own.name + " 땅" : ", 빈 땅"}${can ? (own ? ", 빼앗을 수 있어요" : ", 고를 수 있어요") : ""}`;
+    svg += `<g class="hex${can ? " can" : " no"}${own && s.owner !== t ? " enemy" : ""}${G.last === +k ? " last" : ""}" data-k="${k}" ${can ? 'tabindex="0" role="button"' : ""} aria-label="${esc(lbl)}">
+      <polygon points="${hexPts(cx, cy)}" fill="${fill}"/>
+      ${own ? `<path d="M${cx - 6} ${cy + 16}V${cy - 16}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M${cx - 5} ${cy - 15}h17l-4 6 4 6h-17z" fill="#fff"/>
+        <text x="${cx}" y="${cy + 30}" text-anchor="middle" font-size="12" fill="#fff">${sj.ch}</text>`
+      : `<text x="${cx}" y="${cy + 8}" text-anchor="middle" font-size="22" fill="${sj.c}">${sj.ch}</text>`}
+      ${s.gem ? `<text x="${cx + 18}" y="${cy - 12}" text-anchor="middle" font-size="16">💎</text>` : ""}
+    </g>`;
+  }
+  $("board").innerHTML = svg;
+  const sc = G.tm.map((_, i) => scoreOf(i));
+  $("teams").innerHTML = G.tm.map((x, i) => `<div class="tm${i === t ? " now" : ""}" style="--c:${x.c}">${flagSvg(x.c, 22)}<b>${esc(x.name)}</b><span class="pt">${sc[i].total}</span><span class="sub">땅 ${sc[i].cnt}칸 (${sc[i].land}점) + 이어진 땅 ${sc[i].big}</span></div>`).join("");
+}
+
+let qTimer = null;
+function openQ(k) {
+  const s = G.cells[k], t = team();
+  if (!canTake(s, t)) return;
+  const Q = makeQ(s.subj, setup.lv, G.used);
+  G.q = { k, ...Q, picked: null, deadline: setup.sec ? Date.now() + setup.sec * 1000 : 0 };
+  renderQ(); $("qwrap").hidden = false; tone(520, .08);
+  setTimeout(() => $("choices").querySelector("button")?.focus(), 50);
+  runTimer();
+}
+function runTimer() {
+  clearTimeout(qTimer);
+  if (!G.q || G.q.picked != null || !G.q.deadline) { $("qtimer").hidden = !G.q?.deadline; return; }
+  $("qtimer").hidden = false;
+  const left = G.q.deadline - Date.now(), frac = Math.max(0, left / (setup.sec * 1000));
+  $("qbar").style.transform = `scaleX(${frac})`;
+  $("qbar").style.background = frac < .25 ? "var(--no)" : "var(--ink)";
+  if (left <= 0) return answer(-1);
+  qTimer = setTimeout(runTimer, 100);
+}
+function renderQ() {
+  const q = G.q, s = G.cells[q.k], T = G.tm[team()];
+  $("qsubj").textContent = s.subj + (s.gem ? " · 💎 보물" : "") + (s.owner >= 0 ? " · 빼앗기" : "");
+  $("qsubj").style.background = SUBJ[s.subj].c;
+  $("qwho").innerHTML = `<span style="color:${T.c}">${esc(T.name)}</span>`;
+  $("qtext").textContent = q.q;
+  $("choices").innerHTML = q.opts.map((o, i) => {
+    let cls = "";
+    if (q.picked != null) { if (o === q.a) cls = "right"; else if (i === q.picked) cls = "wrong"; }
+    return `<button data-o="${i}" class="${cls}" ${q.picked != null ? "disabled" : ""}><span>${"ㄱㄴㄷㄹ"[i]}</span>${esc(o)}</button>`;
+  }).join("");
+  const done = q.picked != null;
+  $("qnext").hidden = !done;
+  if (!done) { $("qmsg").textContent = ""; return; }
+  const ok = q.picked >= 0 && q.opts[q.picked] === q.a;
+  $("qmsg").textContent = ok ? (q.stole ? `${q.stole} 땅을 빼앗았어요!` : "정답! 깃발을 꽂았어요") : q.picked < 0 ? `시간이 다 됐어요. 정답은 ${q.a}` : `아쉬워요. 정답은 ${q.a}`;
+  $("qmsg").style.color = ok ? "var(--ok)" : "var(--no)";
+}
+function answer(i) {
+  const q = G.q; if (!q || q.picked != null) return;
+  clearTimeout(qTimer);
+  q.picked = i;
+  const s = G.cells[q.k];
+  if (i >= 0 && q.opts[i] === q.a) {
+    if (s.owner >= 0) q.stole = G.tm[s.owner].name;
+    s.owner = team(); G.last = q.k;
+    tone(660); setTimeout(() => tone(880), 90); setTimeout(() => tone(1175), 180);
+  } else tone(180, .3, "square");
+  renderQ(); $("qtimer").hidden = true;
+  $("qnext").textContent = G.turn + 1 >= G.total ? "결과 보기" : `다음: ${G.tm[(G.turn + 1) % G.tm.length].name}`;
+  $("qnext").focus();
+}
+function nextTurn() {
+  $("qwrap").hidden = true; G.q = null;
+  G.turn++;
+  if (G.turn >= G.total) return finish();
+  // 고를 땅이 하나도 없으면 바로 끝낸다
+  if (!Object.values(G.cells).some(s => canTake(s, team()))) return finish();
+  render();
+}
+function finish() {
+  const r = G.tm.map((x, i) => ({ ...x, ...scoreOf(i) })).sort((a, b) => b.total - a.total || b.cnt - a.cnt);
+  const tie = r.length > 1 && r[0].total === r[1].total && r[0].cnt === r[1].cnt;
+  $("winner").textContent = tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}<small>땅 ${t.cnt}칸 ${t.land}점 + 이어진 땅 ${t.big}</small></span><span class="jua" style="font-size:26px">${t.total}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+
+$("board").addEventListener("click", e => { const g = e.target.closest(".hex.can"); if (g) openQ(+g.dataset.k); });
+$("board").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest?.(".hex.can")) { e.preventDefault(); openQ(+e.target.closest(".hex").dataset.k); } });
+$("choices").onclick = e => { const b = e.target.closest("button[data-o]"); if (b) answer(+b.dataset.o); };
+$("qnext").onclick = nextTurn;
+addEventListener("keydown", e => {
+  if (!G || $("qwrap").hidden) return;
+  if (G.q && G.q.picked == null && "1234".includes(e.key)) answer(+e.key - 1);
+});
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { clearTimeout(qTimer); $("qwrap").hidden = true; G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G: G && { ...G, used: [...G.used], q: null } }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; G.used = new Set(G.used); show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

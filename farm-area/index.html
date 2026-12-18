@@ -56,12 +56,13 @@ button:disabled{opacity:.4;cursor:default}
 .side{display:flex;flex-direction:column;gap:12px}
 .who{font-family:Jua,sans-serif;font-size:24px}
 .who small{display:block;font-family:"Hi Melody",sans-serif;font-size:22px;color:var(--muted)}
-.dice{display:flex;align-items:center;gap:10px;font-family:Jua,sans-serif;font-size:28px}
+.dice{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;font-family:Jua,sans-serif;font-size:28px}
 .die{width:64px;height:64px;border-radius:14px;background:#fff;border:3px solid var(--ink);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:7px;gap:2px}
 .die i{border-radius:50%;background:var(--ink);visibility:hidden}
 .die i.on{visibility:visible}
 .die.roll{animation:roll .5s}
 @keyframes roll{30%{transform:rotate(-25deg) scale(1.1)}60%{transform:rotate(20deg)}}
+.fig{display:flex;justify-content:center;margin:0 0 8px}.fig svg{max-width:100%;height:auto}
 .ask{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px}
 .ask .q{font-family:Jua,sans-serif;font-size:22px;margin-bottom:8px}
 .ask input{width:110px;font:26px Jua,sans-serif;text-align:center;border:2px solid var(--line);border-radius:10px;padding:4px;color:var(--ink)}
@@ -97,14 +98,15 @@ button:disabled{opacity:.4;cursor:default}
       <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
       <div class="lab">모둠 이름</div><div class="names" id="names"></div>
       <div class="lab">단계</div><div class="row" id="lvBtns"></div>
+      <div class="lab">밭 모양</div><div class="row" id="shBtns"></div><div id="shDesc" style="color:var(--muted);font-size:15px;margin-top:6px"></div>
       <div class="lab">농장 크기</div><div class="row" id="sBtns"></div>
       <div class="lab">모둠마다 몇 번?</div><div class="row" id="rBtns"></div>
       <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">농사 시작</button></div>
     </div>
     <div class="box rules">
       <ul>
-        <li>차례가 되면 주사위 두 개를 굴려요. 나온 두 수가 밭의 가로와 세로예요.</li>
-        <li>밭을 놓기 전에 밭의 <b>넓이</b>를 맞혀요. (고학년은 <b>둘레</b>도 나와요.)</li>
+        <li>차례가 되면 주사위를 굴려요. 나온 수로 밭의 크기가 정해져요. 밭 모양은 직사각형·정사각형·ㄱ자 중에서 고를 수 있어요.</li>
+        <li>밭을 놓기 전에 밭의 <b>넓이</b>를 맞혀요. 넓이로 한 변을 거꾸로 구하는 문제도 나와요. (고학년은 <b>둘레</b>도 나와요.)</li>
         <li>맞히면 농장의 빈 땅을 골라 밭을 놓아요. 돌려 놓을 수도 있어요.</li>
         <li>틀리거나 놓을 자리가 없으면 차례가 넘어가요.</li>
         <li>끝났을 때 밭 넓이를 모두 더해 가장 넓은 모둠이 이겨요.</li>
@@ -116,8 +118,9 @@ button:disabled{opacity:.4;cursor:default}
     <div class="farm"><div id="grid" role="grid" aria-label="농장 모눈판"></div></div>
     <div class="side">
       <div class="who" id="who"></div>
-      <div class="dice"><div class="die" id="d1"></div>×<div class="die" id="d2"></div><button class="main" id="rollBtn" style="margin-left:auto">주사위 굴리기</button></div>
+      <div class="dice"><div class="die" id="d1"></div>×<div class="die" id="d2"></div><button class="main" id="rollBtn">주사위 굴리기</button></div>
       <div class="ask" id="ask" hidden>
+        <div class="fig" id="fig"></div>
         <div class="q" id="askQ"></div>
         <div class="row"><input id="ans" inputmode="numeric" aria-label="답"><span id="unit">칸</span><button class="main" id="ansBtn">확인</button></div>
       </div>
@@ -157,7 +160,13 @@ const CROPS = [
 ];
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
-let setup = { n: 4, names: [], lv: 0, size: 12, rounds: 5 };
+let setup = { n: 4, names: [], lv: 0, size: 12, rounds: 5, shape: 0 };
+const SHAPES = [["섞어서", "직사각형·정사각형·ㄱ자 밭이 골고루 나와요."], ["직사각형", "주사위 두 개가 가로와 세로예요."], ["정사각형", "주사위 하나가 한 변의 길이예요."], ["ㄱ자 모양", "직사각형 모서리를 떼어 낸 밭이에요. 넓이를 나누거나 빼서 구해요."]];
+/* 밭 모양 = 칸 목록 { c:[[x,y]], w, h } */
+const ieyo = n => "2459".includes(String(n).slice(-1)) ? "예요" : "이에요";
+const mRect = (a, b) => { const c = []; for (let y = 0; y < b; y++) for (let x = 0; x < a; x++) c.push([x, y]); return { c, w: a, h: b }; };
+const mL = (a, b, cw, ch) => { const c = []; for (let y = 0; y < b; y++) for (let x = 0; x < a; x++) if (!(x >= a - cw && y < ch)) c.push([x, y]); return { c, w: a, h: b }; };
+const mRot = m => ({ c: m.c.map(([x, y]) => [m.h - 1 - y, x]), w: m.h, h: m.w });
 let G = null;
 let ac;
 function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
@@ -170,7 +179,9 @@ function renderSetup() {
   opt("nBtns", [2, 3, 4, 5, 6].map(n => [n, n + "모둠"]), "n");
   opt("lvBtns", [[0, "넓이만 (4학년)"], [1, "넓이·둘레 (5~6학년)"]], "lv");
   opt("sBtns", [[10, "10×10"], [12, "12×12"], [15, "15×15"]], "size");
-  opt("rBtns", [[3, "3번"], [5, "5번"], [8, "8번"]], "rounds");
+  opt("shBtns", SHAPES.map((x, i) => [i, x[0]]), "shape");
+  $("shDesc").textContent = SHAPES[setup.shape || 0][1];
+  opt("rBtns", [[3, "3번"], [5, "5번"], [8, "8번"], [10, "10번"], [12, "12번"]], "rounds");
   $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><span aria-hidden="true">${CROPS[i].ic}</span><input data-i="${i}" value="${esc(setup.names[i] || (i + 1) + "모둠")}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
 }
 $("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
@@ -179,7 +190,7 @@ function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !=
 function startGame() {
   const N = setup.size;
   G = { N, cells: Array(N * N).fill(-1), fid: Array(N * N).fill(-1), nf: 0, tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, ...CROPS[i], area: 0, fields: 0 })),
-        k: 0, total: setup.n * setup.rounds, phase: "roll", a: 0, b: 0, anchor: null };
+        k: 0, total: setup.n * setup.rounds, phase: "roll", a: 0, b: 0, anchor: null, m: null };
   buildGrid(); show("play"); render();
 }
 const team = () => G.tm[G.k % G.tm.length];
@@ -189,19 +200,18 @@ function buildGrid() {
   g.style.backgroundSize = `calc(100% / ${N}) calc(100% / ${N})`;
   g.innerHTML = Array.from({ length: N * N }, (_, i) => `<div class="cl" data-i="${i}" role="gridcell" tabindex="-1" aria-label="${Math.floor(i / N) + 1}줄 ${i % N + 1}칸"></div>`).join("");
 }
-function fits(x, y, w, h) {
-  const N = G.N; if (x < 0 || y < 0 || x + w > N || y + h > N) return false;
-  for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (G.cells[yy * N + xx] >= 0) return false;
-  return true;
+function fits(x, y, m) {
+  const N = G.N;
+  return m.c.every(([dx, dy]) => { const xx = x + dx, yy = y + dy; return xx >= 0 && yy >= 0 && xx < N && yy < N && G.cells[yy * N + xx] < 0; });
 }
-function anyFit(a, b) { const N = G.N; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(x, y, a, b) || fits(x, y, b, a)) return true; return false; }
+function anyFit(m) { const N = G.N; let r = m; for (let k = 0; k < 4; k++) { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(x, y, r)) return true; r = mRot(r); } return false; }
 function paintGrid() {
   const N = G.N, els = $("grid").children;
   let pv = new Set(), bad = false;
   if (G.phase === "place" && G.anchor != null) {
     const x = G.anchor % N, y = Math.floor(G.anchor / N);
-    bad = !fits(x, y, G.a, G.b);
-    for (let yy = y; yy < Math.min(N, y + G.b); yy++) for (let xx = x; xx < Math.min(N, x + G.a); xx++) pv.add(yy * N + xx);
+    bad = !fits(x, y, G.m);
+    for (const [dx, dy] of G.m.c) { const xx = x + dx, yy = y + dy; if (xx < N && yy < N) pv.add(yy * N + xx); }
   }
   for (let i = 0; i < N * N; i++) {
     const o = G.cells[i], el = els[i];
@@ -233,47 +243,84 @@ function render() {
   $("tms").innerHTML = G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c};--fc:${x.fc};--pat:${x.pat}"><span class="sw"></span><b>${esc(x.name)}</b><span>${x.area}칸</span></div>`).join("");
   paintGrid();
 }
+function figSvg(F) {
+  const u = 26, pad = 30, W = F.a * u + pad * 2, H = F.b * u + pad * 2, m = F.m0;
+  let g = `<svg viewBox="0 0 ${W} ${H}" width="${Math.min(W, 300)}" role="img" aria-label="밭 그림">`;
+  for (const [x, y] of m.c) g += `<rect x="${pad + x * u}" y="${pad + y * u}" width="${u}" height="${u}" fill="#CFE8B4" stroke="#7FA65A" stroke-width="1"/>`;
+  // 바깥 테두리
+  const set = new Set(m.c.map(([x, y]) => x + "," + y)), has = (x, y) => set.has(x + "," + y);
+  for (const [x, y] of m.c) { const X = pad + x * u, Y = pad + y * u;
+    if (!has(x, y - 1)) g += `<line x1="${X}" y1="${Y}" x2="${X + u}" y2="${Y}" stroke="#3B2A1A" stroke-width="3"/>`;
+    if (!has(x, y + 1)) g += `<line x1="${X}" y1="${Y + u}" x2="${X + u}" y2="${Y + u}" stroke="#3B2A1A" stroke-width="3"/>`;
+    if (!has(x - 1, y)) g += `<line x1="${X}" y1="${Y}" x2="${X}" y2="${Y + u}" stroke="#3B2A1A" stroke-width="3"/>`;
+    if (!has(x + 1, y)) g += `<line x1="${X + u}" y1="${Y}" x2="${X + u}" y2="${Y + u}" stroke="#3B2A1A" stroke-width="3"/>`; }
+  const T = (x, y, t) => `<text x="${x}" y="${y}" font-family="Jua" font-size="17" fill="#3B2A1A" text-anchor="middle">${t}</text>`;
+  g += T(pad + F.a * u / 2, H - 8, `${F.a}`);
+  g += `<text x="${pad - 10}" y="${pad + F.b * u / 2 + 6}" font-family="Jua" font-size="17" fill="#3B2A1A" text-anchor="end">${F.b}</text>`;
+  if (F.kind === "L") {
+    g += T(pad + (F.a - F.cw / 2) * u, pad + F.ch * u - 8, `${F.cw}`);
+    g += `<text x="${pad + F.a * u + 8}" y="${pad + (F.ch + (F.b - F.ch) / 2) * u + 6}" font-family="Jua" font-size="17" fill="#3B2A1A">${F.b - F.ch}</text>`;
+    g += T(pad + (F.a - F.cw) * u / 2, pad - 10, `${F.a - F.cw}`);
+  }
+  return g + `</svg>`;
+}
 function roll() {
   if (G.phase !== "roll") return;
-  G.a = R(1, 6); G.b = R(1, 6);
+  const sh = setup.shape ? setup.shape : 1 + Math.floor(Math.random() * 3);
+  let F;
+  if (sh === 2) { const n = R(2, 6); G.a = n; G.b = n; F = { kind: "sq", a: n, b: n, m0: mRect(n, n) }; }
+  else if (sh === 3) { const a = R(3, 6), b = R(3, 6), cw = R(1, a - 2), ch = R(1, b - 2); G.a = a; G.b = b; F = { kind: "L", a, b, cw, ch, m0: mL(a, b, cw, ch) }; }
+  else { G.a = R(1, 6); G.b = R(1, 6); F = { kind: "rect", a: G.a, b: G.b, m0: mRect(G.a, G.b) }; }
+  F.area = F.m0.c.length; F.per = 2 * (F.a + F.b);
+  G.F = F; G.m = F.m0;
   $("d1").classList.remove("roll"); $("d2").classList.remove("roll"); void $("d1").offsetWidth;
   $("d1").classList.add("roll"); $("d2").classList.add("roll"); tone(300, .05); setTimeout(() => tone(420, .05), 120);
-  if (!anyFit(G.a, G.b)) { G.phase = "done"; $("fb").className = "fb no"; $("fb").textContent = `${G.a}×${G.b} 밭을 놓을 자리가 없어요. 차례를 넘겨요.`; render(); return; }
-  G.q = setup.lv === 1 && Math.random() < .4 ? "둘레" : "넓이";
-  $("askQ").textContent = G.q === "넓이" ? `가로 ${G.a}칸, 세로 ${G.b}칸인 밭의 넓이는 모두 몇 칸일까요?` : `가로 ${G.a}칸, 세로 ${G.b}칸인 밭의 둘레는 얼마일까요? (칸 한 변의 길이는 1)`;
-  $("unit").textContent = G.q === "넓이" ? "칸" : "";
+  if (!anyFit(G.m)) { G.phase = "done"; $("fb").className = "fb no"; $("fb").textContent = `이 밭(${F.area}칸)을 놓을 자리가 없어요. 차례를 넘겨요.`; render(); return; }
+  // 문제 고르기: 넓이 / 둘레(5~6학년) / 거꾸로(넓이로 한 변 구하기)
+  const r = Math.random();
+  G.q = setup.lv === 1 && r < .35 ? "둘레" : F.kind !== "L" && r > .75 ? "변" : "넓이";
+  const nm = F.kind === "sq" ? "정사각형 밭" : F.kind === "L" ? "ㄱ자 밭" : "밭";
+  let q, ans, unit = "칸";
+  if (G.q === "넓이") { ans = F.area; q = F.kind === "L" ? `그림의 ${nm} 넓이는 모두 몇 칸일까요?` : F.kind === "sq" ? `한 변이 ${F.a}칸인 ${nm}의 넓이는 몇 칸일까요?` : `가로 ${F.a}칸, 세로 ${F.b}칸인 ${nm}의 넓이는 몇 칸일까요?`; }
+  else if (G.q === "둘레") { ans = F.per; unit = ""; q = F.kind === "L" ? `그림의 ${nm} 둘레는 얼마일까요? (칸 한 변의 길이는 1)` : F.kind === "sq" ? `한 변이 ${F.a}칸인 ${nm}의 둘레는 얼마일까요? (칸 한 변의 길이는 1)` : `가로 ${F.a}칸, 세로 ${F.b}칸인 ${nm}의 둘레는 얼마일까요? (칸 한 변의 길이는 1)`; }
+  else { ans = F.b; q = F.kind === "sq" ? `넓이가 ${F.area}칸인 정사각형 밭이에요. 한 변은 몇 칸일까요?` : `넓이가 ${F.area}칸, 가로가 ${F.a}칸인 밭이에요. 세로는 몇 칸일까요?`; }
+  G.ans = ans;
+  $("askQ").textContent = q; $("unit").textContent = unit;
+  $("fig").innerHTML = G.q === "변" ? "" : figSvg(F);
   G.phase = "ask"; $("fb").textContent = ""; $("ans").value = "";
   render(); $("ans").focus();
 }
 function answer() {
   if (G.phase !== "ask") return;
-  const v = +$("ans").value.trim(), right = G.q === "넓이" ? G.a * G.b : 2 * (G.a + G.b);
+  const v = +$("ans").value.trim(), right = G.ans, F = G.F;
   if (!$("ans").value.trim()) return;
   if (v === right) {
     G.phase = "place"; G.anchor = null;
-    $("fb").className = "fb ok"; $("fb").textContent = `맞아요! ${G.q} ${right}. 농장에서 밭을 놓을 곳을 눌러요.`;
+    $("fb").className = "fb ok"; $("fb").textContent = `맞아요! ${G.q === "변" ? "한 변" : G.q} ${right}. 농장에서 밭을 놓을 곳을 눌러요.`;
     tone(660); setTimeout(() => tone(880), 90);
     render(); $("grid").children[0].focus();
   } else {
     G.phase = "done"; $("fb").className = "fb no";
-    $("fb").textContent = G.q === "넓이" ? `아쉬워요. ${G.a} × ${G.b} = ${right}칸이에요.` : `아쉬워요. (${G.a} + ${G.b}) × 2 = ${right}이에요.`;
+    $("fb").textContent = G.q === "넓이" ? (F.kind === "L" ? `아쉬워요. ${F.a} × ${F.b} − ${F.cw} × ${F.ch} = ${right}칸이에요. (큰 직사각형에서 떼어 낸 만큼 빼요)` : `아쉬워요. ${F.a} × ${F.b} = ${right}칸이에요.`)
+      : G.q === "둘레" ? (F.kind === "L" ? `아쉬워요. ㄱ자 밭의 둘레는 큰 직사각형 둘레와 같아요: (${F.a} + ${F.b}) × 2 = ${right}` : F.kind === "sq" ? `아쉬워요. ${F.a} × 4 = ${right}${ieyo(right)}.` : `아쉬워요. (${F.a} + ${F.b}) × 2 = ${right}${ieyo(right)}.`)
+      : `아쉬워요. ${F.area} ÷ ${F.a} = ${right}칸이에요.`;
     tone(180, .3, "square"); render(); $("nextBtn").focus();
   }
 }
 function place() {
   if (G.phase !== "place" || G.anchor == null) return;
   const N = G.N, x = G.anchor % N, y = Math.floor(G.anchor / N);
-  if (!fits(x, y, G.a, G.b)) return;
+  if (!fits(x, y, G.m)) return;
   const ti = G.k % G.tm.length;
-  G.nf++; for (let yy = y; yy < y + G.b; yy++) for (let xx = x; xx < x + G.a; xx++) { G.cells[yy * N + xx] = ti; G.fid[yy * N + xx] = G.nf; }
-  team().area += G.a * G.b; team().fields++;
-  G.phase = "done"; $("fb").className = "fb ok"; $("fb").textContent = `${G.a * G.b}칸 밭을 일궜어요!`;
+  G.nf++; for (const [dx, dy] of G.m.c) { const i = (y + dy) * N + x + dx; G.cells[i] = ti; G.fid[i] = G.nf; }
+  team().area += G.m.c.length; team().fields++;
+  G.phase = "done"; $("fb").className = "fb ok"; $("fb").textContent = `${G.m.c.length}칸 밭을 일궜어요!`;
   tone(523); setTimeout(() => tone(784), 110);
   render(); $("nextBtn").focus();
 }
 function next() {
   G.k++; G.a = G.b = 0; G.anchor = null; G.phase = "roll"; $("fb").textContent = "";
-  if (G.k >= G.total || !anyFit(1, 1)) return finish();
+  if (G.k >= G.total || !anyFit(mRect(1, 1))) return finish();
   render(); $("rollBtn").focus();
 }
 function finish() {
@@ -291,9 +338,9 @@ $("grid").addEventListener("keydown", e => {
   const mv = { ArrowUp: -N, ArrowDown: N, ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (mv != null) { e.preventDefault(); const j = i + mv; if (j >= 0 && j < N * N && !(mv === 1 && j % N === 0) && !(mv === -1 && i % N === 0)) i = j; G.anchor = i; paintGrid(); $("grid").children[i].focus(); }
   else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (G.anchor == null) { G.anchor = i; paintGrid(); } else place(); }
-  else if (e.key === "r" || e.key === "R") { [G.a, G.b] = [G.b, G.a]; render(); $("grid").children[i].focus(); }
+  else if (e.key === "r" || e.key === "R") { G.m = mRot(G.m); render(); $("grid").children[i].focus(); }
 });
-$("rotBtn").onclick = () => { [G.a, G.b] = [G.b, G.a]; tone(500, .04); render(); };
+$("rotBtn").onclick = () => { G.m = mRot(G.m); tone(500, .04); render(); };
 $("placeBtn").onclick = place;
 $("rollBtn").onclick = roll;
 $("ansBtn").onclick = answer;
@@ -308,7 +355,7 @@ window.claude?.hot?.snapshot?.(() => ({ setup, G, fb: $("fb").textContent }));
 function boot(d) {
   if (d && d.setup) setup = d.setup;
   renderSetup();
-  if (d && d.G && !d.G.done) { G = d.G; buildGrid(); show("play"); render(); $("fb").textContent = d.fb || ""; } else show("setup");
+  if (d && d.G && !d.G.done && d.G.m !== undefined) { G = d.G; buildGrid(); show("play"); render(); $("fb").textContent = d.fb || ""; } else show("setup");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }

@@ -71,6 +71,14 @@
   .choice.ok { background: #d9f7dd; border-color: #4caf50; color: #2e7d32; }
   .choice.bad { background: #ffe0e0; border-color: #f44336; color: #c62828; animation: shake .3s; }
   .choices.lock .choice { pointer-events: none; }
+  .typein { display: flex; gap: 10px; justify-content: center; align-items: stretch; flex-wrap: wrap; }
+  .typein input { width: min(260px, 100%); font: bold 2rem system-ui, sans-serif; text-align: center; padding: 10px; border-radius: 16px; border: 3px solid #e3e8ff; background: #f5f7ff; color: #4a5bd4; }
+  .typein input:focus { outline: none; border-color: #4a5bd4; }
+  .typein input.ok { background: #d9f7dd; border-color: #4caf50; color: #2e7d32; }
+  .typein input.bad { background: #ffe0e0; border-color: #f44336; color: #c62828; animation: shake .3s; }
+  .typein button { font: bold 1.3rem system-ui, sans-serif; padding: 0 26px; border-radius: 16px; border: 0; background: #4a5bd4; color: #fff; cursor: pointer; min-height: 60px; }
+  .typehint { width: 100%; text-align: center; color: #888; font-size: 1rem; min-height: 1.5em; }
+  .typehint b { color: #2e7d32; font-size: 1.4rem; }
   @keyframes shake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
   .pop { animation: pop .25s; }
   @keyframes pop { 50% { transform: scale(1.25); } }
@@ -127,6 +135,12 @@
       <button class="opt" data-v="2">상<small id="d2"></small></button>
     </div>
 
+    <h2>답하는 방법</h2>
+    <div class="row" id="ansRow">
+      <button class="opt sel" data-v="0">객관식<small>셋 중에서 고르기</small></button>
+      <button class="opt" data-v="1">주관식<small>답을 직접 쓰기</small></button>
+    </div>
+
     <button class="big-btn" id="startBtn">시작하기</button>
 
     <div class="rank-box" id="rankStart"></div>
@@ -141,6 +155,7 @@
     </div>
     <div class="question" id="question"></div>
     <div class="choices" id="choices"></div>
+    <div class="typein hidden" id="typeBox"><input id="typeIn" autocomplete="off" aria-label="답 쓰기"><button id="typeBtn" type="button">확인</button><div class="typehint" id="typeHint"></div></div>
   </section>
 
   <!-- 게임 오버 -->
@@ -179,6 +194,7 @@ const TOP_N = 10;
 // 문제 수: 0 = 무제한(틀리면 탈락), 10·15·20 = 정해진 개수를 끝까지(틀려도 계속)
 const CNTS = [0, 10, 15, 20];
 const cntName = c => c ? `${c}문제` : "무제한";
+let ansMode = 0; // 0 객관식, 1 주관식
 let grade = "12", diff = 0, cnt = 0, score = 0, asked = 0, miss = 0, current = null, lastSavedId = null;
 let startTime = 0, lastCorrectTime = 0, endTime = 0, finalTime = 0, timerId = null, round = 0;
 // 걸린 시간 표시: 42.3초 / 1분 05.2초
@@ -263,6 +279,7 @@ function fracQuestion() {
   let k = 3;
   while (wrongs.size < 2) tryAdd(an + k++, ad);
   return {
+    frac: [an, ad],
     q: `${fracHTML(a, b)} + ${fracHTML(c, d)} = ?`,
     answer: fracHTML(an, ad),
     options: [fracHTML(an, ad), ...wrongs.values()]
@@ -303,6 +320,7 @@ function setupSelectors() {
   bind("gradeRow", v => grade = v);
   bind("diffRow", v => diff = Number(v));
   bind("cntRow", v => cnt = Number(v));
+  bind("ansRow", v => ansMode = Number(v));
 }
 
 function refreshStart() {
@@ -326,10 +344,22 @@ function startGame() {
 }
 
 function nextQuestion() {
-  $("modeLabel").textContent = `${GRADE_NAME[grade]} · ${DIFF_NAME[diff]}` + (cnt ? ` · ${asked + 1}/${cnt}번` : "");
+  $("modeLabel").textContent = `${GRADE_NAME[grade]} · ${DIFF_NAME[diff]}${ansMode ? " · 주관식" : ""}` + (cnt ? ` · ${asked + 1}/${cnt}번` : "");
   current = makeQuestion();
   $("question").innerHTML = current.q;
   const box = $("choices");
+  box.classList.toggle("hidden", !!ansMode);
+  $("typeBox").classList.toggle("hidden", !ansMode);
+  if (ansMode) {
+    const ti = $("typeIn");
+    ti.value = ""; ti.className = ""; ti.disabled = false; $("typeBtn").disabled = false;
+    ti.setAttribute("inputmode", current.frac ? "text" : "decimal");
+    ti.placeholder = current.frac ? "예: 7/6 또는 1 1/6" : "";
+    $("typeHint").innerHTML = current.frac ? "분수는 7/6 또는 1 1/6처럼 써요." : "";
+    box.innerHTML = "";
+    setTimeout(() => ti.focus(), 30);
+    return;
+  }
   box.classList.remove("lock");
   box.innerHTML = "";
   shuffle(current.options.slice()).forEach(opt => {
@@ -341,13 +371,43 @@ function nextQuestion() {
   });
 }
 
+// 주관식 답 확인: 숫자는 값으로, 분수는 7/6 · 1 1/6 · 1과 1/6 모두 인정
+function parseTyped(v) {
+  v = String(v).trim().replace(/,/g, "").replace(/[과와]/g, " ").replace(/\s+/g, " ").replace(/\s*\/\s*/g, "/");
+  let m;
+  if ((m = v.match(/^(-?\d+) (\d+)\/(\d+)$/))) return [Number(m[1]) * Number(m[3]) + Number(m[2]), Number(m[3])];
+  if ((m = v.match(/^(-?\d+)\/(\d+)$/))) return [Number(m[1]), Number(m[2])];
+  if (v !== "" && !isNaN(Number(v))) return [Number(v), 1];
+  return null;
+}
+function typedOk(v) {
+  const t = parseTyped(v); if (!t || !t[1]) return false;
+  if (current.frac) return t[0] * current.frac[1] === current.frac[0] * t[1];
+  return Math.abs(t[0] / t[1] - Number(current.answer)) < 1e-9;
+}
+function submitTyped() {
+  const ti = $("typeIn");
+  if (ti.disabled || !ti.value.trim()) return;
+  if (!parseTyped(ti.value)) { $("typeHint").textContent = "숫자로 써 주세요."; return; }
+  const ok = typedOk(ti.value);
+  ti.disabled = true; $("typeBtn").disabled = true;
+  ti.classList.add(ok ? "ok" : "bad");
+  $("typeHint").innerHTML = ok ? "정답!" : `정답은 <b>${current.answer}</b>`;
+  judge(ok);
+}
+$("typeBtn").onclick = submitTyped;
+$("typeIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitTyped(); } });
 function choose(btn, opt) {
   const box = $("choices");
   box.classList.add("lock");
   const ok = opt === current.answer;
+  if (ok) btn.classList.add("ok");
+  else { btn.classList.add("bad"); box.querySelectorAll(".choice").forEach(c => { if (c.innerHTML === current.answer) c.classList.add("ok"); }); }
+  judge(ok);
+}
+function judge(ok) {
   asked++;
   if (ok) {
-    btn.classList.add("ok");
     score++;
     lastCorrectTime = performance.now();
     const s = $("score");
@@ -355,8 +415,6 @@ function choose(btn, opt) {
     s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop");
   } else {
     miss++;
-    btn.classList.add("bad");
-    box.querySelectorAll(".choice").forEach(c => { if (c.innerHTML === current.answer) c.classList.add("ok"); });
   }
   const done = cnt ? asked >= cnt : !ok;
   const r = round;
@@ -365,7 +423,7 @@ function choose(btn, opt) {
     endTime = performance.now();
     setTimeout(() => { if (r === round) gameOver(); }, ok ? 600 : 1100);
   } else {
-    setTimeout(() => { if (r === round) nextQuestion(); }, ok ? 350 : 1100);
+    setTimeout(() => { if (r === round) nextQuestion(); }, ok ? (ansMode ? 450 : 350) : (ansMode ? 1600 : 1100));
   }
 }
 
@@ -390,8 +448,8 @@ function gameOver() {
 let db = null;
 const shared = {};      // 카테고리별 공유 랭킹 목록
 const subscribed = {};
-const catKey = () => grade + "-" + diff;
-const colName = k => "rank_" + k.replace("-", "_");
+const catKey = () => grade + "-" + diff + (ansMode ? "-s" : "");
+const colName = k => "rank_" + k.replace(/-/g, "_");
 
 function loadLocal() { try { return JSON.parse(localStorage.getItem(RANK_KEY)) || {}; } catch { return {}; } }
 function saveLocal(all) { try { localStorage.setItem(RANK_KEY, JSON.stringify(all)); } catch {} }
@@ -449,7 +507,7 @@ function renderRanking(el) {
   el.innerHTML = "";
   const title = document.createElement("div");
   title.className = "rank-title";
-  title.textContent = `🏆 랭킹 TOP ${TOP_N} (${GRADE_NAME[grade]} · ${DIFF_NAME[diff]} · ${cntName(cnt)})`;
+  title.textContent = `🏆 랭킹 TOP ${TOP_N} (${GRADE_NAME[grade]} · ${DIFF_NAME[diff]} · ${cntName(cnt)}${ansMode ? " · 주관식" : ""})`;
   el.appendChild(title);
   if (!list.length) {
     const e = document.createElement("div");

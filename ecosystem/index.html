@@ -78,7 +78,11 @@ button:disabled{opacity:.4;cursor:default}
 .meter .zone{position:absolute;top:0;bottom:0;background:#CDEBC0;border-radius:4px}
 .meter .dot{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;margin-left:-7px;border:2px solid #fff;transition:left .8s}
 .chart{display:block;width:100%;height:70px;padding:0 12px}
-.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 12px 14px}
+.notes{margin:0 12px;padding:6px 10px;border-radius:10px;background:#F3F7EE;font-size:14px;line-height:1.5;color:var(--muted)}
+.mission{margin:8px 12px 0;padding:6px 10px;border-radius:10px;background:#FFF6D8;font-size:15px;line-height:1.4}
+.mission small{color:var(--muted)}
+.acts small{font-size:12px;opacity:.75;font-family:"Gowun Dodum",sans-serif}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 12px 14px}
 .acts button{font-size:16px;min-height:52px;padding:4px 6px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .acts button i{font-style:normal;font-size:20px}
 .acts button[aria-pressed=true]{background:var(--c);border-color:var(--c)}
@@ -117,8 +121,10 @@ button:disabled{opacity:.4;cursor:default}
       <div class="chain">🌿<span>→</span>🐇<span>→</span>🦊</div>
       <ul>
         <li>모둠마다 풀밭 하나를 맡아요. 토끼는 풀을 먹고, 여우는 토끼를 먹어요.</li>
-        <li>계절마다 날씨나 사건이 생겨요. 모든 풀밭에 똑같이 일어나요.</li>
-        <li>모둠은 할 일을 하나 골라요. 아무것도 안 하고 <b>지켜보기</b>를 고르면 1점을 더 받아요.</li>
+        <li>계절마다 날씨나 사건 카드가 나와요. 모든 풀밭에 똑같이 일어나요.</li>
+        <li>모둠은 할 일 카드를 하나 골라요. 카드마다 <b>쓸 수 있는 횟수</b>가 정해져 있어요. 아껴 써요! <b>지켜보기</b>는 언제나 쓸 수 있고, 계절이 지난 뒤 셋 다 알맞으면 1점을 더 받아요.</li>
+        <li>해마다 모둠마다 <b>미션 카드</b>가 하나씩 나와요. 한 해가 끝날 때 이루면 3점!</li>
+        <li>토끼(100마리 넘게)나 여우(20마리 넘게)가 너무 많아지면 일부가 <b>옆 모둠 풀밭으로 옮겨 가요</b>. 이웃 풀밭도 함께 살펴요.</li>
         <li>계절이 지나면 세 생물의 수가 바뀌어요. 알맞은 수에 있는 생물마다 1점, 셋 다 알맞으면 2점을 더 받아요.</li>
         <li>생물 하나가 사라지면 2점을 잃어요.</li>
       </ul>
@@ -164,34 +170,54 @@ const EVENTS = [
   { id: "hunt", ic: "👣", t: "사람들이 여우를 잡았어요", d: "여우가 절반으로 줄어요.", w: [1, 1, 2, 1], kill: { F: .5 } },
   { id: "fire", ic: "🔥", t: "산불이 났어요", d: "풀이 절반으로 줄어요.", w: [0, 2, 2, 0], kill: { G: .5 } },
 ];
-/* 모둠이 고르는 일 */
+/* 모둠이 고르는 일. n = 8계절 기준 쓸 수 있는 횟수 (지켜보기는 무제한) */
 const ACTS = [
-  { id: "seed", ic: "🌱", t: "풀씨 뿌리기", f: s => { s.G = Math.min(1000, s.G + 200); } },
-  { id: "addR", ic: "🐇", t: "토끼 +10", f: s => { s.R += 10; } },
-  { id: "addF", ic: "🦊", t: "여우 +2", f: s => { s.F += 2; } },
-  { id: "watch", ic: "👀", t: "지켜보기 +1점", f: () => {} },
-  { id: "subR", ic: "🚚", t: "토끼 −10", f: s => { s.R = Math.max(0, s.R - 10); } },
-  { id: "subF", ic: "🚚", t: "여우 −2", f: s => { s.F = Math.max(0, s.F - 2); } },
+  { id: "seed", ic: "🌱", t: "풀씨 뿌리기", n: 3, f: s => { s.G = Math.min(1000, s.G + 200); } },
+  { id: "water", ic: "💧", t: "물 주기", n: 2, f: () => {}, mod: { rg: 1.7 } },
+  { id: "addR", ic: "🐇", t: "토끼 +10", n: 2, f: s => { s.R += 10; } },
+  { id: "addF", ic: "🦊", t: "여우 +2", n: 2, f: s => { s.F += 2; } },
+  { id: "fence", ic: "🪵", t: "토끼 굴 만들기", n: 2, f: () => {}, mod: { cm: .45 } },
+  { id: "subR", ic: "🚚", t: "토끼 −10", n: 2, f: s => { s.R = Math.max(0, s.R - 10); } },
+  { id: "subF", ic: "🚚", t: "여우 −2", n: 2, f: s => { s.F = Math.max(0, s.F - 2); } },
+  { id: "watch", ic: "👀", t: "지켜보기", n: 99, f: () => {} },
 ];
-
+const ACT_TIP = { seed: "풀 +200", water: "이번 계절 풀이 더 잘 자라요", fence: "이번 계절 여우가 토끼를 덜 잡아요", watch: "셋 다 알맞으면 점수 +1, 횟수 제한 없음" };
+/* 해마다 모둠마다 받는 미션 (해가 끝나면 확인, 성공하면 +3점) */
+const MISSIONS = [
+  { id: "noLoss", t: "올해 사라지는 생물 없이 지내기", ok: y => y.every(e => e.s.G && e.s.R && e.s.F) },
+  { id: "fox10", t: "올해 마지막 계절에 여우 10마리 이상", ok: y => y[y.length - 1].s.F >= 10 },
+  { id: "grass600", t: "올해 마지막 계절에 풀 600 이상", ok: y => y[y.length - 1].s.G >= 600 },
+  { id: "all2", t: "셋 다 알맞은 계절을 올해 2번 이상", ok: y => y.filter(e => e.all3).length >= 2 },
+  { id: "watch2", t: "올해 지켜보기를 2번 이상 하기", ok: y => y.filter(e => e.act === "watch").length >= 2 },
+  { id: "rabbitCap", t: "올해 토끼가 한 번도 100마리를 넘지 않기", ok: y => y.every(e => e.s.R <= 100) },
+  { id: "rabbit50", t: "올해 마지막 계절에 토끼 50~80마리", ok: y => { const r = y[y.length - 1].s.R; return r >= 50 && r <= 80; } },
+];
 /* 한 계절 동안의 변화. 토끼는 풀을 먹고, 여우는 토끼를 먹는다 */
 function step(s, ev) {
   let { G, R, F } = s;
   const K = 1000, rg = .55 * (ev.rg || 1);
   const need = R * 2, eaten = Math.min(G, need), rf = R ? eaten / need : 1;
   let G1 = G - eaten; G1 = G1 + rg * Math.max(G1, 200) * (1 - G1 / K);
-  const caught = Math.min(R, F * 3 * R / (R + 40)), ff = F ? Math.min(1, caught / (F * 2)) : 1;
+  const caught = Math.min(R, F * 3 * R / (R + 40) * (ev.cm || 1)), ff = F ? Math.min(1, caught / (F * 2)) : 1;
   const R1 = R - caught + R * .55 * rf * (ev.rb || 1) - R * .12 - R * .25 * (1 - rf);
   const F1 = F + F * .3 * ff * (ev.fb || 1) - F * .18 - F * .25 * (1 - ff);
   const rnd = x => Math.max(0, Math.floor(x + Math.random())); // 확률 반올림: 작은 수도 자연스럽게
   return { G: Math.round(Math.min(K, Math.max(0, G1))), R: rnd(R1), F: rnd(F1) };
 }
 const inRange = (k, v) => v >= RANGE[k][0] && v <= RANGE[k][1];
+function migrate(tm) {
+  // 너무 많아진 토끼·여우 일부가 옆 풀밭(다음 모둠)으로 옮겨 간다
+  if (tm.length < 2) return;
+  const moves = tm.map(t => ({ R: t.s.R > 100 ? Math.round((t.s.R - 100) * .4) : 0, F: t.s.F > 20 ? Math.round((t.s.F - 20) * .4) : 0 }));
+  tm.forEach((t, i) => { const m = moves[i], nb = tm[(i + 1) % tm.length]; if (!m.R && !m.F) return; t.s.R -= m.R; t.s.F -= m.F; nb.s.R += m.R; nb.s.F += m.F;
+    const txt = [m.R ? `토끼 ${m.R}마리` : "", m.F ? `여우 ${m.F}마리` : ""].filter(Boolean).join("·");
+    t.notes.push(`↪ 넘친 ${txt}가 ${nb.name}(으)로 옮겨 갔어요`); nb.notes.push(`↩ ${t.name}에서 ${txt}가 옮겨 왔어요`); });
+}
 function scoreRound(s, act) {
   let p = 0, ok = 0;
   for (const k of ["G", "R", "F"]) { if (inRange(k, s[k])) { p++; ok++; } if (s[k] === 0) p -= 2; }
   if (ok === 3) p += 2;
-  if (act === "watch") p += 1;
+  if (act === "watch" && ok === 3) p += 1;
   return p;
 }
 
@@ -219,12 +245,16 @@ function pickEvent(season, prev) {
 }
 function startGame() {
   const start = { G: 600, R: 40, F: 6 };
-  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], s: { ...start }, hist: [{ ...start }], score: 0, last: null, act: null, seed: Math.random() * 1000 })),
+  const scale = Math.max(.5, setup.rounds / 8);
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], s: { ...start }, hist: [{ ...start }], score: 0, last: null, act: null, seed: Math.random() * 1000,
+          hand: Object.fromEntries(ACTS.map(a => [a.id, a.id === "watch" ? 99 : Math.max(1, Math.round(a.n * scale))])), ms: null, yr: [], notes: [], wins: 0 })),
         round: 0, ev: "sun" };
+  dealMissions();
   G.ev = pickEvent(0, null);
   show("play"); render();
 }
 const evOf = id => EVENTS.find(e => e.id === id);
+function dealMissions() { const deck = shuffle(MISSIONS.slice()); G.tm.forEach((t, i) => { t.ms = deck[i % deck.length].id; t.yr = []; }); }
 
 /* 풀밭 그림: 풀 높이는 풀 양, 토끼 그림 하나는 5마리, 여우 그림 하나는 1마리 */
 function seeded(seed) { let x = seed; return () => (x = (x * 9301 + 49297) % 233280) / 233280; }
@@ -259,7 +289,9 @@ function render() {
       <div class="scene" aria-hidden="true">${sceneHtml(t)}</div>
       <div class="nums">${["G", "R", "F"].map(k => `<div class="num"><div class="v" style="color:${SP[k].c}">${t.s[k]}</div><div class="k">${SP[k].ic} ${SP[k].k}</div>${meter(k, t.s[k])}</div>`).join("")}</div>
       ${t.hist.length > 1 ? chartSvg(t.hist) : ""}
-      <div class="acts" role="group" aria-label="${esc(t.name)} 할 일">${ACTS.map(a => `<button data-t="${i}" data-a="${a.id}" aria-pressed="${t.act === a.id}"><i>${a.ic}</i>${a.t}</button>`).join("")}</div>
+      ${t.notes.length ? `<div class="notes">${t.notes.map(esc).join("<br>")}</div>` : ""}
+      <div class="mission">🎯 <b>올해 미션</b> ${esc(MISSIONS.find(m => m.id === t.ms)?.t || "")} <small>(+3점)</small></div>
+      <div class="acts" role="group" aria-label="${esc(t.name)} 할 일">${ACTS.map(a => { const left = t.hand?.[a.id] ?? 0; return `<button data-t="${i}" data-a="${a.id}" aria-pressed="${t.act === a.id}" ${left <= 0 ? "disabled" : ""} title="${esc(ACT_TIP[a.id] || a.t)}"><i>${a.ic}</i>${a.t}<small>${a.id === "watch" ? "균형이면 +1" : `남은 ${left}번`}</small></button>`; }).join("")}</div>
     </div>`).join("");
   const waiting = G.tm.filter(t => !t.act).length;
   $("waitHint").textContent = waiting ? `${waiting}모둠이 아직 고르지 않았어요. 안 고르면 지켜보기가 돼요.` : "모두 골랐어요!";
@@ -268,12 +300,22 @@ function render() {
 function go() {
   const ev = evOf(G.ev);
   for (const t of G.tm) {
-    const a = ACTS.find(x => x.id === (t.act || "watch"));
+    let id = t.act || "watch"; if ((t.hand[id] ?? 0) <= 0) id = "watch";
+    const a = ACTS.find(x => x.id === id);
+    if (id !== "watch") t.hand[id]--;
     const s = { ...t.s };
     if (ev.kill) for (const k in ev.kill) s[k] = Math.round(s[k] * (1 - ev.kill[k]));
     a.f(s);
-    t.s = step(s, ev);
-    t.last = scoreRound(t.s, t.act || "watch");
+    const e2 = { ...ev }; if (a.mod?.rg) e2.rg = (ev.rg || 1) * a.mod.rg; if (a.mod?.cm) e2.cm = a.mod.cm;
+    t.s = step(s, e2); t.used = id; t.notes = [];
+  }
+  migrate(G.tm);
+  const yearEnd = (G.round + 1) % 4 === 0 || G.round + 1 >= setup.rounds;
+  for (const t of G.tm) {
+    t.last = scoreRound(t.s, t.used);
+    const all3 = ["G", "R", "F"].every(k => inRange(k, t.s[k]));
+    t.yr.push({ s: { ...t.s }, act: t.used, all3 });
+    if (yearEnd) { const m = MISSIONS.find(x => x.id === t.ms); if (m && m.ok(t.yr)) { t.last += 3; t.wins++; t.notes.push(`🎯 미션 성공! +3점 (${m.t})`); } else if (m) t.notes.push(`🎯 미션 실패 (${m.t})`); }
     t.score += t.last;
     t.hist.push({ ...t.s });
     t.act = null;
@@ -282,6 +324,7 @@ function go() {
   tone(523); setTimeout(() => tone(659), 110);
   G.round++;
   if (G.round >= setup.rounds) return finish();
+  if (yearEnd) dealMissions();
   G.ev = pickEvent(G.round % 4, G.ev);
   render();
   scrollTo({ top: 0, behavior: "smooth" });
@@ -290,14 +333,14 @@ function finish() {
   const r = [...G.tm].sort((a, b) => b.score - a.score);
   const tie = r.length > 1 && r[0].score === r[1].score;
   $("winner").textContent = tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie ? "var(--ink)" : r[0].c;
-  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}<small>마지막 풀밭: 🌿${t.s.G} · 🐇${t.s.R} · 🦊${t.s.F}</small>${chartSvg(t.hist)}</span><span class="jua" style="font-size:26px">${t.score}점</span></div>`).join("");
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}<small>미션 ${t.wins}개 성공 · 마지막 풀밭: 🌿${t.s.G} · 🐇${t.s.R} · 🦊${t.s.F}</small>${chartSvg(t.hist)}</span><span class="jua" style="font-size:26px">${t.score}점</span></div>`).join("");
   $("lesson").innerHTML = "<b>이야기 나눠 봐요</b><br>여우가 사라지면 토끼는 어떻게 됐나요? 토끼가 너무 많아지면 풀은 어떻게 됐나요?<br>먹이 사슬에서 한 생물의 수가 바뀌면, 다른 생물의 수도 함께 바뀌어요.";
   G.done = true; show("end"); tone(784, .3);
 }
 
 $("fields").addEventListener("click", e => {
   const b = e.target.closest("button[data-a]"); if (!b) return;
-  const t = G.tm[+b.dataset.t]; t.act = t.act === b.dataset.a ? null : b.dataset.a; tone(700, .05); render();
+  const t = G.tm[+b.dataset.t]; if ((t.hand?.[b.dataset.a] ?? 0) <= 0) return; t.act = t.act === b.dataset.a ? null : b.dataset.a; tone(700, .05); render();
 });
 $("goBtn").onclick = go;
 $("startBtn").onclick = startGame;
@@ -309,7 +352,7 @@ window.claude?.hot?.snapshot?.(() => ({ setup, G }));
 function boot(d) {
   if (d && d.setup) setup = d.setup;
   renderSetup();
-  if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
+  if (d && d.G && !d.G.done && d.G.tm?.[0]?.hand) { G = d.G; show("play"); render(); } else show("setup");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }

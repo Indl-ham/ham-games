@@ -9,3 +9,7 @@
 
 ## 새 게임 추가
 - 게임마다 폴더 하나(`이름/index.html`), 첫 화면 `index.html`의 `GAMES` 배열과 README에 한 줄씩 추가.
+- `GAMES` 항목에는 `cat`(수학 / 국어·낱말 / 사회 / 놀이·기억력)을 꼭 넣는다. 첫 화면은 갈래별로 접고 펼 수 있다.
+
+## 지도 자료
+- `korea-map/`의 시·도 경계는 southkorea/southkorea-maps 저장소(통계청 2018 자료)를 단순화해 넣었다.

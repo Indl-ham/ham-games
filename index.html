@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>게임 모음</title>
-<meta name="claude:search" content="수학 게임과 단어 게임을 한곳에 모아 둔 게임 선택 화면입니다. 구구단, 더하기, 나눗셈 퀴즈와 단어 유사도 맞추기, 모둠 끝말잇기 대결, 모둠 시장 경제 게임, 날짜별 수수께끼, 목표 초 맞히기, 맞춤법 OX 대결, 어림하기 대결, 우리나라 지도 퍼즐, 카드 짝 맞추기 카드 중 하나를 눌러 들어갑니다. 요일마다 바뀌는 파스텔 색의 깔끔한 카드 화면입니다.">
+<meta name="claude:search" content="수학, 국어·낱말, 사회, 놀이·기억력 갈래로 나눈 교실용 게임 모음 화면입니다. 갈래마다 접었다 펼 수 있고, 맨 위의 모두 펼치기·모두 접기 버튼으로 한 번에 열고 닫습니다. 구구단, 끝말잇기, 수수께끼, 맞춤법, 지도 퍼즐, 경제 시장 게임 같은 카드를 눌러 들어갑니다. 요일마다 바뀌는 파스텔 색 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -52,6 +52,19 @@ a.card:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .card p{margin:0;color:var(--muted);font-size:15px}
 .go{margin-top:auto;padding-top:12px;font-size:14px;color:var(--muted);transition:color .18s}
 a.card:hover .go{color:var(--ink)}
+.tools{display:flex;justify-content:center;gap:8px;margin:-20px 0 22px}
+.tools button{font:16px/1 Jua,"Gowun Dodum",sans-serif;min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tools button:hover{border-color:var(--acc)}
+.tools button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+details.cat{margin-bottom:14px;border-radius:24px;background:color-mix(in oklab,var(--card) 55%,transparent);border:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:16px 20px;border-radius:24px;font-family:Jua,"Gowun Dodum",sans-serif;font-size:24px}
+summary::-webkit-details-marker{display:none}
+summary .n{font-size:15px;color:var(--muted);font-family:"Gowun Dodum",sans-serif}
+summary .peek{flex:1;font:14px/1.4 "Gowun Dodum",sans-serif;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+summary::after{content:"▾";font-size:20px;color:var(--muted);transition:transform .2s}
+details[open] summary::after{transform:rotate(180deg)}
+details[open] summary .peek{visibility:hidden}
+details.cat .grid{padding:0 16px 18px}
 footer{margin-top:48px;display:flex;justify-content:center;gap:8px}
 footer button{width:14px;height:14px;border-radius:50%;border:0;padding:0;cursor:pointer;opacity:.45;transition:opacity .2s,transform .2s}
 footer button[aria-pressed=true]{opacity:1;transform:scale(1.25)}
@@ -65,7 +78,8 @@ footer button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     <h1>게임 모음</h1>
     <p>하고 싶은 게임을 골라 보세요</p>
   </header>
-  <div class="grid" id="grid"></div>
+  <div class="tools"><button id="openAll" type="button">모두 펼치기</button><button id="closeAll" type="button">모두 접기</button></div>
+  <div id="cats"></div>
   <footer id="dots" aria-label="요일 색 미리보기"></footer>
 </main>
 <script>
@@ -79,21 +93,21 @@ const DAYS = [
   { name: "금요일", h: 300, mood: "라벤더" },
   { name: "토요일", h: 200, mood: "아쿠아" },
 ];
-// 게임 목록. 새 게임을 만들면 여기에 한 줄 추가한다.
+// 게임 목록. 새 게임을 만들면 여기에 한 줄 추가한다. cat: 수학 / 국어·낱말 / 사회 / 놀이·기억력
 // url: 이 사이트 안의 게임 폴더 (로그인 없이 열림)
 const GAMES = [
-  { title: "구구단 게임", icon: "×", desc: "무제한 생존 또는 10·15·20문제 구구단 퀴즈", url: "gugudan/" },
-  { title: "더하기 게임", icon: "+", desc: "초등학생용 덧셈 퀴즈 (무제한·10·15·20문제)", url: "addition/" },
-  { title: "나눗셈 도전", icon: "÷", desc: "초등학생용 나눗셈 퀴즈 (무제한·10·15·20문제)", url: "division/" },
-  { title: "햄틀", icon: "가", desc: "뜻이 가까운 순위로 오늘의 단어 맞히기", url: "hamtle/" },
-  { title: "단어 사슬 배틀", icon: "ㄲ", desc: "2~6모둠 끝말잇기 대결 (두음법칙·제한 시간·목숨)", url: "word-chain/" },
-  { title: "경제 시장 게임", icon: "₩", desc: "2~6모둠이 뉴스를 읽고 사고파는 수요·공급 게임", url: "market/" },
-  { title: "수수께끼", icon: "?", desc: "날짜별 5문제와 무제한 모드, 글자 수·초성 힌트", url: "riddle/" },
-  { title: "몇 초 맞히기", icon: "⏱", desc: "목표 초에 가장 가깝게 누르는 모둠·개인 시간 감각 대결", url: "stopwatch/" },
-  { title: "맞춤법 OX 대결", icon: "O", desc: "헷갈리는 낱말 중 바른 것을 고르는 모둠 맞춤법 대결", url: "spelling/" },
-  { title: "어림하기 대결", icon: "≈", desc: "길이·무게·시간을 어림해 정답에 가장 가까운 모둠이 이기는 대결", url: "estimate/" },
-  { title: "우리나라 지도 퍼즐", icon: "지", desc: "1~6학년별 문제로 17개 시·도를 지도에서 찾는 사회 게임", url: "korea-map/" },
-  { title: "카드 짝 맞추기", icon: "▦", desc: "곱셈·덧셈·반대말·영어 낱말 짝을 찾는 모둠 기억력 게임", url: "memory/" },
+  { cat: "수학", title: "구구단 게임", icon: "×", desc: "무제한 생존 또는 10·15·20문제 구구단 퀴즈", url: "gugudan/" },
+  { cat: "수학", title: "더하기 게임", icon: "+", desc: "초등학생용 덧셈 퀴즈 (무제한·10·15·20문제)", url: "addition/" },
+  { cat: "수학", title: "나눗셈 도전", icon: "÷", desc: "초등학생용 나눗셈 퀴즈 (무제한·10·15·20문제)", url: "division/" },
+  { cat: "국어·낱말", title: "햄틀", icon: "가", desc: "뜻이 가까운 순위로 오늘의 단어 맞히기", url: "hamtle/" },
+  { cat: "국어·낱말", title: "단어 사슬 배틀", icon: "ㄲ", desc: "2~6모둠 끝말잇기 대결 (두음법칙·제한 시간·목숨)", url: "word-chain/" },
+  { cat: "사회", title: "경제 시장 게임", icon: "₩", desc: "2~6모둠이 뉴스를 읽고 사고파는 수요·공급 게임", url: "market/" },
+  { cat: "국어·낱말", title: "수수께끼", icon: "?", desc: "날짜별 5문제와 무제한 모드, 글자 수·초성 힌트", url: "riddle/" },
+  { cat: "놀이·기억력", title: "몇 초 맞히기", icon: "⏱", desc: "목표 초에 가장 가깝게 누르는 모둠·개인 시간 감각 대결", url: "stopwatch/" },
+  { cat: "국어·낱말", title: "맞춤법 OX 대결", icon: "O", desc: "헷갈리는 낱말 중 바른 것을 고르는 모둠 맞춤법 대결", url: "spelling/" },
+  { cat: "수학", title: "어림하기 대결", icon: "≈", desc: "길이·무게·시간을 어림해 정답에 가장 가까운 모둠이 이기는 대결", url: "estimate/" },
+  { cat: "사회", title: "우리나라 지도 퍼즐", icon: "지", desc: "1~6학년별 문제로 17개 시·도를 지도에서 찾는 사회 게임", url: "korea-map/" },
+  { cat: "놀이·기억력", title: "카드 짝 맞추기", icon: "▦", desc: "곱셈·덧셈·반대말·영어 낱말 짝을 찾는 모둠 기억력 게임", url: "memory/" },
 ];
 
 const today = new Date().getDay();
@@ -115,26 +129,56 @@ DAYS.forEach((d, i) => {
 });
 applyDay(today);
 
-const grid = document.getElementById("grid");
-GAMES.forEach((g, i) => {
-  const a = document.createElement("a");
-  a.className = "card";
-  a.href = g.url;
-  const icon = document.createElement("div");
-  icon.className = "icon";
-  // 카드마다 오늘 색조에서 조금씩 비켜 간 파스텔
-  icon.style.setProperty("--ih", `calc(var(--h) + ${i * 52})`);
-  icon.textContent = g.icon;
-  const h = document.createElement("h2");
-  h.textContent = g.title;
-  const p = document.createElement("p");
-  p.textContent = g.desc;
-  const go = document.createElement("span");
-  go.className = "go";
-  go.textContent = "시작하기 →";
-  a.append(icon, h, p, go);
-  grid.append(a);
+// 갈래별로 접었다 펼 수 있다. 펼친 갈래는 이 브라우저에 기억한다.
+const ORDER = ["수학", "국어·낱말", "사회", "놀이·기억력", "기타"];
+let opened = [];
+try { opened = JSON.parse(localStorage.getItem("hub-open") || "[]"); } catch (e) {}
+const saveOpen = () => { try { localStorage.setItem("hub-open", JSON.stringify(opened)); } catch (e) {} };
+const cats = document.getElementById("cats");
+let idx = 0;
+ORDER.forEach(name => {
+  const list = GAMES.filter(g => (ORDER.includes(g.cat) ? g.cat : "기타") === name);
+  if (!list.length) return;
+  const det = document.createElement("details");
+  det.className = "cat";
+  det.open = opened.includes(name);
+  const sum = document.createElement("summary");
+  const t = document.createElement("span"); t.textContent = name;
+  const n = document.createElement("span"); n.className = "n"; n.textContent = `${list.length}개`;
+  const peek = document.createElement("span"); peek.className = "peek"; peek.textContent = list.map(g => g.title).join(" · ");
+  sum.append(t, n, peek);
+  const grid = document.createElement("div");
+  grid.className = "grid";
+  list.forEach(g => {
+    const a = document.createElement("a");
+    a.className = "card";
+    a.href = g.url;
+    const icon = document.createElement("div");
+    icon.className = "icon";
+    // 카드마다 오늘 색조에서 조금씩 비켜 간 파스텔
+    icon.style.setProperty("--ih", `calc(var(--h) + ${idx++ * 52})`);
+    icon.textContent = g.icon;
+    const h = document.createElement("h2");
+    h.textContent = g.title;
+    const p = document.createElement("p");
+    p.textContent = g.desc;
+    const go = document.createElement("span");
+    go.className = "go";
+    go.textContent = "시작하기 →";
+    a.append(icon, h, p, go);
+    grid.append(a);
+  });
+  det.append(sum, grid);
+  det.addEventListener("toggle", () => {
+    opened = opened.filter(x => x !== name);
+    if (det.open) opened.push(name);
+    saveOpen();
+  });
+  cats.append(det);
 });
+const setAll = v => document.querySelectorAll("details.cat").forEach(d => d.open = v);
+document.getElementById("openAll").onclick = () => setAll(true);
+document.getElementById("closeAll").onclick = () => setAll(false);
 </script>
 </body>
 </html>

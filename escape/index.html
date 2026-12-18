@@ -8,81 +8,125 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
+/* 밤의 학교: 남색 벽, 쪽지 종이, 황동 자물쇠. 자물쇠 하나만 크게, 나머지는 조용하게 */
 :root{
-  color-scheme:light dark;
-  --bg:light-dark(#eeeaf8,#15122a);
-  --panel:light-dark(#ffffff,#221d3d);
-  --soft:light-dark(#f3f0fc,#2b2550);
-  --ink:light-dark(#241d45,#ece8ff);
-  --muted:light-dark(#625a86,#b3abd8);
-  --line:light-dark(#d9d2f2,#3b3366);
-  --main:#6a4fd1;--acc:#ffb22e;--ok:#1f9d57;--no:#e2453a;
+  color-scheme:dark;
+  --wall:#1F2547;--wall2:#283061;--wall3:#323b75;
+  --paper:#FBF3DC;--paper-ink:#2B2A33;--paper-line:#E7DBB8;
+  --brass:#C99A2E;--brass-hi:#F0CB6A;--brass-lo:#8A6516;
+  --tape:#8FD3C1;
+  --ink:#EEF0FF;--muted:#A9AED6;--line:#3E4785;
+  --panel:#283061;--acc:#F0CB6A;
+  --ok:#3BB273;--no:#E5484D;
 }
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.6 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+  background:
+    radial-gradient(900px 520px at 50% 0,#34407e 0,transparent 70%),
+    repeating-linear-gradient(90deg,transparent 0 119px,rgb(255 255 255 / .025) 119px 120px),
+    var(--wall)}
 h1,h2,h3,button,.jua{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
-main{max-width:1000px;margin:0 auto;padding:72px 16px 48px}
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.top h1{margin:0;font-size:clamp(30px,5vw,42px);line-height:1.05;flex:1}
-button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button:hover:not(:disabled){border-color:var(--main)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button.main{background:var(--main);border-color:var(--main);color:#fff}
-button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-button:disabled{opacity:.4;cursor:default}
+main{max-width:1040px;margin:0 auto;padding:72px 18px 56px}
 [hidden]{display:none!important}
-.panel{background:var(--panel);border:2px solid var(--line);border-radius:24px;padding:20px}
+button{font-size:18px;min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid var(--line);background:var(--wall2);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
+button:hover:not(:disabled){border-color:var(--brass-hi)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--brass);border-color:var(--brass-lo);color:#2a1d02;box-shadow:inset 0 2px 0 var(--brass-hi),0 3px 0 var(--brass-lo)}
+button.main:hover:not(:disabled){border-color:var(--brass-lo);background:#d6a73a}
+button[aria-pressed=true]{background:var(--paper);color:var(--paper-ink);border-color:var(--paper)}
+button:disabled{opacity:.35;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.5px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.lab{font-family:Jua,sans-serif;font-size:20px;margin:14px 0 8px}
-.lab:first-child{margin-top:0}
-#setup{display:grid;gap:16px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-@media(max-width:780px){#setup{grid-template-columns:minmax(0,1fr)}}
-.rules ol{margin:0;padding-left:22px}.rules li{margin:6px 0}
-.best{margin-top:14px;color:var(--muted)}
 
-.hud{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
-.hud .box{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:6px 14px;font-family:Jua,sans-serif;font-size:20px}
-#clock.low{color:var(--no);border-color:var(--no);animation:pulse 1s infinite}
-@keyframes pulse{50%{transform:scale(1.06)}}
-.rooms{display:flex;gap:6px;flex:1;justify-content:flex-end}
-.rooms span{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--soft);border:2px solid var(--line);font-size:20px}
-.rooms span.on{border-color:var(--main)}
-.rooms span.done{background:var(--ok);border-color:var(--ok)}
-.roomTitle{text-align:center;margin-bottom:12px}
-.roomTitle h2{margin:0;font-size:clamp(26px,4.5vw,36px)}
+/* 첫 화면 */
+#setup{display:grid;gap:28px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;margin-top:12px}
+@media(max-width:800px){#setup{grid-template-columns:minmax(0,1fr)}}
+.door{position:relative;background:linear-gradient(#6b4a2b,#5a3c22);border:10px solid #3c2715;border-bottom:0;border-radius:140px 140px 0 0;padding:64px 30px 34px;box-shadow:inset 0 0 0 3px #7d5a37,0 30px 60px rgb(0 0 0 / .35)}
+.door::after{content:"";position:absolute;right:26px;top:56%;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--brass-hi),var(--brass-lo))}
+.door .lab{font-family:Jua,sans-serif;font-size:19px;color:#f3e2c4;margin:18px 0 8px}
+.door .lab:first-child{margin-top:0}
+.door button{background:#4a3019;border-color:#7d5a37;color:#f3e2c4}
+.door button[aria-pressed=true]{background:var(--paper);color:var(--paper-ink);border-color:var(--paper)}
+.door #startBtn{font-size:24px;padding:12px 36px;margin-top:26px;background:var(--brass);color:#2a1d02;border-color:var(--brass-lo)}
+.best{margin-top:16px;color:#e6cfa6;font-size:15px}
+.rules{position:relative;background:var(--paper);color:var(--paper-ink);padding:26px 26px 22px;border-radius:3px;transform:rotate(1.2deg);box-shadow:0 18px 30px rgb(0 0 0 / .3);
+  background-image:repeating-linear-gradient(transparent 0 31px,var(--paper-line) 31px 32px);background-position:0 18px}
+.rules::before{content:"";position:absolute;top:-12px;left:50%;width:110px;height:26px;transform:translateX(-50%) rotate(-3deg);background:var(--tape);opacity:.85}
+.rules h2{margin:0 0 6px;font-size:26px}
+.rules ol{margin:0;padding-left:22px;line-height:2}
+.rules p{margin:8px 0 0;color:#6a6577;font-size:15px}
+.sym-ink{font-family:Jua,sans-serif}
+
+/* 진행: 복도에 놓인 문 네 개 */
+.hud{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;margin:4px 0 22px}
+.hall{display:flex;align-items:center;flex:1;max-width:460px}
+.hall .dr{position:relative;width:46px;height:58px;border-radius:22px 22px 3px 3px;background:var(--wall3);border:3px solid var(--line);display:grid;place-items:center;font-size:20px;flex:none}
+.hall .dr.on{border-color:var(--brass-hi);box-shadow:0 0 0 5px rgb(240 203 106 / .18)}
+.hall .dr.done{background:var(--ok);border-color:var(--ok)}
+.hall .path{flex:1;height:4px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 14px)}
+.hall .path.done{background:var(--ok)}
+.meters{display:flex;gap:10px;align-items:center}
+#clock{font:44px/1 Jua,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:1px}
+#clock.low{color:var(--no);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+#hintBox{font-family:Jua,sans-serif;font-size:18px;color:var(--muted);padding-left:12px;border-left:2px solid var(--line)}
+.roomTitle{margin-bottom:20px}
+.roomTitle h2{margin:0;font-size:clamp(28px,4.6vw,40px);line-height:1.15}
 .roomTitle p{margin:2px 0 0;color:var(--muted)}
-.puz{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* 쪽지 */
+.puz{display:grid;gap:26px 20px;grid-template-columns:repeat(3,minmax(0,1fr));padding-top:8px}
 @media(max-width:860px){.puz{grid-template-columns:minmax(0,1fr)}}
-.pz{background:var(--panel);border:3px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.pz.solved{border-color:var(--ok)}
-.pz .hd{display:flex;align-items:center;gap:8px;font-family:Jua,sans-serif;font-size:19px}
-.pz .sym{font-size:28px;line-height:1}
+.pz{position:relative;background:var(--paper);color:var(--paper-ink);border-radius:3px;padding:22px 18px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 22px rgb(0 0 0 / .28);transition:transform .25s}
+.pz:nth-child(1){transform:rotate(-1.4deg)}.pz:nth-child(2){transform:rotate(.8deg)}.pz:nth-child(3){transform:rotate(-.5deg)}
+.pz::before{content:"";position:absolute;top:-11px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(2deg);background:var(--tape);opacity:.85}
+.pz.solved{transform:rotate(0) scale(.98)}
+.pz .hd{display:flex;align-items:center;gap:8px;font-family:Jua,sans-serif;font-size:17px;color:#6a6577}
+.pz .sym{font-size:30px;line-height:1}
 .pz .q{font-size:18px;flex:1}
-.pz .q .big{font-family:Jua,sans-serif;font-size:28px;display:block;text-align:center;margin:6px 0}
+.pz .q .big{font-family:Jua,sans-serif;font-size:30px;display:block;text-align:center;margin:8px 0;letter-spacing:.5px}
+.pz svg{color:var(--paper-ink)}
 .pz .ans{display:flex;gap:8px}
-.pz input{width:70px;font:26px Jua,sans-serif;text-align:center;border:2px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);padding:4px}
-.pz .msg{min-height:24px;font-size:16px;color:var(--muted)}
-.pz .msg.no{color:var(--no)}
-.pz .got{font-family:Jua,sans-serif;font-size:22px;color:var(--ok);text-align:center}
-.pz .hintTxt{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;font-size:24px;text-align:center;background:var(--soft);border-radius:12px;padding:6px}
+.pz input{width:68px;font:28px Jua,sans-serif;text-align:center;border:0;border-bottom:3px solid var(--paper-ink);border-radius:0;background:transparent;color:var(--paper-ink);padding:2px}
+.pz .ans button{background:var(--paper-ink);border-color:var(--paper-ink);color:var(--paper)}
+.pz .ans button[data-hint]{background:transparent;color:var(--paper-ink);border-color:var(--paper-line)}
+.pz .msg{min-height:24px;font-size:15px;color:#6a6577}
+.pz .msg.no{color:#c2363c}
+.pz .got{font-family:Jua,sans-serif;font-size:26px;text-align:center;padding:6px 0;border:3px solid var(--ok);color:var(--ok);border-radius:8px;transform:rotate(-4deg);align-self:center;min-width:120px}
+.pz .hintTxt{background:#f4e7bf;border-radius:4px;padding:8px 10px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;font-size:24px;text-align:center;background:#f4e7bf;border-radius:4px;padding:6px}
 .shake{animation:shake .35s}
-@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.lock{margin-top:16px;text-align:center}
-.lock .order{font-size:20px;margin-bottom:10px}
-.lock .order b{font-size:30px;margin:0 4px;vertical-align:middle}
-.dials{display:flex;gap:12px;justify-content:center;margin-bottom:12px}
-.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
-.dial button{min-height:40px;width:64px;padding:0;font-size:20px}
-.dial .d{width:64px;height:76px;border-radius:14px;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:44px Jua,sans-serif}
-.dial .s{font-size:24px}
-#lockMsg{min-height:28px;font-family:Jua,sans-serif;font-size:20px}
-#lockMsg.no{color:var(--no)}#lockMsg.ok{color:var(--ok)}
-#end{text-align:center}
-#end h2{font-size:clamp(36px,7vw,56px);margin:4px 0;line-height:1.1}
-#end .big{font-family:Jua,sans-serif;font-size:26px}
-.door{font-size:80px;line-height:1}
+@keyframes shake{25%{translate:-6px 0}75%{translate:6px 0}}
+
+/* 황동 자물쇠: 이 화면의 주인공 */
+.lock{margin:44px auto 0;max-width:520px;text-align:center}
+.lock .order{font-family:Jua,sans-serif;font-size:20px;color:var(--muted);margin-bottom:14px}
+.lock .order b{font-size:30px;margin:0 6px;vertical-align:-3px;font-weight:400}
+.padlock{position:relative;padding-top:92px;max-width:380px;margin:0 auto}
+.shackle{position:absolute;top:0;left:50%;width:210px;height:150px;transform:translateX(-50%);border:26px solid #b9bfd1;border-bottom:0;border-radius:110px 110px 0 0;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.padlock.open .shackle{transform:translateX(-50%) translateY(-34px)}
+.body{position:relative;border-radius:30px;padding:28px 24px 22px;background:linear-gradient(160deg,var(--brass-hi),var(--brass) 45%,var(--brass-lo));box-shadow:inset 0 3px 0 rgb(255 255 255 / .35),inset 0 -6px 0 rgb(0 0 0 / .18),0 26px 50px rgb(0 0 0 / .45)}
+.dials{display:flex;gap:14px;justify-content:center}
+.dial{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dial .s{font-size:24px;line-height:1;text-shadow:0 1px 0 rgb(255 255 255 / .4)}
+.dial button{min-height:40px;width:72px;padding:0;font-size:18px;background:rgb(0 0 0 / .18);border:0;color:#2a1d02}
+.dial button:hover:not(:disabled){background:rgb(0 0 0 / .3)}
+.dial .d{width:72px;height:88px;border-radius:10px;display:grid;place-items:center;font:52px Jua,sans-serif;color:#1b1630;
+  background:linear-gradient(#cfd3e0,#fff 30%,#fff 70%,#cfd3e0);box-shadow:inset 0 0 0 3px #6d5214}
+.keyhole{width:22px;height:34px;margin:16px auto 0;background:#3a2a07;border-radius:11px 11px 4px 4px;clip-path:polygon(0 0,100% 0,100% 45%,70% 50%,85% 100%,15% 100%,30% 50%,0 45%)}
+#tryBtn{margin-top:22px;font-size:22px;padding:12px 34px}
+#lockMsg{min-height:30px;margin-top:10px;font-family:Jua,sans-serif;font-size:21px}
+#lockMsg.no{color:#ff8a8d}#lockMsg.ok{color:#7be3a6}
+
+/* 끝 */
+#end{text-align:center;padding:30px 0}
+#end .door-end{font-size:84px;line-height:1}
+#end h2{font-size:clamp(40px,8vw,64px);margin:8px 0 0;line-height:1.1}
+#end .big{font-family:Jua,sans-serif;font-size:26px;color:var(--brass-hi)}
+#end p{color:var(--muted)}
+
 .back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
 .back-pill:hover{transform:translateY(-1px)}
 .back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -95,43 +139,45 @@ button:disabled{opacity:.4;cursor:default}
   <div class="top"><h1>교실 방탈출</h1><button id="newBtn" hidden>그만하기</button></div>
 
   <section id="setup">
-    <div class="panel">
+    <div class="door">
       <div class="lab">학년</div><div class="row" id="lvBtns"></div>
       <div class="lab">제한 시간</div><div class="row" id="tBtns"></div>
-      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">탈출 시작</button></div>
+      <button class="main" id="startBtn">탈출 시작</button>
       <div class="best" id="best"></div>
     </div>
-    <div class="panel rules">
-      <div class="lab">이렇게 해요</div>
+    <div class="rules">
+      <h2>교실에 갇혔어요!</h2>
       <ol>
-        <li>방은 모두 <b>4개</b>예요. 방마다 <b>문제 3개</b>가 있어요.</li>
-        <li>문제를 풀면 <b>숫자 하나</b>와 <b>모양</b>(▲ ● ■ ★ ◆ ♥)을 얻어요.</li>
-        <li>자물쇠에 적힌 <b>모양 순서대로</b> 숫자를 맞추면 문이 열려요.</li>
-        <li>자물쇠 번호를 틀리면 <b>30초</b>가 줄어요. 힌트는 모두 <b>3번</b>!</li>
-        <li>시간 안에 네 번째 문을 열면 탈출 성공!</li>
+        <li>방은 모두 4개, 방마다 쪽지 3장이 있어요.</li>
+        <li>쪽지 문제를 풀면 숫자 하나와 모양 하나를 얻어요.</li>
+        <li>자물쇠에 적힌 모양 순서대로 숫자를 맞춰요.</li>
+        <li>번호가 틀리면 30초가 줄어요.</li>
+        <li>힌트는 모두 3번 쓸 수 있어요.</li>
       </ol>
-      <p style="color:var(--muted);margin:10px 0 0">반 전체나 한 모둠이 함께 풀어요. 화면을 칠판에 띄우고 의견을 모아 보세요.</p>
+      <p>반 전체나 한 모둠이 함께 풀어요. 칠판에 화면을 띄우고 의견을 모아 보세요.</p>
     </div>
   </section>
 
   <section id="play" hidden>
     <div class="hud">
-      <div class="box" id="clock">10:00</div>
-      <div class="box" id="hintBox">힌트 3</div>
-      <div class="rooms" id="rooms"></div>
+      <div class="hall" id="rooms"></div>
+      <div class="meters"><div id="clock">15:00</div><div id="hintBox">힌트 3</div></div>
     </div>
     <div class="roomTitle"><h2 id="rTitle"></h2><p id="rSub"></p></div>
     <div class="puz" id="puz"></div>
-    <div class="panel lock" id="lock">
+    <div class="lock" id="lock">
       <div class="order" id="order"></div>
-      <div class="dials" id="dials"></div>
-      <button class="main" id="tryBtn" style="font-size:22px;padding:10px 30px">🔓 자물쇠 열기</button>
+      <div class="padlock" id="padlock">
+        <div class="shackle"></div>
+        <div class="body"><div class="dials" id="dials"></div><div class="keyhole"></div></div>
+      </div>
+      <button class="main" id="tryBtn">자물쇠 열기</button>
       <div id="lockMsg"></div>
     </div>
   </section>
 
-  <section id="end" class="panel" hidden>
-    <div class="door" id="endIcon"></div>
+  <section id="end" hidden>
+    <div class="door-end" id="endIcon"></div>
     <h2 id="endTitle"></h2>
     <div class="big" id="endSub"></div>
     <p id="endNote" style="color:var(--muted)"></p>
@@ -196,7 +242,7 @@ function genCount(lv) {
   const arr = Array(n).fill(target);
   while (arr.length < cells) arr.push(pick(sets.slice(1)));
   shuffle(arr);
-  return { q: `${target}은(는) 모두 몇 개일까요?<div class="grid">${arr.join("")}</div>`, a: n, hint: "한 줄씩 손가락으로 짚으며 세어 보세요." };
+  return { q: `${target}은(는) 모두 몇 개일까요?<div class="grid">${arr.map(x => `<span>${x}</span>`).join("")}</div>`, a: n, hint: "한 줄씩 손가락으로 짚으며 세어 보세요." };
 }
 function genSeq(lv) {
   if (lv === 0) { const k = R(1, 2), nxt = R(4 * k + 1, 9), s = nxt - 4 * k; const t = [s, s + k, s + 2 * k, s + 3 * k]; return { q: `다음에 올 수는?<span class="big">${t.join(", ")}, □</span>`, a: nxt, hint: `${k}씩 커져요.` }; }
@@ -269,7 +315,7 @@ function tick() {
   clearTimeout(timer);
   if (!G || G.done) return;
   const s = left();
-  $("clock").textContent = "⏳ " + fmt(Math.ceil(s));
+  $("clock").textContent = fmt(Math.ceil(s));
   $("clock").classList.toggle("low", s <= 60);
   if (s <= 0) return finish(false);
   timer = setTimeout(tick, 250);
@@ -279,8 +325,9 @@ const room = () => G.rooms[G.room];
 function render() {
   const r = room(), info = ROOMS[G.room];
   const typed = {}; document.querySelectorAll("#puz input").forEach(x => typed[x.dataset.i] = x.value);
-  $("rooms").innerHTML = ROOMS.map((x, i) => `<span class="${i < G.room ? "done" : i === G.room ? "on" : ""}" title="${x.name}">${i < G.room ? "🔓" : x.icon}</span>`).join("");
-  $("hintBox").textContent = `💡 힌트 ${G.hints}`;
+  $("rooms").innerHTML = ROOMS.map((x, i) => (i ? `<span class="path${i <= G.room ? " done" : ""}"></span>` : "") + `<span class="dr${i < G.room ? " done" : i === G.room ? " on" : ""}" title="${x.name}">${i < G.room ? "✓" : x.icon}</span>`).join("");
+  $("rooms").setAttribute("aria-label", `방 ${ROOMS.length}개 중 ${G.room + 1}번째`);
+  $("hintBox").textContent = `힌트 ${G.hints}번 남음`;
   $("rTitle").textContent = `${info.icon} 방 ${G.room + 1}. ${info.name}`;
   $("rSub").textContent = info.sub;
   $("puz").innerHTML = r.ps.map((p, i) => `
@@ -289,7 +336,7 @@ function render() {
       <div class="q">${p.q}</div>
       ${p.hintShown ? `<div class="hintTxt">💡 ${esc(p.hint)}</div>` : ""}
       ${p.solved ? `<div class="got"><span style="color:${SYMC[p.sym]}">${p.sym}</span> = ${p.a}</div>` : `
-      <div class="ans"><input inputmode="numeric" maxlength="1" data-i="${i}" aria-label="문제 ${i + 1} 답 (숫자 하나)"><button class="main" data-chk="${i}">확인</button><button data-hint="${i}" ${G.hints && !p.hintShown ? "" : "disabled"} aria-label="힌트 보기">💡</button></div>
+      <div class="ans"><input inputmode="numeric" maxlength="1" data-i="${i}" aria-label="문제 ${i + 1} 답 (숫자 하나)"><button class="main" data-chk="${i}">확인</button><button data-hint="${i}" title="힌트 보기" ${G.hints && !p.hintShown ? "" : "disabled"} aria-label="힌트 보기">💡</button></div>
       <div class="msg" id="msg${i}">숫자 하나를 써요.</div>`}
     </div>`).join("");
   document.querySelectorAll("#puz input").forEach(x => { if (typed[x.dataset.i]) x.value = typed[x.dataset.i]; });
@@ -305,29 +352,29 @@ function checkPuz(i) {
   const v = inp.value.trim();
   if (!/^\d$/.test(v)) { $("msg" + i).textContent = "숫자 하나만 써요."; return; }
   if (+v === p.a) { p.solved = true; tone(660); setTimeout(() => tone(880), 90); render(); const nx = document.querySelector(".pz:not(.solved) input"); nx && nx.focus(); }
-  else { p.tries++; tone(200, .25, "square"); const el = $("pz" + i); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); $("msg" + i).textContent = "다시 생각해 봐요!"; $("msg" + i).className = "msg no"; inp.select(); }
+  else { p.tries++; tone(200, .25, "square"); const el = $("pz" + i); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); $("msg" + i).textContent = "아니에요. 다시 생각해 봐요"; $("msg" + i).className = "msg no"; inp.select(); }
 }
 function useHint(i) { const p = room().ps[i]; if (!G.hints || p.hintShown) return; p.hintShown = true; G.hints--; render(); }
 function tryLock() {
   const r = room(), code = r.order.map(i => r.ps[i].a);
   if (code.every((d, k) => d === r.dial[k])) {
     tone(523); setTimeout(() => tone(659), 120); setTimeout(() => tone(784), 240);
-    $("lockMsg").textContent = "철컥! 문이 열렸어요!"; $("lockMsg").className = "ok";
+    $("lockMsg").textContent = "철컥! 문이 열렸어요"; $("lockMsg").className = "ok"; $("padlock").classList.add("open");
     setTimeout(() => {
       if (G.room === ROOMS.length - 1) return finish(true);
-      G.room++; G.rooms.push(makeRoom()); $("lockMsg").textContent = ""; render(); scrollTo({ top: 0, behavior: "smooth" });
+      G.room++; G.rooms.push(makeRoom()); $("lockMsg").textContent = ""; $("padlock").classList.remove("open"); render(); scrollTo({ top: 0, behavior: "smooth" });
     }, 900);
   } else {
     G.endAt -= 30000; G.wrongLocks++; tone(150, .4, "sawtooth");
-    $("lockMsg").textContent = "덜컹… 번호가 틀렸어요! −30초"; $("lockMsg").className = "no";
-    const el = $("lock"); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); tick();
+    $("lockMsg").textContent = "덜컹, 번호가 틀렸어요. 30초가 줄었어요"; $("lockMsg").className = "no";
+    const el = $("padlock"); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); tick();
   }
 }
 function finish(win) {
   clearTimeout(timer); G.done = true;
   const used = G.total - left();
-  $("endIcon").textContent = win ? "🎉" : "⌛";
-  $("endTitle").textContent = win ? "탈출 성공!" : "시간 초과…";
+  $("endIcon").textContent = win ? "🗝️" : "⌛";
+  $("endTitle").textContent = win ? "탈출 성공!" : "시간이 다 됐어요";
   $("endSub").textContent = win ? `${fmt(used)} 만에 탈출했어요` : `방 ${G.room}개를 열었어요`;
   let note = `틀린 자물쇠 ${G.wrongLocks}번 · 남은 힌트 ${G.hints}개`;
   if (win) {

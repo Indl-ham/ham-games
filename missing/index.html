@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>보물 선반의 비밀</title>
+<meta name="claude:search" content="나무 선반 위 물건들을 몇 초 동안 외운 뒤, 커튼이 걷히면 사라진 물건이나 새로 생긴 물건을 찾는 기억력 게임입니다. 물건 수(6·9·12개)와 보는 시간을 고를 수 있고 1~6모둠이 겨룹니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yeon+Sung&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 골동품 진열장: 짙은 호두나무, 놋쇠 장식, 벨벳 커튼 */
+:root{
+  --bg:#2A211C;--panel:#3A2E27;--ink:#F5E9D6;--muted:#C9B79E;--line:#5A4638;--acc:#D9A441;
+  --wood:#6B4429;--wood2:#563520;--velvet:#2F5A4E;--ok:#86D49C;--no:#FF8E80;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#3D2F27 0,var(--bg) 60%);color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button,.ys{font-family:"Yeon Sung",system-ui,sans-serif;font-weight:400}
+main{max-width:1000px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:20px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#2A1A0C}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:disabled{opacity:.5;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(34px,5.5vw,52px);line-height:1.05;color:var(--acc);text-shadow:0 2px 0 #5A3A14}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:18px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:"Yeon Sung",sans-serif;font-size:23px;margin:16px 0 8px}.lab:first-child{margin-top:0}
+.lvdesc{color:var(--muted);font-size:16px;margin-top:6px}
+#setup{max-width:720px;margin:0 auto}
+.names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:600px){.names{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:21px "Yeon Sung",sans-serif;color:var(--ink);width:100%;padding:6px 0}
+
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.tm{border-radius:12px;padding:4px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:20px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font:400 28px "Yeon Sung",sans-serif}
+.status{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--muted)}
+
+/* 진열장 */
+.cabinet{position:relative;margin:14px auto 0;max-width:760px;padding:22px 22px 26px;border-radius:26px 26px 10px 10px;background:linear-gradient(90deg,var(--wood2),var(--wood) 8%,var(--wood) 92%,var(--wood2));box-shadow:inset 0 0 0 4px #7D5434,0 18px 34px rgb(0 0 0 / .45)}
+.cabinet::before{content:"";position:absolute;left:50%;top:-12px;width:90px;height:24px;margin-left:-45px;border-radius:12px;background:linear-gradient(#E9C46A,#B5862E);box-shadow:0 2px 0 #7A5512}
+.inner{position:relative;background:#22302B;border-radius:12px;overflow:hidden;box-shadow:inset 0 8px 20px rgb(0 0 0 / .55)}
+.shelf{display:grid;gap:0}
+.slot{position:relative;aspect-ratio:1.3;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:none;padding:0;min-height:0;font-size:clamp(40px,7vw,62px);line-height:1;cursor:default}
+.slot::after{content:"";position:absolute;left:-1px;right:-1px;bottom:0;height:14px;background:linear-gradient(#8A5C38,#5C3B22);box-shadow:0 4px 6px rgb(0 0 0 / .45)}
+.slot .it{position:relative;z-index:1;margin-bottom:12px;filter:drop-shadow(0 6px 4px rgb(0 0 0 / .45));transition:transform .2s}
+.slot .empty{width:46%;aspect-ratio:1;margin-bottom:12px;border-radius:50%;border:3px dashed rgb(217 164 65 / .55);display:flex;align-items:center;justify-content:center;font:400 34px "Yeon Sung",sans-serif;color:rgb(217 164 65 / .8)}
+.slot.pick{cursor:pointer}
+.slot.pick:hover .it,.slot.pick:focus-visible .it{transform:translateY(-6px) scale(1.06)}
+.slot.right{background:radial-gradient(circle at 50% 45%,rgb(134 212 156 / .45),transparent 65%)}
+.slot.wrong{background:radial-gradient(circle at 50% 45%,rgb(255 142 128 / .45),transparent 65%)}
+.curtain{position:absolute;inset:0;z-index:5;display:flex;pointer-events:none}
+.curtain i{flex:1;background:repeating-linear-gradient(90deg,#2F5A4E 0 22px,#244A40 22px 36px);transform:translateY(-102%);transition:transform .5s cubic-bezier(.6,0,.4,1);box-shadow:0 6px 14px rgb(0 0 0 / .5)}
+.curtain.down i{transform:none}
+.curtain i:nth-child(2){transition-delay:.06s}
+.timer{height:10px;margin:14px auto 0;max-width:760px;background:#4A3A30;border-radius:99px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--acc);width:100%}
+.panel2{max-width:760px;margin:14px auto 0;text-align:center}
+.ask{font:400 clamp(26px,3.6vw,34px)/1.3 "Yeon Sung",sans-serif;margin:4px 0 10px}
+.opts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.opts button{font-size:48px;line-height:1;width:92px;height:92px;padding:0;border-radius:18px;background:#4A3A30}
+.opts button[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+.opts button.right{background:#2E6B45;border-color:var(--ok);opacity:1}
+.opts button.wrong{background:#7A2E26;border-color:var(--no);opacity:1}
+.fb{min-height:56px;margin-top:12px}
+.fb h2{margin:0;font-size:32px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:0;color:var(--muted)}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(42px,7vw,62px);margin:4px 0;line-height:1.1;color:var(--acc)}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:#2E241F;border:2px solid var(--line)}
+.rank .n{font:400 28px "Yeon Sung",sans-serif}
+.rank .nm{font:400 25px "Yeon Sung",sans-serif;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .3);font:20px/1 "Yeon Sung","Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>보물 선반의 비밀</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup" class="box">
+    <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+    <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+    <div class="lab">무엇이 달라질까?</div><div class="row" id="mBtns"></div>
+    <div class="lvdesc" id="mDesc"></div>
+    <div class="lab">물건 수</div><div class="row" id="sBtns"></div>
+    <div class="lab">보는 시간</div><div class="row" id="tBtns"></div>
+    <div class="lab">모둠마다 몇 번?</div><div class="row" id="qBtns"></div>
+    <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:26px;padding:10px 34px">진열장 열기</button></div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="status"><span id="who"></span><span id="progress"></span></div>
+    <div class="cabinet"><div class="inner"><div class="shelf" id="shelf"></div><div class="curtain" id="curtain"><i></i><i></i></div></div></div>
+    <div class="timer" id="timerBar"><i id="timerFill"></i></div>
+    <div class="panel2" id="panel"></div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="ys" style="font-size:24px;color:var(--muted)">눈썰미 왕</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#FF7A6E", "#7FB2FF", "#F2C14B", "#C59BFF", "#6FD69A", "#FF8BC4"];
+const POOL = "🧸 🎈 📚 🕯️ ⏰ 🔑 🎩 🪀 🧩 🎲 🪁 🎺 🎻 🥁 🧭 🔭 💎 👑 🪙 🧦 🧤 🧣 🎒 🕶️ 🌂 🪴 🌵 🫖 🍯 🥨 🍩 🧁 🍓 🍋 🐚 🪶 🦋 🐞 ⚓ 🏮 🧲 🔔 🎀 🪆 📷 🍄 🌻 🐢".split(" ");
+const MODES = [["사라진 물건", "커튼이 걷히면 물건 하나가 없어져 있어요. 무엇이 사라졌는지 골라요."], ["새로 온 물건", "물건 하나가 다른 물건으로 바뀌어 있어요. 새로 온 물건을 선반에서 찾아 눌러요."], ["둘이 사라졌다!", "물건 두 개가 없어져요. 두 개를 모두 골라야 해요. (하나에 1점)"]];
+const SIZES = { 6: [3, 2], 9: [3, 3], 12: [4, 3] };
+
+let setup = { n: 4, names: [], mode: 0, size: 9, time: 6, per: 3 };
+let G = null, ac, raf = null, timers = [];
+function tone(f, d = .12, type = "sine", t0 = 0, v = .07) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) {} }
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function clearAll() { timers.forEach(clearTimeout); timers = []; if (raf) cancelAnimationFrame(raf); raf = null; }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("mBtns", MODES.map((m, i) => [i, m[0]]), "mode");
+  opt("sBtns", [[6, "6개"], [9, "9개"], [12, "12개"]], "size");
+  opt("tBtns", [[10, "10초"], [6, "6초"], [3, "3초"]], "time");
+  opt("qBtns", [[2, "2번"], [3, "3번"], [5, "5번"]], "per");
+  $("mDesc").textContent = MODES[setup.mode][1];
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; if (id !== "play") clearAll(); }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })), k: 0, total: setup.n * setup.per, mode: setup.mode, size: setup.size, time: setup.time };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newQ() {
+  clearAll();
+  const all = shuffle(POOL.slice()), items = all.slice(0, G.size), rest = all.slice(G.size);
+  const after = items.slice(), Q = { items, after, phase: "look" };
+  if (G.mode === 0) { Q.gone = [rnd(G.size)]; Q.opts = shuffle([items[Q.gone[0]], ...rest.slice(0, 3)]); }
+  else if (G.mode === 2) { const g = shuffle([...Array(G.size).keys()]).slice(0, 2); Q.gone = g; Q.opts = shuffle([...g.map(i => items[i]), ...rest.slice(0, 4)]); }
+  else { Q.swap = rnd(G.size); after[Q.swap] = rest[0]; }
+  if (Q.gone) Q.gone.forEach(i => after[i] = null);
+  G.Q = Q; G.sel = []; G.res = null; G.pts = 0;
+  render(); startLook();
+}
+function startLook() {
+  const Q = G.Q, t0 = performance.now(), dur = G.time * 1000;
+  $("curtain").classList.remove("down");
+  const tick = () => {
+    if (!G || G.Q !== Q || Q.phase !== "look") return;
+    const left = 1 - (performance.now() - t0) / dur;
+    $("timerFill").style.width = Math.max(0, left * 100) + "%";
+    if (left <= 0) return cover();
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+function cover() {
+  const Q = G.Q; if (Q.phase !== "look") return;
+  clearAll(); Q.phase = "cover"; $("timerFill").style.width = "0%";
+  $("curtain").classList.add("down"); tone(220, .4, "triangle"); renderPanel();
+  later(() => { if (G && G.Q === Q) { Q.phase = "ask"; render(); $("curtain").classList.remove("down"); tone(440, .1); later(() => tone(660, .12), 90); } }, 1300);
+}
+function render() {
+  const t = team(), Q = G.Q, [cols] = SIZES[G.size];
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
+  $("who").innerHTML = `<b style="color:${t.c}">${esc(t.name)}</b> 차례`;
+  $("progress").textContent = `${G.k + 1} / ${G.total}번째 진열장`;
+  const showAfter = Q.phase === "ask";
+  $("shelf").style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+  $("shelf").closest(".cabinet").style.maxWidth = cols === 3 ? "600px" : "760px";
+  $("shelf").innerHTML = (showAfter ? Q.after : Q.items).map((it, i) => {
+    let c = "slot";
+    const clickable = showAfter && G.mode === 1 && !G.res;
+    if (clickable) c += " pick";
+    if (G.res && G.mode === 1) { if (i === Q.swap) c += " right"; else if (i === G.sel[0]) c += " wrong"; }
+    const inner = it ? `<span class="it">${it}</span>` : G.res ? `<span class="it" style="opacity:.55">${Q.items[i]}</span>` : `<span class="empty">?</span>`;
+    return `<button class="${c}" data-i="${i}" ${clickable ? "" : "tabindex=-1"} aria-label="${i + 1}번 칸">${inner}</button>`;
+  }).join("");
+  renderPanel();
+}
+function renderPanel() {
+  const Q = G.Q;
+  let h = "";
+  if (Q.phase === "look") h = `<div class="ask">잘 보고 외워요!</div><button id="readyBtn">다 외웠어요</button>`;
+  else if (Q.phase === "cover") h = `<div class="ask">쉿… 무언가 달라지고 있어요</div>`;
+  else {
+    if (G.mode === 1) h = `<div class="ask">${G.res ? "새로 온 물건은 이것!" : "새로 온 물건을 선반에서 눌러요"}</div>`;
+    else {
+      const need = G.mode === 2 ? 2 : 1;
+      h = `<div class="ask">${need === 2 ? "사라진 물건 두 개는?" : "사라진 물건은?"}</div><div class="opts" id="opts">${Q.opts.map(o => { let c = ""; if (G.res) { if (Q.gone.some(i => Q.items[i] === o)) c = "right"; else if (G.sel.includes(o)) c = "wrong"; } return `<button data-o="${o}" class="${c}" aria-pressed="${G.sel.includes(o)}" ${G.res ? "disabled" : ""}>${o}</button>`; }).join("")}</div>`;
+      if (need === 2 && !G.res) h += `<div class="row" style="justify-content:center;margin-top:12px"><button class="main" id="okBtn" ${G.sel.length === 2 ? "" : "disabled"}>두 개 골랐어요</button></div>`;
+    }
+    h += `<div class="fb" id="fb">${G.fb || ""}</div>`;
+    if (G.res) h += `<button class="main" id="nextBtn">${G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${esc(G.tm[(G.k + 1) % G.tm.length].name)}` : "다음 진열장")}</button>`;
+  }
+  $("panel").innerHTML = h;
+}
+function finishQ() {
+  const Q = G.Q, max = G.mode === 2 ? 2 : 1;
+  team().score += G.pts; G.res = G.pts ? "ok" : "no";
+  if (G.pts === max) [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, "triangle", i * .08)); else if (G.pts) tone(660, .15); else tone(170, .3, "square");
+  const ans = G.mode === 1 ? Q.after[Q.swap] : Q.gone.map(i => Q.items[i]).join(" ");
+  G.fb = `<h2 class="${G.pts ? "ok" : "no"}">${G.pts === max ? `찾았다! +${G.pts}` : G.pts ? `하나만 맞았어요 +${G.pts}` : "아쉬워요!"}</h2><p>${G.mode === 1 ? `${Q.items[Q.swap]} 자리에 ${ans} 등장!` : `사라진 물건: ${ans}`}</p>`;
+  render();
+  $("nextBtn")?.focus();
+}
+$("panel").onclick = e => {
+  if (!G) return;
+  if (e.target.closest("#readyBtn")) return cover();
+  if (e.target.closest("#nextBtn")) return next();
+  if (G.res || G.Q.phase !== "ask") return;
+  const b = e.target.closest("#opts button");
+  if (b) {
+    const o = b.dataset.o, Q = G.Q;
+    if (G.mode === 0) { G.sel = [o]; G.pts = Q.items[Q.gone[0]] === o ? 1 : 0; return finishQ(); }
+    G.sel = G.sel.includes(o) ? G.sel.filter(x => x !== o) : [...G.sel.slice(-1), o]; tone(500, .05); return renderPanel();
+  }
+  if (e.target.closest("#okBtn") && G.sel.length === 2) { const goneItems = G.Q.gone.map(i => G.Q.items[i]); G.pts = G.sel.filter(o => goneItems.includes(o)).length; finishQ(); }
+};
+$("shelf").onclick = e => {
+  const s = e.target.closest(".slot.pick"); if (!s || !G || G.res || G.mode !== 1) return;
+  const i = +s.dataset.i; G.sel = [i]; G.pts = i === G.Q.swap ? 1 : 0; finishQ();
+};
+function next() { G.k++; G.fb = ""; if (G.k >= G.total) return finish(); newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score}점` : tie ? "공동 1등!" : r[0].name;
+  $("winner").style.color = tie || G.tm.length === 1 ? "var(--acc)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="ys" style="font-size:26px">${t.score}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); if (G.Q.phase === "ask") render(); else newQ(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

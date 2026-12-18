@@ -153,8 +153,8 @@ const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"
 const ST = { s: { x: 120, y: 330, n: "얼음", sub: "고체" }, l: { x: 480, y: 330, n: "물", sub: "액체" }, g: { x: 300, y: 92, n: "수증기", sub: "기체" } };
 /* 화살표: 시작→끝, 경로, 이름, 열 */
 const ARR = {
-  sl: { from: "s", to: "l", d: "M190 300 Q300 262 410 300", tip: [410, 300, -0.35], lx: 300, ly: 262, heat: "warm" },
-  ls: { from: "l", to: "s", d: "M410 362 Q300 400 190 362", tip: [190, 362, Math.PI - 0.35], lx: 300, ly: 420, heat: "cold" },
+  sl: { from: "s", to: "l", d: "M190 300 Q300 258 400 300", tip: [400, 300, Math.atan2(42, 100)], lx: 300, ly: 266, heat: "warm" },
+  ls: { from: "l", to: "s", d: "M410 362 Q300 404 200 362", tip: [200, 362, Math.atan2(-42, -100)], lx: 300, ly: 412, heat: "cold" },
   lg: { from: "l", to: "g", d: "M520 262 Q520 150 372 100", tip: [372, 100, Math.PI + 0.32], lx: 546, ly: 160, heat: "warm" },
   gl: { from: "g", to: "l", d: "M332 160 Q380 250 428 278", tip: [428, 278, 0.53], lx: 352, ly: 240, heat: "cold" },
 };

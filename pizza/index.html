@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>분수 피자 가게</title>
+<meta name="claude:search" content="칠판 주문서에 적힌 분수만큼 피자 조각을 골라 손님에게 내놓는 분수 게임입니다. 기초 단계는 분모만큼 잘린 피자에서 조각을 고르고, 크기가 같은 분수 단계는 다르게 잘린 피자에서 같은 양을 찾고, 덧셈 단계는 두 분수를 더하거나 한 판이 넘는 대분수를 만듭니다. 1~6모둠이 차례로 주문을 받아 빨리 맞힐수록 동전을 더 받습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@700&family=Poor+Story&display=swap" rel="stylesheet">
+<style>
+/* 피자 가게 계산대: 분필 칠판 주문판 + 큰 피자. 피자가 주인공이고 나머지는 나무 계산대처럼 차분하게 */
+:root{
+  color-scheme:light;
+  --wall:#FBEFE3;--counter:#B9784A;--counter-dk:#8E5631;
+  --board:#2E4638;--chalk:#F4F1E6;
+  --tomato:#D7352B;--basil:#3E8E4A;--dough:#EFC27E;--crust:#D9963F;--cheese:#FFD966;
+  --ink:#3A2418;--muted:#7A5B47;--panel:#FFFBF5;--line:#EBD5C0;--acc:#FFB547;
+  --ok:#2E9E5B;--no:#D9423B;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:19px/1.55 "Poor Story","Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+  background:
+    linear-gradient(180deg,transparent 0 calc(100% - 120px),var(--counter) calc(100% - 120px),var(--counter-dk)),
+    var(--wall)}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+main{max-width:1060px;margin:0 auto;padding:72px 18px 140px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
+button:hover:not(:disabled){border-color:var(--tomato)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--tomato);border-color:var(--tomato);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.05;color:var(--tomato)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:22px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}
+.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:inherit;color:var(--ink);width:100%;padding:6px 0}
+.lvdesc{font-size:17px;color:var(--muted);margin-top:6px}
+
+/* 칠판 */
+.board{background:var(--board);color:var(--chalk);border-radius:14px;padding:20px 24px;border:10px solid #7A5634;box-shadow:inset 0 0 40px rgb(0 0 0 / .3);font-family:Gaegu,"Poor Story",sans-serif;font-weight:700}
+.board h2{font-family:Gaegu,sans-serif;font-weight:700;font-size:30px;margin:0 0 6px}
+.board ul{margin:0;padding-left:22px;font-size:21px;line-height:1.6}
+
+/* 놀이 */
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:16px}
+.tm{border-radius:14px;padding:6px 10px;text-align:center;background:var(--panel);border:3px solid var(--line)}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:17px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
+.stage{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+.order .who{font-size:22px;margin-bottom:2px}
+.order .say{font-size:22px;margin:10px 0 0}
+.order .big{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:40px;line-height:1;margin:14px 0 4px}
+.order .clock{margin-top:14px;height:8px;border-radius:4px;background:rgb(255 255 255 / .15);overflow:hidden}
+.order .clock i{display:block;height:100%;background:var(--cheese);transform-origin:left}
+.frac{display:inline-grid;text-align:center;line-height:1;vertical-align:middle;font-family:Jua,sans-serif;font-weight:400}
+.frac span:first-child{border-bottom:3px solid currentColor;padding:0 4px 3px}
+.frac span:last-child{padding-top:3px}
+.whole{font-family:Jua,sans-serif;margin-right:2px}
+.oven{display:flex;flex-direction:column;align-items:center;gap:12px}
+.pizzas{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.pz{width:min(380px,80vw);height:auto;display:block;filter:drop-shadow(0 12px 18px rgb(80 30 10 / .25))}
+.pizzas.two .pz{width:min(300px,42vw)}
+.sl{cursor:pointer}
+.sl path.base{fill:#FBE7B5;stroke:var(--crust);stroke-width:2.5;transition:fill .15s}
+.sl:hover path.base{fill:#FFE9A8}
+.sl.on path.base{fill:#FFCF4D}
+.sl .top{opacity:0;transition:opacity .15s}
+.sl.on .top{opacity:1}
+.sl:focus{outline:none}
+.sl:focus-visible path.base{stroke:var(--ink);stroke-width:5}
+.count{font-family:Jua,sans-serif;font-size:24px}
+.count small{font-family:"Poor Story",sans-serif;font-size:18px;color:var(--muted)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ctl button{font-size:20px}
+.fb{min-height:60px;text-align:center}
+.fb h2{margin:0;font-size:30px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:4px auto 0;max-width:520px;font-size:20px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--wall);border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>분수 피자 가게</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">단계</div><div class="row" id="lvBtns"></div><div class="lvdesc" id="lvDesc"></div>
+      <div class="lab">모둠마다 주문 몇 개?</div><div class="row" id="qBtns"></div>
+      <div class="lab">주문 제한 시간</div><div class="row" id="tBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">가게 문 열기</button></div>
+    </div>
+    <div class="board">
+      <h2>오늘의 가게 규칙</h2>
+      <ul>
+        <li>칠판에 손님 주문이 나와요.</li>
+        <li>주문한 양만큼 피자 조각을 눌러 골라요.</li>
+        <li>다 골랐으면 내놓기!</li>
+        <li>맞으면 동전 10개, 빨리 내놓으면 덤도 받아요.</li>
+        <li>피자가 주문과 다르게 잘려 있을 때도 있어요. 크기가 같은 분수를 떠올려 봐요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="stage">
+      <div class="board order" id="order"></div>
+      <div class="oven">
+        <div class="pizzas" id="pizzas"></div>
+        <div class="count" id="count"></div>
+        <div class="ctl">
+          <button id="clearBtn">모두 빼기</button>
+          <button class="main" id="serveBtn">내놓기</button>
+          <button class="main" id="nextBtn" hidden>다음 손님</button>
+        </div>
+        <div class="fb" id="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">오늘의 최고 가게</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const COLORS = ["#D7352B", "#2F6FDB", "#D98A00", "#7A4FD0", "#16956A", "#D6418A"];
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+const GUESTS = ["🐻 곰 손님", "🐰 토끼 손님", "🐱 고양이 손님", "🐶 강아지 손님", "🐼 판다 손님", "🦊 여우 손님", "🐨 코알라 손님", "🐧 펭귄 손님", "🦁 사자 손님", "🐸 개구리 손님"];
+const LV = [
+  ["기초", "분모만큼 잘린 피자에서 조각을 골라요. (3~4학년)"],
+  ["같은 크기 분수", "주문과 다르게 잘린 피자에서 같은 양을 찾아요. (5학년)"],
+  ["더하기·대분수", "두 분수를 더하거나 한 판이 넘는 주문을 받아요. (5~6학년)"],
+];
+
+const F = (n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+function mixed(n, d) { const w = Math.floor(n / d), r = n % d; return (w ? `<span class="whole">${w}</span>` : "") + (r ? F(r, d) : ""); }
+/* 주문: 손님이 원하는 양 tn/td 판, 피자 한 판을 cut 조각으로, 피자 pies 판 */
+function makeOrder(lv) {
+  if (lv === 0) {
+    const d = pick([2, 3, 4, 5, 6, 8]), n = R(1, d - 1);
+    return { tn: n, td: d, cut: d, pies: 1, html: `${F(n, d)} 판`, say: "주세요!", explain: `${d}조각 중 ${n}조각이에요.` };
+  }
+  if (lv === 1) {
+    if (Math.random() < .6) { // 작은 분모로 주문, 잘게 잘린 피자
+      const d = pick([2, 3, 4]), n = R(1, d - 1), k = d === 4 ? 2 : pick([2, 3, 4].filter(x => d * x <= 12)), cut = d * k;
+      return { tn: n, td: d, cut, pies: 1, html: `${F(n, d)} 판`, say: "주세요!", explain: `${F(n, d)} = ${F(n * k, cut)} 이니까 ${cut}조각 중 ${n * k}조각이에요.` };
+    }
+    // 큰 분모로 주문, 크게 잘린 피자 (약분)
+    const cut = pick([2, 3, 4, 6]), k = pick([2, 3].filter(x => cut * x <= 12)), m = R(1, cut - 1), d = cut * k, n = m * k;
+    return { tn: n, td: d, cut, pies: 1, html: `${F(n, d)} 판`, say: "주세요!", explain: `${F(n, d)} = ${F(m, cut)} 이니까 ${cut}조각 중 ${m}조각이에요.` };
+  }
+  if (Math.random() < .5) { // 두 분수 더하기
+    const d1 = pick([2, 3, 4]), k = pick([2, 3].filter(x => d1 * x <= 12)), d2 = d1 * k, a = R(1, d1 - 1), b = R(1, d2 - 1);
+    const tot = a * k + b;
+    return { tn: tot, td: d2, cut: d2, pies: tot > d2 ? 2 : 1, html: `${F(a, d1)} + ${F(b, d2)} 판`, say: "한 접시에 주세요!", explain: `${F(a, d1)} = ${F(a * k, d2)}, 더하면 ${F(tot, d2)} = ${mixed(tot, d2)} 판이에요.` };
+  }
+  const d = pick([3, 4, 6, 8]); let r; do r = R(1, d - 1); while (gcd(r, d) !== 1); const tot = d + r;
+  return { tn: tot, td: d, cut: d, pies: 2, html: `${mixed(tot, d)} 판`, say: "주세요! 친구랑 나눠 먹을 거예요.", explain: `한 판과 ${F(r, d)} 판이니까 ${d + r}조각이에요.` };
+}
+
+let setup = { n: 4, names: [], lv: 0, per: 3, sec: 30 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("lvBtns", LV.map((l, i) => [i, l[0]]), "lv");
+  $("lvDesc").textContent = LV[setup.lv][1];
+  opt("qBtns", [[2, "2개"], [3, "3개"], [5, "5개"]], "per");
+  opt("tBtns", [[0, "없음"], [20, "20초"], [30, "30초"], [45, "45초"]], "sec");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (i + 1) + "모둠")}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], coin: 0, ok: 0 })), k: 0, total: setup.n * setup.per };
+  show("play"); newOrder();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newOrder() {
+  G.o = makeOrder(setup.lv); G.o.guest = pick(GUESTS);
+  G.sel = Array.from({ length: G.o.pies }, () => Array(G.o.cut).fill(false));
+  G.result = null; G.deadline = setup.sec ? Date.now() + setup.sec * 1000 : 0;
+  render(); runClock();
+}
+
+/* 피자 한 판: cut 조각, 조각마다 토핑 */
+function pizzaSvg(p) {
+  const cut = G.o.cut, r = 100, cx = 110, cy = 110;
+  let h = `<circle cx="${cx}" cy="${cy}" r="${r + 8}" fill="var(--crust)"/><circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="var(--dough)"/>`;
+  for (let i = 0; i < cut; i++) {
+    const a0 = -Math.PI / 2 + i / cut * Math.PI * 2, a1 = a0 + Math.PI * 2 / cut;
+    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+    const d = cut === 1 ? `M${cx - r},${cy}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0` : `M${cx},${cy}L${x0.toFixed(1)},${y0.toFixed(1)}A${r},${r} 0 0,1 ${x1.toFixed(1)},${y1.toFixed(1)}Z`;
+    const am = (a0 + a1) / 2;
+    // 조각 안쪽에 토핑 몇 개
+    let tops = "";
+    const pts = [[.62, 0], [.38, -.22], [.38, .22], [.82, .18], [.82, -.18]].slice(0, cut > 8 ? 2 : cut > 4 ? 3 : 5);
+    pts.forEach(([rr, da], j) => {
+      const aa = am + da * (Math.PI * 2 / cut) * 1.2, tx = cx + r * rr * Math.cos(aa), ty = cy + r * rr * Math.sin(aa);
+      tops += j % 2 ? `<ellipse cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" rx="5" ry="3" fill="var(--basil)" transform="rotate(${(aa * 57).toFixed(0)} ${tx.toFixed(1)} ${ty.toFixed(1)})"/>` : `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${cut > 8 ? 6 : 8}" fill="var(--tomato)"/>`;
+    });
+    h += `<g class="sl${G.sel[p][i] ? " on" : ""}" data-p="${p}" data-i="${i}" tabindex="0" role="checkbox" aria-checked="${G.sel[p][i]}" aria-label="${p + 1}번째 피자 ${i + 1}번 조각"><path class="base" d="${d}"/><g class="top">${tops}</g></g>`;
+  }
+  return `<svg class="pz" viewBox="0 0 220 220" role="group" aria-label="${cut}조각으로 자른 피자">${h}</svg>`;
+}
+const selCount = () => G.sel.flat().filter(Boolean).length;
+
+function render() {
+  const t = team(), o = G.o;
+  $("teams").innerHTML = G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>🪙 ${x.coin}</b></div>`).join("");
+  $("order").innerHTML = `<div class="who"><span style="color:${t.c};background:var(--chalk);padding:0 8px;border-radius:6px;font-family:Jua,sans-serif;font-weight:400">${esc(t.name)}</span> 차례 · ${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째</div>
+    <div class="say">${o.guest}</div>
+    <div class="big">${o.html}</div>
+    <div class="say">${o.say}</div>
+    ${G.deadline ? `<div class="clock"><i id="clockBar"></i></div>` : ""}`;
+  $("pizzas").className = "pizzas" + (o.pies > 1 ? " two" : "");
+  $("pizzas").innerHTML = G.sel.map((_, p) => pizzaSvg(p)).join("");
+  const n = selCount();
+  $("count").innerHTML = `고른 조각 ${n}개 <small>(피자 한 판 = ${o.cut}조각)</small>`;
+  $("serveBtn").hidden = !!G.result; $("clearBtn").hidden = !!G.result; $("serveBtn").disabled = !n;
+  $("nextBtn").hidden = !G.result;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : `다음: ${G.tm[(G.k + 1) % G.tm.length].name}`;
+  const fb = $("fb");
+  if (!G.result) fb.innerHTML = "";
+  else if (G.result.ok) fb.innerHTML = `<h2 class="ok">맛있게 먹을게요! 🪙 +${G.result.coin}</h2><p>${o.explain}</p>`;
+  else fb.innerHTML = `<h2 class="no">${G.result.late ? "너무 늦었어요" : "주문과 달라요"}</h2><p>${o.explain}</p>`;
+}
+let clk = null;
+function runClock() {
+  clearTimeout(clk);
+  if (!G || G.result || !G.deadline) return;
+  const left = G.deadline - Date.now(), f = Math.max(0, left / (setup.sec * 1000)), bar = $("clockBar");
+  if (bar) { bar.style.transform = `scaleX(${f})`; bar.style.background = f < .25 ? "#FF8A80" : "var(--cheese)"; }
+  if (left <= 0) return serve(true);
+  clk = setTimeout(runClock, 100);
+}
+function serve(late) {
+  if (G.result) return; clearTimeout(clk);
+  const o = G.o, n = selCount(), ok = !late && n * o.td === o.tn * o.cut;
+  let coin = 0;
+  if (ok) { coin = 10 + (G.deadline ? Math.round(Math.max(0, G.deadline - Date.now()) / (setup.sec * 1000) * 5) : 0); team().coin += coin; team().ok++; tone(660); setTimeout(() => tone(880), 90); setTimeout(() => tone(1100), 180); }
+  else tone(180, .3, "square");
+  // 정답을 피자에 보여 준다
+  if (!ok) { const need = o.tn * o.cut / o.td; let k = 0; G.sel = G.sel.map(pz => pz.map(() => k++ < need)); }
+  G.result = { ok, coin, late: !!late };
+  render(); $("nextBtn").focus();
+}
+function next() { G.k++; if (G.k >= G.total) return finish(); newOrder(); }
+function finish() {
+  clearTimeout(clk);
+  const r = [...G.tm].sort((a, b) => b.coin - a.coin);
+  const tie = r.length > 1 && r[0].coin === r[1].coin;
+  $("winner").textContent = tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span>주문 ${t.ok} / ${setup.per} · <b class="jua" style="font-size:22px">🪙 ${t.coin}</b></span></div>`).join("");
+  G.done = true; show("end");
+}
+
+function toggle(g) { if (!g || G.result) return; const p = +g.dataset.p, i = +g.dataset.i; G.sel[p][i] = !G.sel[p][i]; tone(G.sel[p][i] ? 620 : 420, .05); render(); document.querySelector(`.sl[data-p="${p}"][data-i="${i}"]`)?.focus(); }
+$("pizzas").addEventListener("click", e => toggle(e.target.closest(".sl")));
+$("pizzas").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(e.target.closest(".sl")); } });
+$("clearBtn").onclick = () => { if (G.result) return; G.sel = G.sel.map(p => p.map(() => false)); render(); };
+$("serveBtn").onclick = () => serve(false);
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("가게 문을 닫을까요?")) { clearTimeout(clk); G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; if (G.deadline && !G.result) G.deadline = Date.now() + setup.sec * 1000; show("play"); render(); runClock(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

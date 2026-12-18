@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사칙연산 게임</title>
+<meta name="claude:search" content="초등 3~6학년 사칙연산 퀴즈. 학년과 난이도(상·중·하), 문제 수(무제한·10·15·20문제), 객관식·주관식을 고르고 덧셈·뺄셈·곱셈·나눗셈·혼합 계산·분수·소수 문제를 풀어 랭킹에 도전합니다.">
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: linear-gradient(160deg, #fff4e0, #e6f0ff);
+    min-height: 100vh; display: flex; justify-content: center; align-items: flex-start;
+    padding: 24px 12px; color: #333;
+  }
+  .card {
+    background: #fff; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.12);
+    width: 100%; max-width: 520px; padding: 28px 24px; text-align: center;
+  }
+  h1 { font-size: 2.2rem; color: #c2410c; margin-bottom: 6px; }
+  .sub { color: #888; margin-bottom: 20px; }
+  h2 { font-size: 1.1rem; margin: 18px 0 10px; color: #555; }
+  .hidden { display: none !important; }
+
+  .row { display: flex; gap: 8px; justify-content: center; }
+  .opt {
+    flex: 1; padding: 12px 6px; border: 3px solid #eee; border-radius: 14px; background: #fafafa;
+    font-size: 1.05rem; font-weight: bold; cursor: pointer; transition: .15s; color: #555;
+  }
+  .opt:hover { border-color: #fdba74; }
+  .opt.sel { border-color: #c2410c; background: #fff1e6; color: #c2410c; }
+  .opt small { display: block; font-weight: normal; font-size: .75rem; color: #999; margin-top: 3px; }
+
+  .big-btn {
+    margin-top: 22px; width: 100%; padding: 16px; font-size: 1.4rem; font-weight: bold;
+    border: none; border-radius: 16px; background: #c2410c; color: #fff; cursor: pointer;
+    box-shadow: 0 5px 0 #9a3412; transition: transform .1s;
+  }
+  .big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #9a3412; }
+  .big-btn.gray { background: #8a9bb0; box-shadow: 0 5px 0 #6b7a8d; }
+
+  .rank-box { margin-top: 20px; text-align: left; }
+  .rank-title { text-align: center; font-weight: bold; color: #555; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid #f0f0f0; }
+  th { color: #999; font-weight: normal; font-size: .85rem; }
+  td.r { width: 48px; text-align: center; font-weight: bold; }
+  td.s { text-align: right; font-weight: bold; color: #c2410c; }
+  td.d { text-align: right; color: #aaa; font-size: .8rem; width: 56px; }
+  td.t { text-align: right; color: #4a5bd4; font-size: .9rem; white-space: nowrap; }
+  tr.me { background: #fff6d0; }
+  .time-note { color: #777; margin-bottom: 6px; }
+  .time-note b { color: #4a5bd4; font-size: 1.2rem; }
+  .empty { text-align: center; color: #bbb; padding: 16px; }
+
+  /* play */
+  .top { display: flex; justify-content: space-between; align-items: center; color: #888; font-size: .95rem; }
+  .score { font-size: 1.3rem; font-weight: bold; color: #c2410c; }
+  .question {
+    margin: 30px 0; font-size: 2.6rem; font-weight: bold; min-height: 110px;
+    display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+  }
+  .choices { display: flex; flex-direction: column; gap: 12px; }
+  .choice {
+    padding: 16px; font-size: 1.9rem; font-weight: bold; border-radius: 16px; border: 3px solid #e3e8ff;
+    background: #f5f7ff; color: #4a5bd4; cursor: pointer; min-height: 76px;
+    display: flex; align-items: center; justify-content: center; transition: .12s;
+  }
+  .choice:hover { background: #e9edff; }
+  .choice.ok { background: #d9f7dd; border-color: #4caf50; color: #2e7d32; }
+  .choice.bad { background: #ffe0e0; border-color: #f44336; color: #c62828; animation: shake .3s; }
+  .choices.lock .choice { pointer-events: none; }
+  .typein { display: flex; gap: 10px; justify-content: center; align-items: stretch; flex-wrap: wrap; }
+  .typein input { width: min(260px, 100%); font: bold 2rem system-ui, sans-serif; text-align: center; padding: 10px; border-radius: 16px; border: 3px solid #e3e8ff; background: #f5f7ff; color: #4a5bd4; }
+  .typein input:focus { outline: none; border-color: #4a5bd4; }
+  .typein input.ok { background: #d9f7dd; border-color: #4caf50; color: #2e7d32; }
+  .typein input.bad { background: #ffe0e0; border-color: #f44336; color: #c62828; animation: shake .3s; }
+  .typein button { font: bold 1.3rem system-ui, sans-serif; padding: 0 26px; border-radius: 16px; border: 0; background: #4a5bd4; color: #fff; cursor: pointer; min-height: 60px; }
+  .typehint { width: 100%; text-align: center; color: #888; font-size: 1rem; min-height: 1.5em; }
+  .typehint b { color: #2e7d32; font-size: 1.4rem; }
+  @keyframes shake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .pop { animation: pop .25s; }
+  @keyframes pop { 50% { transform: scale(1.25); } }
+
+  /* fraction */
+  .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; font-size: .8em; }
+  .frac span:first-child { border-bottom: 3px solid currentColor; padding: 0 4px; }
+  .frac span:last-child { padding: 0 4px; }
+  .mixed { display: inline-flex; align-items: center; gap: 2px; }
+
+  /* game over */
+  .over-title { font-size: 2rem; color: #f44336; margin-bottom: 8px; }
+  .final { font-size: 3.4rem; font-weight: bold; color: #c2410c; margin: 6px 0; }
+  .answer-note { color: #777; margin-bottom: 8px; display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .name-box { margin-top: 14px; padding: 14px; background: #fff6d0; border-radius: 14px; }
+  .name-box p { font-weight: bold; color: #b8860b; margin-bottom: 8px; }
+  .name-box input {
+    width: 60%; padding: 10px; font-size: 1.1rem; border: 2px solid #f0d77a; border-radius: 10px; text-align: center;
+  }
+  .name-box button {
+    padding: 10px 16px; font-size: 1.1rem; border: none; border-radius: 10px; background: #f5b400; color: #fff;
+    font-weight: bold; cursor: pointer; margin-left: 4px;
+  }
+</style>
+</head>
+<body>
+<style>.hub-wrap{width:100%;box-sizing:border-box;padding:12px 16px}.hub-back{display:inline-flex;align-items:center;min-height:40px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.85);color:#333;border:1px solid rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.08);font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;transition:transform .15s,box-shadow .15s}.hub-back:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.12)}.hub-back:focus-visible{outline:3px solid #8ab4f8;outline-offset:2px}@media (prefers-reduced-motion:reduce){.hub-back{transition:none}}body{flex-wrap:wrap;align-content:flex-start}</style><div class="hub-wrap"><a href="../" class="hub-back">← 게임 모음</a></div>
+<div class="card">
+
+  <!-- 시작 화면 -->
+  <section id="start">
+    <h1>➗ 사칙연산 게임</h1>
+    <p class="sub" id="subText">틀리면 바로 탈락! 많이 맞힐수록, 같으면 빠를수록 높은 순위!</p>
+
+    <h2>문제 수</h2>
+    <div class="row" id="cntRow">
+      <button class="opt sel" data-v="0">무제한<small>틀리면 탈락</small></button>
+      <button class="opt" data-v="10">10문제<small>끝까지 풀기</small></button>
+      <button class="opt" data-v="15">15문제<small>끝까지 풀기</small></button>
+      <button class="opt" data-v="20">20문제<small>끝까지 풀기</small></button>
+    </div>
+
+    <h2>학년</h2>
+    <div class="row" id="gradeRow">
+      <button class="opt sel" data-v="3">3학년</button>
+      <button class="opt" data-v="4">4학년</button>
+      <button class="opt" data-v="5">5학년</button>
+      <button class="opt" data-v="6">6학년</button>
+    </div>
+
+    <h2>난이도</h2>
+    <div class="row" id="diffRow">
+      <button class="opt sel" data-v="0">하<small id="d0"></small></button>
+      <button class="opt" data-v="1">중<small id="d1"></small></button>
+      <button class="opt" data-v="2">상<small id="d2"></small></button>
+    </div>
+
+    <h2>답하는 방법</h2>
+    <div class="row" id="ansRow">
+      <button class="opt sel" data-v="0">객관식<small>셋 중에서 고르기</small></button>
+      <button class="opt" data-v="1">주관식<small>답을 직접 쓰기</small></button>
+    </div>
+
+    <button class="big-btn" id="startBtn">시작하기</button>
+
+    <div class="rank-box" id="rankStart"></div>
+  </section>
+
+  <!-- 게임 화면 -->
+  <section id="play" class="hidden">
+    <div class="top">
+      <span id="modeLabel"></span>
+      <span>⏱ <span id="timer">0.0초</span></span>
+      <span>맞힌 문제 <span class="score" id="score">0</span></span>
+    </div>
+    <div class="question" id="question"></div>
+    <div class="choices" id="choices"></div>
+    <div class="typein hidden" id="typeBox"><input id="typeIn" autocomplete="off" aria-label="답 쓰기"><button id="typeBtn" type="button">확인</button><div class="typehint" id="typeHint"></div></div>
+  </section>
+
+  <!-- 게임 오버 -->
+  <section id="over" class="hidden">
+    <div class="over-title" id="overTitle">탈락! 😢</div>
+    <div class="answer-note" id="answerNote"></div>
+    <div>맞힌 문제</div>
+    <div class="final" id="finalScore">0</div>
+    <div class="time-note">걸린 시간 <b id="finalTime">0.0초</b></div>
+
+    <div class="name-box hidden" id="nameBox">
+      <p>🏆 상위 10위 안에 들었어요! 이름을 남겨 주세요</p>
+      <input id="nameInput" maxlength="10" placeholder="이름">
+      <button id="saveBtn">등록</button>
+    </div>
+
+    <div class="rank-box" id="rankOver"></div>
+
+    <button class="big-btn" id="retryBtn">다시 하기</button>
+    <button class="big-btn gray" id="homeBtn" style="margin-top:12px">처음으로</button>
+  </section>
+</div>
+
+<script>
+// ---------- 설정 ----------
+const GRADE_NAME = { "3": "3학년", "4": "4학년", "5": "5학년", "6": "6학년" };
+const DIFF_NAME = ["하", "중", "상"];
+const DIFF_DESC = {
+  "3": ["두 자리×한 자리, 구구단 ÷", "세 자리 ±, 세 자리×한 자리", "두 자리×두 자리, 세 자리÷한 자리"],
+  "4": ["세 자리×두 자리, 큰 수 ±", "÷ 두 자리, 몇십×몇십", "세 자리×두 자리, 네 자리÷두 자리"],
+  "5": ["혼합 계산 (괄호 없이)", "괄호 있는 혼합 계산", "분모 다른 분수 ±, 분수×자연수"],
+  "6": ["소수 ×·÷ 자연수", "분수의 ×·÷", "분수÷분수, 소수÷소수"]
+};
+const RANK_KEY = "arithGameRanking_v1";
+const TOP_N = 10;
+
+// 문제 수: 0 = 무제한(틀리면 탈락), 10·15·20 = 정해진 개수를 끝까지(틀려도 계속)
+const CNTS = [0, 10, 15, 20];
+const cntName = c => c ? `${c}문제` : "무제한";
+let ansMode = 0; // 0 객관식, 1 주관식
+let grade = "3", diff = 0, cnt = 0, score = 0, asked = 0, miss = 0, current = null, lastSavedId = null;
+let startTime = 0, lastCorrectTime = 0, endTime = 0, finalTime = 0, timerId = null, round = 0;
+// 걸린 시간 표시: 42.3초 / 1분 05.2초
+function fmtTime(ms) {
+  if (!isFinite(ms)) return "-";
+  const t = Math.max(0, ms) / 1000, m = Math.floor(t / 60), sec = t - m * 60;
+  return m ? `${m}분 ${sec.toFixed(1).padStart(4, "0")}초` : `${sec.toFixed(1)}초`;
+}
+
+// ---------- 유틸 ----------
+const $ = id => document.getElementById(id);
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rand(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+
+// ---------- 분수 문제 ----------
+function reduce(n, d) { const g = gcd(n, d); return [n / g, d / g]; }
+function fracHTML(n, d) {
+  // 기약분수 n/d 를 (대)분수 HTML로
+  [n, d] = reduce(n, d);
+  if (d === 1) return String(n);
+  const whole = Math.floor(n / d), rest = n % d;
+  const f = `<span class="frac"><span>${rest}</span><span>${d}</span></span>`;
+  return whole > 0 ? `<span class="mixed">${whole}${f}</span>` : f;
+}
+// ---------- 문제 만들기 도우미 ----------
+const pick = a => a[rand(0, a.length - 1)];
+const numStr = x => String(parseFloat(x.toFixed(6)));
+// 정수 답: 실수하기 쉬운 값(wr)을 먼저 오답으로 쓰고, 모자라면 ±1, ±10 …
+function intQ(q, ans, wr = []) {
+  const wrong = new Set();
+  for (const w of [...wr, ...shuffle([1, -1, 10, -10, 2, -2, 100, -100]).map(o => ans + o)]) {
+    if (Number.isInteger(w) && w >= 0 && w !== ans) wrong.add(w);
+    if (wrong.size === 2) break;
+  }
+  return { q: q + " = ?", answer: String(ans), options: [String(ans), ...[...wrong].map(String)] };
+}
+// 소수 답 (자릿수를 잘못 맞추는 실수를 오답으로)
+function decQ(q, ans, step) {
+  const wrong = new Set();
+  for (const w of [ans * 10, ans / 10, ans + step, ans - step, ans + step * 10, ans + 1].map(v => numStr(v))) {
+    if (Number(w) > 0 && w !== numStr(ans)) wrong.add(w);
+    if (wrong.size === 2) break;
+  }
+  return { q: q + " = ?", answer: numStr(ans), options: [numStr(ans), ...wrong] };
+}
+// 분수 답 n/d
+function fracQ(q, n, d, wr = []) {
+  [n, d] = reduce(n, d);
+  const key = (a, b) => reduce(a, b).join("/"), ck = key(n, d);
+  const wrongs = new Map();
+  const add = (a, b) => { if (a > 0 && b > 0) { const k = key(a, b); if (k !== ck && !wrongs.has(k) && wrongs.size < 2) wrongs.set(k, fracHTML(a, b)); } };
+  wr.forEach(([a, b]) => add(a, b));
+  shuffle([[n + 1, d], [n - 1, d], [n, d + 1], [n + d, d], [n * 2, d]]).forEach(([a, b]) => add(a, b));
+  let k = 2; while (wrongs.size < 2) add(n + k++, d);
+  return { frac: [n, d], q: q + " = ?", answer: fracHTML(n, d), options: [fracHTML(n, d), ...wrongs.values()] };
+}
+const F = (n, d) => fracHTML(n, d);           // 화면용 분수
+const P = (n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`; // 약분하지 않은 진분수 그대로
+function properFrac(maxD = 9) { const d = rand(2, maxD); let n = rand(1, d - 1); while (gcd(n, d) !== 1) n = rand(1, d - 1); return [n, d]; }
+function dec(places, lo, hi) { const s = 10 ** places; let v; do { v = rand(lo * s, hi * s); } while (v % 10 === 0); return [v, s]; }
+
+// ---------- 학년·난이도별 문제 ----------
+const GEN = {
+  "3-0": [
+    () => { const a = rand(12, 49), b = rand(2, 9); return intQ(`${a} × ${b}`, a * b, [a * b + b, a * b - 10]); },
+    () => { const b = rand(2, 9), q = rand(2, 9); return intQ(`${b * q} ÷ ${b}`, q, [q + 1, q - 1]); },
+    () => { const a = rand(15, 89), b = rand(12, 99 - a + 30); return intQ(`${a} + ${b}`, a + b, [a + b - 10]); },
+    () => { const a = rand(40, 99), b = rand(11, a - 5); return intQ(`${a} − ${b}`, a - b, [a - b + 10]); }
+  ],
+  "3-1": [
+    () => { const a = rand(150, 599), b = rand(150, 399); return intQ(`${a} + ${b}`, a + b, [a + b - 100, a + b - 10]); },
+    () => { const a = rand(400, 999), b = rand(120, a - 50); return intQ(`${a} − ${b}`, a - b, [a - b + 100, a - b + 10]); },
+    () => { const a = rand(112, 399), b = rand(2, 9); return intQ(`${a} × ${b}`, a * b, [a * b + 10, a * b - 100]); },
+    () => { const b = rand(2, 6), q = rand(11, Math.floor(99 / b)); return intQ(`${b * q} ÷ ${b}`, q, [q + 10, q + 1]); }
+  ],
+  "3-2": [
+    () => { const a = rand(13, 59), b = rand(12, 39); return intQ(`${a} × ${b}`, a * b, [a * (b % 10) + a * Math.floor(b / 10), a * b + 10]); },
+    () => { const b = rand(3, 9), q = rand(21, Math.floor(999 / b)); return intQ(`${b * q} ÷ ${b}`, q, [q + 10, q - 1]); },
+    () => { const a = rand(20, 80) * 10, b = rand(11, 49); return intQ(`${a} × ${b}`, a * b, [a * b / 10, a * b + 100]); }
+  ],
+  "4-0": [
+    () => { const a = rand(105, 499), b = rand(12, 49); return intQ(`${a} × ${b}`, a * b, [a * (b % 10) + a * Math.floor(b / 10), a * b + 100]); },
+    () => { const a = rand(2000, 6999), b = rand(1200, 2999); return intQ(`${a} + ${b}`, a + b, [a + b - 1000, a + b - 100]); },
+    () => { const a = rand(5000, 9999), b = rand(1200, a - 300); return intQ(`${a} − ${b}`, a - b, [a - b + 1000, a - b + 100]); }
+  ],
+  "4-1": [
+    () => { const b = rand(12, 49), q = rand(3, 9); return intQ(`${b * q} ÷ ${b}`, q, [q + 1, q - 1]); },
+    () => { const b = rand(11, 39), q = rand(11, Math.floor(999 / b)); return intQ(`${b * q} ÷ ${b}`, q, [q + 10, q + 1]); },
+    () => { const a = rand(30, 90) * 10, b = rand(2, 9) * 10; return intQ(`${a} × ${b}`, a * b, [a * b / 10, a * b * 10]); }
+  ],
+  "4-2": [
+    () => { const a = rand(205, 899), b = rand(23, 89); return intQ(`${a} × ${b}`, a * b, [a * (b % 10) + a * Math.floor(b / 10), a * b + 1000]); },
+    () => { const b = rand(21, 79), q = rand(41, Math.floor(9999 / b)); return intQ(`${b * q} ÷ ${b}`, q, [q + 10, q - 1]); },
+    () => { const a = rand(12000, 69999), b = rand(5000, 29999); return intQ(`${a} + ${b}`, a + b, [a + b - 10000, a + b - 1000]); }
+  ],
+  // 5학년: 혼합 계산 (곱셈·나눗셈 먼저, 괄호 먼저). 앞에서부터 계산한 값을 오답으로.
+  "5-0": [
+    () => { const a = rand(5, 40), b = rand(2, 9), c = rand(2, 9); return intQ(`${a} + ${b} × ${c}`, a + b * c, [(a + b) * c]); },
+    () => { const b = rand(2, 9), c = rand(2, 9), a = b * c + rand(3, 40); return intQ(`${a} − ${b} × ${c}`, a - b * c, [(a - b) * c]); },
+    () => { const c = rand(2, 9), b = c * rand(2, 9), a = rand(5, 40); return intQ(`${a} + ${b} ÷ ${c}`, a + b / c, [Number.isInteger((a + b) / c) ? (a + b) / c : a + b]); },
+    () => { const a = rand(3, 12), b = rand(3, 9), c = rand(2, Math.min(20, a * b - 1)); return intQ(`${a} × ${b} − ${c}`, a * b - c, [a * (b - c) > 0 ? a * (b - c) : a * b + c]); }
+  ],
+  "5-1": [
+    () => { const a = rand(3, 20), b = rand(2, 15), c = rand(2, 9); return intQ(`(${a} + ${b}) × ${c}`, (a + b) * c, [a + b * c]); },
+    () => { const c = rand(2, 9), b = rand(c + 2, 30), a = rand(2, 9); return intQ(`${a} × (${b} − ${c})`, a * (b - c), [a * b - c]); },
+    () => { const c = rand(3, 9), s = c * rand(3, 12), a = rand(1, s - 1); return intQ(`(${a} + ${s - a}) ÷ ${c}`, s / c, [Number.isInteger(a + (s - a) / c) ? a + (s - a) / c : s / c + 1]); },
+    () => { const b = rand(2, 9), c = rand(2, 9), d = rand(2, 6), a = (b + c) * d + rand(5, 50); return intQ(`${a} − (${b} + ${c}) × ${d}`, a - (b + c) * d, [a - b - c * d]); },
+    () => { const e = rand(2, 9), dd = e * rand(2, 9), b = rand(2, 9), c = rand(2, 9), a = rand(10, 60); return intQ(`${a} + ${b} × ${c} − ${dd} ÷ ${e}`, a + b * c - dd / e, [(a + b) * c - dd / e]); }
+  ],
+  "5-2": [
+    () => { let a, b; do { a = properFrac(); b = properFrac(); } while (a[1] === b[1]); return fracQ(`${P(...a)} + ${P(...b)}`, a[0] * b[1] + b[0] * a[1], a[1] * b[1], [[a[0] + b[0], a[1] + b[1]]]); },
+    () => { let a, b; do { a = properFrac(); b = properFrac(); } while (a[1] === b[1] || a[0] * b[1] <= b[0] * a[1]); return fracQ(`${P(...a)} − ${P(...b)}`, a[0] * b[1] - b[0] * a[1], a[1] * b[1], [[Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])]]); },
+    () => { const a = properFrac(), k = rand(2, 9); return fracQ(`${P(...a)} × ${k}`, a[0] * k, a[1], [[a[0] * k, a[1] * k]]); },
+    () => { const w = rand(1, 3), a = properFrac(6), b = properFrac(6); return fracQ(`<span class="mixed">${w}${P(...a)}</span> + ${P(...b)}`, (w * a[1] + a[0]) * b[1] + b[0] * a[1], a[1] * b[1], [[a[0] + b[0], a[1] + b[1]]]); }
+  ],
+  // 6학년: 소수·분수의 곱셈과 나눗셈
+  "6-0": [
+    () => { const [v, s] = dec(1, 1, 30), k = rand(2, 9); return decQ(`${numStr(v / s)} × ${k}`, v * k / s, 0.1); },
+    () => { const [v, s] = dec(2, 1, 9), k = rand(2, 9); return decQ(`${numStr(v / s)} × ${k}`, v * k / s, 0.01); },
+    () => { const k = rand(2, 9), q = dec(1, 1, 20)[0]; return decQ(`${numStr(q * k / 10)} ÷ ${k}`, q / 10, 0.1); },
+    () => { const k = rand(2, 8), q = dec(2, 0.2, 5)[0]; return decQ(`${numStr(q * k / 100)} ÷ ${k}`, q / 100, 0.01); }
+  ],
+  "6-1": [
+    () => { const a = properFrac(), b = properFrac(); return fracQ(`${P(...a)} × ${P(...b)}`, a[0] * b[0], a[1] * b[1], [[a[0] * b[1], a[1] * b[0]], [a[0] + b[0], a[1] + b[1]]]); },
+    () => { const a = properFrac(), k = rand(2, 9); return fracQ(`${P(...a)} ÷ ${k}`, a[0], a[1] * k, [[a[0] * k, a[1]]]); },
+    () => { const b = rand(3, 9), a = rand(1, b * 2); return a % b === 0 ? intQ(`${a} ÷ ${b}`, a / b) : fracQ(`${a} ÷ ${b}`, a, b, [[b, a]]); },
+    () => { const a = properFrac(), k = rand(2, 9); return fracQ(`${k} × ${P(...a)}`, k * a[0], a[1], [[a[0], a[1] * k]]); }
+  ],
+  "6-2": [
+    () => { const a = properFrac(), b = properFrac(); return fracQ(`${P(...a)} ÷ ${P(...b)}`, a[0] * b[1], a[1] * b[0], [[a[0] * b[0], a[1] * b[1]], [a[1] * b[0], a[0] * b[1]]]); },
+    () => { const d = rand(2, 9), q = rand(2, 9); return decQ(`${numStr(d * q / 10)} ÷ ${numStr(d / 10)}`, q, 1); },
+    () => { const d = rand(11, 45), q = rand(2, 9); return decQ(`${numStr(d * q / 100)} ÷ ${numStr(d / 100)}`, q, 1); },
+    () => { const a = dec(1, 1, 9)[0], b = dec(1, 0.2, 3)[0]; return decQ(`${numStr(a / 10)} × ${numStr(b / 10)}`, a * b / 100, 0.01); },
+    () => { const a = properFrac(), k = rand(2, 5); return fracQ(`${k} ÷ ${P(...a)}`, k * a[1], a[0], [[k * a[0], a[1]]]); }
+  ]
+};
+let lastQ = "";
+function makeQuestion() {
+  let q, guard = 0;
+  do { q = pick(GEN[grade + "-" + diff])(); } while (q.q === lastQ && guard++ < 10);
+  lastQ = q.q;
+  return q;
+}
+
+// ---------- 화면 ----------
+function show(id) { ["start", "play", "over"].forEach(s => $(s).classList.toggle("hidden", s !== id)); }
+
+function setupSelectors() {
+  const bind = (rowId, cb) => {
+    $(rowId).querySelectorAll(".opt").forEach(btn => btn.onclick = () => {
+      $(rowId).querySelectorAll(".opt").forEach(b => b.classList.remove("sel"));
+      btn.classList.add("sel");
+      cb(btn.dataset.v);
+      refreshStart();
+    });
+  };
+  bind("gradeRow", v => grade = v);
+  bind("diffRow", v => diff = Number(v));
+  bind("cntRow", v => cnt = Number(v));
+  bind("ansRow", v => ansMode = Number(v));
+}
+
+function refreshStart() {
+  DIFF_DESC[grade].forEach((t, i) => $("d" + i).textContent = t);
+  $("subText").textContent = cnt
+    ? `${cnt}문제를 끝까지! 틀려도 계속, 많이 맞힐수록, 같으면 빠를수록 높은 순위!`
+    : "틀리면 바로 탈락! 많이 맞힐수록, 같으면 빠를수록 높은 순위!";
+  renderRanking($("rankStart"));
+}
+
+function startGame() {
+  score = 0; asked = 0; miss = 0; round++;
+  lastSavedId = null;
+  $("score").textContent = "0";
+  startTime = lastCorrectTime = endTime = performance.now();
+  clearInterval(timerId);
+  $("timer").textContent = fmtTime(0);
+  timerId = setInterval(() => $("timer").textContent = fmtTime(performance.now() - startTime), 100);
+  show("play");
+  nextQuestion();
+}
+
+function nextQuestion() {
+  $("modeLabel").textContent = `${GRADE_NAME[grade]} · ${DIFF_NAME[diff]}${ansMode ? " · 주관식" : ""}` + (cnt ? ` · ${asked + 1}/${cnt}번` : "");
+  current = makeQuestion();
+  $("question").innerHTML = current.q;
+  const box = $("choices");
+  box.classList.toggle("hidden", !!ansMode);
+  $("typeBox").classList.toggle("hidden", !ansMode);
+  if (ansMode) {
+    const ti = $("typeIn");
+    ti.value = ""; ti.className = ""; ti.disabled = false; $("typeBtn").disabled = false;
+    ti.setAttribute("inputmode", current.frac ? "text" : "decimal");
+    ti.placeholder = current.frac ? "예: 7/6 또는 1 1/6" : "";
+    $("typeHint").innerHTML = current.frac ? "분수는 7/6 또는 1 1/6처럼 써요." : "";
+    box.innerHTML = "";
+    setTimeout(() => ti.focus(), 30);
+    return;
+  }
+  box.classList.remove("lock");
+  box.innerHTML = "";
+  shuffle(current.options.slice()).forEach(opt => {
+    const btn = document.createElement("div");
+    btn.className = "choice";
+    btn.innerHTML = opt;
+    btn.onclick = () => choose(btn, opt);
+    box.appendChild(btn);
+  });
+}
+
+// 주관식 답 확인: 숫자는 값으로, 분수는 7/6 · 1 1/6 · 1과 1/6 모두 인정
+function parseTyped(v) {
+  v = String(v).trim().replace(/,/g, "").replace(/[과와]/g, " ").replace(/\s+/g, " ").replace(/\s*\/\s*/g, "/");
+  let m;
+  if ((m = v.match(/^(-?\d+) (\d+)\/(\d+)$/))) return [Number(m[1]) * Number(m[3]) + Number(m[2]), Number(m[3])];
+  if ((m = v.match(/^(-?\d+)\/(\d+)$/))) return [Number(m[1]), Number(m[2])];
+  if (v !== "" && !isNaN(Number(v))) return [Number(v), 1];
+  return null;
+}
+function typedOk(v) {
+  const t = parseTyped(v); if (!t || !t[1]) return false;
+  if (current.frac) return t[0] * current.frac[1] === current.frac[0] * t[1];
+  return Math.abs(t[0] / t[1] - Number(current.answer)) < 1e-9;
+}
+function submitTyped() {
+  const ti = $("typeIn");
+  if (ti.disabled || !ti.value.trim()) return;
+  if (!parseTyped(ti.value)) { $("typeHint").textContent = "숫자로 써 주세요."; return; }
+  const ok = typedOk(ti.value);
+  ti.disabled = true; $("typeBtn").disabled = true;
+  ti.classList.add(ok ? "ok" : "bad");
+  $("typeHint").innerHTML = ok ? "정답!" : `정답은 <b>${current.answer}</b>`;
+  judge(ok);
+}
+$("typeBtn").onclick = submitTyped;
+$("typeIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitTyped(); } });
+function choose(btn, opt) {
+  const box = $("choices");
+  box.classList.add("lock");
+  const ok = opt === current.answer;
+  if (ok) btn.classList.add("ok");
+  else { btn.classList.add("bad"); box.querySelectorAll(".choice").forEach(c => { if (c.innerHTML === current.answer) c.classList.add("ok"); }); }
+  judge(ok);
+}
+function judge(ok) {
+  asked++;
+  if (ok) {
+    score++;
+    lastCorrectTime = performance.now();
+    const s = $("score");
+    s.textContent = score;
+    s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop");
+  } else {
+    miss++;
+  }
+  const done = cnt ? asked >= cnt : !ok;
+  const r = round;
+  if (done) {
+    clearInterval(timerId);
+    endTime = performance.now();
+    setTimeout(() => { if (r === round) gameOver(); }, ok ? 600 : 1100);
+  } else {
+    setTimeout(() => { if (r === round) nextQuestion(); }, ok ? (ansMode ? 450 : 350) : (ansMode ? 1600 : 1100));
+  }
+}
+
+function gameOver() {
+  round++;
+  $("finalScore").textContent = cnt ? `${score} / ${cnt}` : score;
+  // 기록 시간: 무제한 = 시작부터 마지막으로 맞힌 순간까지, 개수 모드 = 마지막 문제를 풀 때까지
+  finalTime = Math.round((cnt ? endTime : lastCorrectTime) - startTime);
+  $("finalTime").textContent = fmtTime(finalTime);
+  $("overTitle").textContent = cnt ? (miss ? `${cnt}문제 끝! 🎉` : `${cnt}문제 모두 정답! 🎉`) : "탈락! 😢";
+  $("answerNote").innerHTML = cnt
+    ? `${cntName(cnt)} · 틀린 문제 <b>${miss}개</b>`
+    : `${current.q.replace("?", "")} <b>${current.answer}</b>`;
+  $("nameBox").classList.toggle("hidden", !qualifies(score));
+  $("nameInput").value = "";
+  renderRanking($("rankOver"));
+  show("over");
+  if (qualifies(score)) $("nameInput").focus();
+}
+
+// ---------- 랭킹 (공유 DB, 없으면 이 브라우저에만 저장) ----------
+let db = null;
+const shared = {};      // 카테고리별 공유 랭킹 목록
+const subscribed = {};
+const catKey = () => grade + "-" + diff + (ansMode ? "-s" : "");
+const colName = k => "arith_rank_" + k.replace(/-/g, "_");
+
+function loadLocal() { try { return JSON.parse(localStorage.getItem(RANK_KEY)) || {}; } catch { return {}; } }
+function saveLocal(all) { try { localStorage.setItem(RANK_KEY, JSON.stringify(all)); } catch {} }
+
+function subscribe(k) {
+  if (!db || subscribed[k]) return;
+  subscribed[k] = true;
+  try {
+    db.collection(colName(k)).onSnapshot(snap => {
+      shared[k] = snap.docs.map(d => {
+        const v = d.data();
+        const t = new Date(Number(v.ts) || 0);
+        return { id: d.id, name: String(v.name || "이름 없음").slice(0, 10), cnt: okCnt(v.cnt), score: Number(v.score) || 0, time: Number.isFinite(Number(v.time)) ? Number(v.time) : Infinity, date: `${t.getMonth() + 1}/${t.getDate()}` };
+      }).sort(byRank);
+      if (k === catKey()) {
+        if (!$("start").classList.contains("hidden")) renderRanking($("rankStart"));
+        if (!$("over").classList.contains("hidden")) renderRanking($("rankOver"));
+      }
+    }, () => { subscribed[k] = false; });
+  } catch { subscribed[k] = false; }
+}
+
+// 기록마다 문제 수(cnt)를 함께 저장하고, 지금 고른 문제 수의 기록만 보여 줌 (예전 기록 = 무제한)
+const okCnt = c => CNTS.includes(Number(c)) ? Number(c) : 0;
+function getList() {
+  const k = catKey();
+  let list = null;
+  if (db) { subscribe(k); list = shared[k]; }
+  if (!list) list = loadLocal()[k] || [];
+  return list.filter(r => okCnt(r.cnt) === cnt).sort(byRank).slice(0, TOP_N);
+}
+// 순위: 맞힌 개수 많은 순, 같으면 걸린 시간 짧은 순
+function byRank(x, y) { return (y.score - x.score) || ((x.time ?? Infinity) - (y.time ?? Infinity)); }
+function qualifies(s) {
+  if (s <= 0) return false;
+  const list = getList();
+  return list.length < TOP_N || byRank({ score: s, time: finalTime }, list[list.length - 1]) < 0;
+}
+async function saveScore(name) {
+  const k = catKey();
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  lastSavedId = id;
+  if (db) {
+    try { await db.doc(`${colName(k)}/${id}`).set({ name, cnt, score, time: finalTime, ts: Date.now() }); return; } catch {}
+  }
+  const all = loadLocal();
+  const list = all[k] || [];
+  const d = new Date();
+  list.push({ id, name, cnt, score, time: finalTime, date: `${d.getMonth() + 1}/${d.getDate()}` });
+  all[k] = CNTS.flatMap(c => list.filter(r => okCnt(r.cnt) === c).sort(byRank).slice(0, TOP_N));
+  saveLocal(all);
+}
+function renderRanking(el) {
+  const list = getList();
+  el.innerHTML = "";
+  const title = document.createElement("div");
+  title.className = "rank-title";
+  title.textContent = `🏆 랭킹 TOP ${TOP_N} (${GRADE_NAME[grade]} · ${DIFF_NAME[diff]} · ${cntName(cnt)}${ansMode ? " · 주관식" : ""})`;
+  el.appendChild(title);
+  if (!list.length) {
+    const e = document.createElement("div");
+    e.className = "empty"; e.textContent = "아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!";
+    el.appendChild(e); return;
+  }
+  const table = document.createElement("table");
+  table.innerHTML = "<tr><th>순위</th><th style='text-align:left'>이름</th><th style='text-align:right'>맞힌 개수</th><th style='text-align:right'>시간</th><th style='text-align:right'>날짜</th></tr>";
+  const medals = ["🥇", "🥈", "🥉"];
+  list.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    if (r.id === lastSavedId) tr.className = "me";
+    const cells = [
+      ["r", medals[i] || i + 1], ["", r.name], ["s", r.score + "문제"], ["t", fmtTime(r.time ?? Infinity)], ["d", r.date]
+    ];
+    cells.forEach(([cls, txt]) => { const td = document.createElement("td"); td.className = cls; td.textContent = txt; tr.appendChild(td); });
+    table.appendChild(tr);
+  });
+  el.appendChild(table);
+}
+
+// ---------- 이벤트 ----------
+$("startBtn").onclick = startGame;
+$("retryBtn").onclick = startGame;
+$("homeBtn").onclick = () => { round++; clearInterval(timerId); refreshStart(); show("start"); };
+$("saveBtn").onclick = async () => {
+  const name = $("nameInput").value.trim().slice(0, 10) || "이름 없음";
+  $("nameBox").classList.add("hidden");
+  await saveScore(name);
+  renderRanking($("rankOver"));
+};
+$("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") $("saveBtn").click(); });
+
+setupSelectors();
+refreshStart();
+if (window.claude?.use) {
+  window.claude.use("db").then(d => { if (d) { db = d; refreshStart(); } }).catch(() => {});
+}
+</script>
+<script src="../common/ux.js"></script>
+</body>
+</html>

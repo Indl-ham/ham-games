@@ -188,7 +188,13 @@ function seaSvg(beamA) {
   }
   s += `<line x1="${CX}" y1="${CY}" x2="${CX + R + 10}" y2="${CY}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>${setup.lv === 1 ? `<text x="${CX + R - 4}" y="${CY - 10}" font-family="Fredoka" font-weight="600" font-size="16" fill="#fff" text-anchor="end">0°</text>` : ""}`;
   // 등대에서 배 쪽으로 각도기 눈금까지 이어지는 선
-  if (!G.res) { const [ex, ey] = pt(Q.a, R); s += `<line x1="${CX}" y1="${CY}" x2="${ex}" y2="${ey}" stroke="#FFF6C8" stroke-width="4" stroke-dasharray="12 7" stroke-linecap="round"/><circle cx="${ex}" cy="${ey}" r="8" fill="#FFE36E" stroke="#13394A" stroke-width="2"/>`; }
+  if (!G.res) {
+    // 눈금·숫자를 가리지 않도록: 숫자 안쪽까지는 점선, 눈금 위는 가는 실선, 끝 표시는 각도기 바깥에
+    const lv0 = setup.lv === 0, [mx, my] = pt(Q.a, lv0 ? R - 54 : R), [t1x, t1y] = pt(Q.a, R - 26), [t2x, t2y] = pt(Q.a, R + 10), [dx, dy] = pt(Q.a, R + 19);
+    s += `<line x1="${CX}" y1="${CY}" x2="${mx}" y2="${my}" stroke="#FFF6C8" stroke-width="3.5" stroke-dasharray="12 7" stroke-linecap="round"/>`;
+    if (lv0) s += `<line x1="${t1x}" y1="${t1y}" x2="${t2x}" y2="${t2y}" stroke="#FFE36E" stroke-width="1.6"/>`;
+    s += `<circle cx="${dx}" cy="${dy}" r="5" fill="#FFE36E" stroke="#13394A" stroke-width="1.5"/>`;
+  }
   // 결과 각 표시
   if (G.res) {
     const a = Q.a, [bx, by] = pt(a, Q.r);

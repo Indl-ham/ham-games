@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>맞춤법 OX 대결</title>
+<meta name="claude:search" content="헷갈리는 우리말 맞춤법 두 가지 중 바른 것을 고르는 모둠 대결 게임입니다. 1~6모둠이 컴퓨터 한 대로 차례를 돌며 설거지와 설겆이, 며칠과 몇일 같은 낱말 중 맞는 쪽을 누르고, 정답마다 까닭을 짧게 설명해 줍니다. 받아쓰기 연습용 OX 퀴즈 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#fff1f0,#241517);
+  --panel:light-dark(#ffffff,#33201f);
+  --soft:light-dark(#fff6f5,#3d2726);
+  --ink:light-dark(#3a1a1a,#ffeceb);
+  --muted:light-dark(#86605e,#d6b4b1);
+  --line:light-dark(#f6d3cf,#553634);
+  --o:#1f9d64;--x:#e5483d;--acc:#ffb703;
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button,.jua{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
+main{max-width:1000px;margin:0 auto;padding:72px 16px 48px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{margin:0;font-size:clamp(30px,5vw,42px);line-height:1.05;flex:1}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--x)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--x);border-color:var(--x);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button:disabled{cursor:default}
+[hidden]{display:none!important}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:24px;padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{font-family:Jua,sans-serif;font-size:20px;margin:14px 0 8px}
+.lab:first-child{margin-top:0}
+#setup{display:grid;gap:16px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:780px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:14px;padding:4px 10px;background:var(--soft)}
+.names i{width:16px;height:16px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:inherit;color:var(--ink);width:100%;padding:6px 0}
+.rules ol{margin:0;padding-left:22px}.rules li{margin:6px 0}
+
+#teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.team{border-radius:18px;padding:10px 14px;background:var(--panel);border:3px solid var(--line);text-align:center}
+.team.now{border-color:var(--c);box-shadow:0 6px 18px color-mix(in oklab,var(--c) 30%,transparent)}
+.team h3{margin:0;font-size:19px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team b{font-family:Jua,sans-serif;font-weight:400;font-size:28px}
+.team small{display:block;color:var(--muted);font-size:13px}
+.q{text-align:center;padding:24px 18px}
+.who{font-size:20px;color:var(--muted)}
+.who b{font-family:Jua,sans-serif;font-weight:400;font-size:26px}
+.ask{font-family:Jua,sans-serif;font-size:clamp(22px,3.6vw,28px);margin:6px 0 16px}
+.ask u{text-decoration-color:var(--acc);text-decoration-thickness:4px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pick button{min-height:150px;border-radius:26px;font-size:clamp(30px,6vw,52px);border-width:3px;background:var(--soft);display:grid;place-items:center;gap:0;padding:10px}
+.pick button small{font-size:16px;color:var(--muted)}
+.pick button.ok{background:var(--o);border-color:var(--o);color:#fff}
+.pick button.ok small,.pick button.no small{color:#fff}
+.pick button.no{background:var(--x);border-color:var(--x);color:#fff;opacity:.9}
+.pick button.dim{opacity:.45}
+.mark{font-size:30px;line-height:1}
+.fb{margin-top:16px;min-height:28px}
+.fb h2{margin:0;font-size:30px}
+.fb h2.ok{color:var(--o)}.fb h2.no{color:var(--x)}
+.fb p{margin:6px auto 0;max-width:560px;background:var(--soft);border-radius:14px;padding:10px 14px}
+.timer{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:0 0 14px}
+.timer i{display:block;height:100%;background:var(--c,var(--x));width:100%}
+.next{margin-top:14px}
+.next button{font-size:22px;padding:10px 28px}
+#end{text-align:center}
+#end h2{font-size:clamp(36px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;max-width:560px;margin:18px auto;text-align:left}
+.rank div{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:16px;background:var(--soft);font-size:17px}
+.rank .n{font-family:Jua,sans-serif;font-size:26px;width:34px}
+.rank .nm{flex:1;font-family:Jua,sans-serif;font-size:22px;color:var(--c)}
+.review{max-width:640px;margin:16px auto 0;text-align:left}
+.review h3{font-size:22px;margin:0 0 8px}
+.review li{margin:4px 0}
+.review b{color:var(--o)}
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.back-pill{transition:none}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>맞춤법 OX 대결</h1><button id="newBtn" hidden>설정으로</button></div>
+
+  <section id="setup">
+    <div class="panel">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">모둠마다 몇 문제?</div><div class="row" id="qBtns"></div>
+      <div class="lab">한 문제 제한 시간</div><div class="row" id="tBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">게임 시작</button></div>
+    </div>
+    <div class="panel rules">
+      <div class="lab">이렇게 해요</div>
+      <ol>
+        <li>모둠이 차례로 한 문제씩 풀어요.</li>
+        <li>헷갈리는 두 낱말 가운데 <b>바르게 쓴 것</b>을 눌러요. 키보드 <b>1</b>, <b>2</b>(또는 ←, →)도 돼요.</li>
+        <li>맞히면 1점! 정답이 나오면 왜 그렇게 쓰는지 함께 읽어요.</li>
+        <li>문제를 다 풀면 점수가 가장 높은 모둠이 이겨요. 끝나면 틀린 낱말을 다시 볼 수 있어요.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div id="teams"></div>
+    <div class="panel q">
+      <div class="timer" id="timer" hidden><i id="tbar"></i></div>
+      <div class="who"><b id="who"></b> 차례 · <span id="prog"></span></div>
+      <div class="ask" id="ask"></div>
+      <div class="pick" id="pick"></div>
+      <div class="fb" id="fb"></div>
+      <div class="next"><button class="main" id="nextBtn" hidden>다음 →</button></div>
+    </div>
+  </section>
+
+  <section id="end" class="panel" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">맞춤법 왕</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="review" id="review"></div>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+/* [바른 말, 틀린 말, 까닭, 문장(빈칸 ○)] */
+const Q = [
+["설거지", "설겆이", "밥을 먹고 그릇을 씻는 일은 ‘설거지’예요.", "밥을 먹고 ○를 했어요."],
+["깨끗이", "깨끗히", "‘깨끗하다’처럼 ‘-하다’ 앞이 ㅅ 받침이면 ‘-이’로 써요.", "손을 ○ 씻어요."],
+["며칠", "몇일", "‘몇 일’이 아니라 언제나 ‘며칠’로 써요.", "오늘은 ○이에요?"],
+["웬일", "왠일", "‘어찌 된 일’이라는 뜻일 때는 ‘웬일’이에요.", "○로 일찍 왔니?"],
+["왠지", "웬지", "‘왜인지’를 줄인 말이라 ‘왠지’예요.", "○ 기분이 좋아요."],
+["금세", "금새", "‘금시에’가 줄어든 말이라 ‘금세’예요.", "얼음이 ○ 녹았어요."],
+["오랜만에", "오랫만에", "‘오래간만에’를 줄인 말이라 ‘오랜만에’예요.", "○ 친구를 만났어요."],
+["어떡해", "어떻해", "‘어떻게 해’를 줄이면 ‘어떡해’가 돼요.", "숙제를 두고 왔어. ○?"],
+["안 돼", "안 되", "‘되어’를 줄이면 ‘돼’예요. 문장 끝에는 ‘돼’를 써요.", "뛰면 ○."],
+["됐다", "됬다", "‘되었다’를 줄이면 ‘됐다’예요.", "숙제가 다 ○."],
+["베개", "배게", "잠잘 때 머리를 베는 것은 ‘베개’예요.", "○를 베고 잤어요."],
+["찌개", "찌게", "국물 음식은 ‘찌개’라고 써요.", "된장○가 맛있어요."],
+["떡볶이", "떡볶기", "‘볶다’에 ‘-이’가 붙어 ‘떡볶이’가 돼요.", "○는 매워요."],
+["깍두기", "깍뚜기", "무를 깍둑깍둑 썰어 만든 김치는 ‘깍두기’예요.", "○를 먹었어요."],
+["곰곰이", "곰곰히", "‘곰곰’ 뒤에는 ‘-이’를 붙여요.", "○ 생각해 봐요."],
+["일찍이", "일찌기", "‘일찍’에 ‘-이’가 붙은 말이에요.", "○ 일어났어요."],
+["굳이", "구지", "‘굳다’에서 온 말이라 ‘굳이’로 써요. 소리는 [구지]로 나요.", "○ 안 가도 돼요."],
+["할게", "할께", "‘-ㄹ게’는 소리가 [께]로 나도 ‘게’로 써요.", "내가 청소 ○."],
+["갈게요", "갈께요", "‘-ㄹ게요’로 써요.", "지금 ○."],
+["설렘", "설레임", "‘설레다’의 명사형은 ‘설렘’이에요.", "소풍 전날의 ○."],
+["희한하다", "희안하다", "‘매우 드물다’는 뜻의 말은 ‘희한하다’예요.", "참 ○."],
+["육개장", "육계장", "소고기(육)로 끓인 개장국이라 ‘육개장’이에요.", "○을 먹었어요."],
+["낚시", "낙시", "‘낚다’에서 온 말이라 ‘낚시’예요.", "아빠와 ○를 했어요."],
+["닭", "닥", "‘닭’은 받침이 ㄺ이에요.", "○이 알을 낳았어요."],
+["넓다", "널다", "넓이를 말할 때는 ‘넓다’예요.", "운동장이 ○."],
+["앉아", "안자", "‘앉다’는 받침 ㄵ을 써요.", "의자에 ○."],
+["읽어요", "일거요", "‘읽다’는 받침 ㄺ을 써요.", "책을 ○."],
+["맑은", "막은", "‘맑다’는 받침 ㄺ을 써요.", "○ 하늘이에요."],
+["깎아요", "깍아요", "‘깎다’는 받침 ㄲ을 써요.", "연필을 ○."],
+["있어요", "잇어요", "‘있다’는 받침 ㅆ을 써요.", "책상 위에 공책이 ○."],
+["같이", "가치", "소리는 [가치]지만 ‘같이’로 써요.", "친구와 ○ 놀아요."],
+["해돋이", "해도지", "소리는 [해도지]지만 ‘해돋이’로 써요.", "새해 ○를 봤어요."],
+["굳은", "구든", "‘굳다’를 생각하며 써요.", "○ 땅에 물이 고여요."],
+["붙여요", "부쳐요", "종이를 딱 달라붙게 할 때는 ‘붙여요’예요.", "풀로 그림을 ○."],
+["부쳐요", "붙여요", "편지를 보낼 때나 전을 만들 때는 ‘부쳐요’예요.", "할머니께 편지를 ○."],
+["맞혀요", "맞춰요", "정답을 알아맞힐 때는 ‘맞혀요’예요.", "수수께끼 정답을 ○."],
+["맞춰요", "맞혀요", "짝을 맞게 붙이거나 비교할 때는 ‘맞춰요’예요.", "퍼즐 조각을 ○."],
+["가르쳐요", "가리켜요", "지식을 알려 줄 때는 ‘가르쳐요’예요.", "선생님이 수학을 ○."],
+["가리켜요", "가르쳐요", "손가락으로 방향을 짚을 때는 ‘가리켜요’예요.", "손가락으로 북쪽을 ○."],
+["잃어버렸어요", "잊어버렸어요", "물건이 없어졌을 때는 ‘잃어버렸어요’예요.", "지갑을 ○."],
+["잊어버렸어요", "잃어버렸어요", "기억이 안 날 때는 ‘잊어버렸어요’예요.", "준비물을 깜빡 ○."],
+["다르다", "틀리다", "같지 않을 때는 ‘다르다’예요. ‘틀리다’는 답이 맞지 않을 때 써요.", "나와 동생은 생김새가 ○."],
+["낫다", "낳다", "병이 나을 때, 더 좋을 때는 ‘낫다’예요.", "감기가 다 ○."],
+["낳다", "낫다", "아기나 알을 세상에 내놓을 때는 ‘낳다’예요.", "고양이가 새끼를 ○."],
+["바라요", "바래요", "‘바라다’가 바른 말이라 ‘바라요’예요.", "꼭 이기길 ○."],
+["내 거야", "내 꺼야", "‘것’을 줄인 말이라 ‘거’로 써요.", "이 연필은 ○."],
+["몇 개", "몇개", "개수를 세는 말 ‘개’는 띄어 써요.", "사과가 ○ 있어요?"],
+["눈곱", "눈꼽", "눈에 끼는 것은 ‘눈곱’이라고 써요.", "아침에 ○을 뗐어요."],
+["어이없다", "어의없다", "기가 막힐 때는 ‘어이없다’예요.", "정말 ○."],
+["얘기", "예기", "‘이야기’를 줄인 말이라 ‘얘기’예요.", "재미있는 ○를 들었어요."],
+["되어요", "돼어요", "‘되다’ + ‘-어요’는 ‘되어요’, 줄이면 ‘돼요’예요.", "커서 의사가 ○."],
+["왜냐하면", "왜냐면은", "까닭을 말할 때는 ‘왜냐하면’이 바른 말이에요.", "○ 비가 왔기 때문이에요."],
+["애들", "얘들", "‘아이들’을 줄이면 ‘애들’이에요.", "○이 운동장에서 놀아요."],
+["뭐", "머", "‘무엇’을 줄인 말은 ‘뭐’예요.", "점심에 ○ 먹을까?"],
+["예쁘다", "이쁘다", "교과서에서는 ‘예쁘다’로 써요.", "꽃이 참 ○."],
+["짜깁기", "짜집기", "찢어진 곳을 짜서 깁는다는 뜻이라 ‘짜깁기’예요.", "옷을 ○했어요."],
+["어쨌든", "어쨋든", "‘어찌했든’을 줄이면 ‘어쨌든’이에요.", "○ 끝까지 해 보자."],
+["오뚝이", "오뚜기", "넘어져도 오뚝 일어나서 ‘오뚝이’예요.", "○처럼 다시 일어나요."],
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const COLORS = ["#e2453a", "#2b7fd9", "#1d9a56", "#8f55d6", "#d88a08", "#d6418a"];
+let setup = { n: 4, names: [], per: 5, time: 0 };
+let G = null, tick = null;
+
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .08; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+
+function opt(id, list, key) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[key] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (b) { setup[key] = +b.dataset.v; renderSetup(); } };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("qBtns", [[3, "3문제"], [5, "5문제"], [10, "10문제"]], "per");
+  opt("tBtns", [[0, "시간 없음"], [10, "10초"], [15, "15초"], [20, "20초"]], "time");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input id="nm${i}" data-i="${i}" value="${esc(setup.names[i] || (i + 1) + "모둠")}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  const order = Q.map((_, i) => i).sort(() => Math.random() - .5);
+  G = {
+    tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], score: 0 })),
+    order, k: 0, total: setup.n * setup.per, swap: Math.random() < .5, chosen: null, wrong: []
+  };
+  show("play"); newQ();
+}
+function newQ() { G.swap = Math.random() < .5; G.chosen = null; G.left = setup.time; render(); startTimer(); }
+const cur = () => Q[G.order[G.k % G.order.length]];
+const team = () => G.tm[G.k % G.tm.length];
+
+function startTimer() {
+  clearInterval(tick);
+  $("timer").hidden = !setup.time;
+  if (!setup.time) return;
+  tick = setInterval(() => {
+    if (G.chosen != null) return clearInterval(tick);
+    G.left -= .1;
+    $("tbar").style.width = Math.max(0, G.left / setup.time * 100) + "%";
+    if (G.left <= 0) { clearInterval(tick); choose(-1); }
+  }, 100);
+}
+
+function choose(side) {
+  if (!G || G.chosen != null) return;
+  const q = cur(), opts = G.swap ? [q[1], q[0]] : [q[0], q[1]];
+  G.chosen = side;
+  const ok = side >= 0 && opts[side] === q[0];
+  G.ok = ok;
+  if (ok) { team().score++; tone(660); setTimeout(() => tone(880), 90); }
+  else { tone(200, .3, "square"); if (!G.wrong.includes(G.order[G.k % G.order.length])) G.wrong.push(G.order[G.k % G.order.length]); }
+  render();
+}
+function next() {
+  G.k++;
+  if (G.k >= G.total) return finish();
+  newQ();
+}
+function finish() {
+  clearInterval(tick);
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  $("winner").textContent = r[0].name; $("winner").style.color = r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span>${t.score} / ${setup.per}점</span></div>`).join("");
+  $("review").innerHTML = G.wrong.length ? `<h3>다시 보기: 헷갈렸던 낱말</h3><ul>${G.wrong.map(i => `<li><b>${esc(Q[i][0])}</b> (${esc(Q[i][1])} ✕) — ${esc(Q[i][2])}</li>`).join("")}</ul>` : `<h3>틀린 낱말이 하나도 없어요!</h3>`;
+  G.done = true;
+  show("end");
+}
+
+function render() {
+  const q = cur(), t = team(), opts = G.swap ? [q[1], q[0]] : [q[0], q[1]], done = G.chosen != null;
+  $("teams").innerHTML = G.tm.map(x => `<div class="team${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b><small>점</small></div>`).join("");
+  $("who").textContent = t.name; $("who").style.color = t.c;
+  $("timer").style.setProperty("--c", t.c);
+  $("prog").textContent = `${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째 문제`;
+  $("ask").innerHTML = `‘${esc(q[3]).replace("○", "<u>　　</u>")}’ 바르게 쓴 것은?`;
+  $("pick").innerHTML = opts.map((o, i) => {
+    let cls = "";
+    if (done) cls = o === q[0] ? "ok" : i === G.chosen ? "no" : "dim";
+    return `<button data-i="${i}" class="${cls}" ${done ? "disabled" : ""}>${done ? `<span class="mark">${o === q[0] ? "O" : "X"}</span>` : ""}${esc(o)}<small>${done ? "" : `${i + 1}번 · ${i ? "→" : "←"}`}</small></button>`;
+  }).join("");
+  $("fb").innerHTML = done ? `<h2 class="${G.ok ? "ok" : "no"}">${G.ok ? "정답! +1점" : G.chosen < 0 ? "시간 끝!" : "아쉬워요!"}</h2><p><b>${esc(q[0])}</b> — ${esc(q[2])}</p>` : "";
+  $("nextBtn").hidden = !done;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기 →" : `다음: ${G.tm[(G.k + 1) % G.tm.length].name} →`;
+}
+
+$("pick").onclick = e => { const b = e.target.closest("button"); if (b) choose(+b.dataset.i); };
+addEventListener("keydown", e => {
+  if (!G || $("play").hidden || e.target.tagName === "INPUT") return;
+  if (G.chosen == null) { if (e.key === "1" || e.key === "ArrowLeft") choose(0); else if (e.key === "2" || e.key === "ArrowRight") choose(1); }
+  else if (e.key === "Enter" || e.code === "Space") { e.preventDefault(); next(); }
+});
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { clearInterval(tick); G = null; show("setup"); renderSetup(); };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); startTimer(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

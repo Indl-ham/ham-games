@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>중세 유럽 인생 시뮬레이터</title>
+<meta name="claude:search" content="중세 유럽(600~1450년 사이 무작위)에 태어나 삶이 끝날 때까지 살아 보는 역사 인생 시뮬레이션. 농노·자유농·도시민·기사·영주 집안, 길드 도제와 장인, 기사 서임, 수도원과 대학, 십자군·흑사병·백년 전쟁·인쇄술 같은 실제 역사 사건을 겪고, 오래 살면 르네상스까지 이어집니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700&family=Gowun+Batang&display=swap" rel="stylesheet">
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main id="app"></main>
+<script src="../common/lifehist.js"></script>
+<script>
+{
+const { R, pick, chance, clamp, wpick, j, fx, log, give, ask, addKid, alive } = LH;
+const NY = n => `${n < 0 ? "-" : ""}${Math.abs(Math.round(n)).toLocaleString()}닢`;
+
+// ---------- 시대 ----------
+const ERAS = [[600, "중세 초기"], [1000, "중세 전성기"], [1300, "중세 후기"], [1453, "르네상스"], [1517, "종교 개혁 시대"], [1600, "근세"]];
+const eraOf = y => { let n = ERAS[0][1]; for (const [s, t] of ERAS) if (y >= s) n = t; return n; };
+
+// ---------- 신분·이름·고향 ----------
+const CLS = { sf: "농노", fr: "자유농", bg: "도시민", kn: "기사", lo: "영주" };
+function clsW(y) { return y < 1000 ? [55, 25, 5, 10, 5] : y < 1300 ? [42, 24, 20, 10, 4] : [22, 38, 28, 8, 4]; }
+// 지역마다 이름 모음 [남, 여]
+const REG = {
+  잉글랜드: [["윌리엄", "존", "리처드", "토머스", "월터", "로버트", "헨리", "에드먼드"], ["앨리스", "아그네스", "마틸다", "에마", "조앤", "이사벨", "모드"]],
+  프랑스: [["장", "피에르", "기욤", "위그", "루이", "로베르", "고티에"], ["마리", "잔", "블랑슈", "엘로이즈", "이자보", "베아트리스", "마르그리트"]],
+  "신성 로마 제국": [["한스", "하인리히", "콘라트", "프리드리히", "오토", "루돌프", "디트리히"], ["게르트루트", "카타리나", "아델하이트", "마르가레테", "힐다", "uta"]],
+  이탈리아: [["마르코", "조반니", "루카", "프란체스코", "안토니오", "로렌초", "피에트로"], ["줄리아", "키아라", "베아트리체", "카테리나", "루치아", "조반나"]],
+  이베리아: [["페드로", "디에고", "알폰소", "로드리고", "후안", "산초"], ["이네스", "레오노르", "우라카", "마리아", "블랑카", "엘비라"]],
+  북유럽: [["에리크", "울프", "올라프", "스벤", "하랄", "비에른"], ["잉그리드", "아스트리드", "시그리드", "군힐드", "헬가", "토라"]]
+};
+REG["신성 로마 제국"][1][5] = "우타";
+const REGW = [["잉글랜드", 16], ["프랑스", 22], ["신성 로마 제국", 22], ["이탈리아", 16], ["이베리아", 12], ["북유럽", 8]];
+const nameFor = (g, reg) => pick(REG[reg][g]);
+const PJ = { sf: ["영주의 밭을 가는 농노"], fr: ["자기 땅을 가진 농부", "방앗간 주인", "양치기"], bg: ["대장장이", "빵집 주인", "직조공", "가죽 장인", "상인"], kn: ["영주를 섬기는 기사"], lo: ["성과 마을을 다스리는 영주"] };
+const PJM = { sf: ["밭일과 길쌈"], fr: ["밭일과 길쌈", "에일 빚기"], bg: ["가게 일", "실잣기", "에일 빚기"], kn: ["장원 살림을 맡은 안주인"], lo: ["성의 살림을 맡은 영주 부인"] };
+const PERS = [["씩씩한", { fit: 6 }], ["차분한", { smart: 6 }], ["호기심 많은", { smart: 3, art: 3 }], ["다정한", { social: 6 }], ["고집 센", { fit: 3, smart: 2 }], ["잘 웃는", { joy: 8 }], ["부지런한", { fit: 3, smart: 3 }], ["손재주 좋은", { art: 7 }]];
+const KIDN = g => g ? ["딸"] : ["아들"];
+
+// ---------- 생김새 ----------
+const TUNIC = ["#7A5A3A", "#5E7A4A", "#8C6E4A", "#6B6F7A"], RICH = ["#2F4F8F", "#8C2F3A", "#3F6B4A", "#6A3F8C"];
+const HAIRC = ["#2B1E16", "#6B4226", "#C9A24A", "#8A3B1E", "#3A2A1E"];
+function look(S, p) {
+  const g = p.g, age = p.age ?? S.age, cls = p.cls || S.cls, sk = p.skin ?? 1;
+  const rich = cls === "kn" || cls === "lo", married = p === S ? S.married : (p.married ?? age >= 18);
+  const L = { skin: sk, hc: HAIRC[(sk + (p.name || "").length) % HAIRC.length], g };
+  const job = p === S && S.job ? S.job.id : null;
+  if (g === 0) {
+    L.hair = S.region === "북유럽" && age >= 15 ? "long" : "short";
+    L.top = rich ? RICH[sk % 4] : TUNIC[sk % 4]; L.bottom = rich ? "#3A3D48" : "#5A4A3A"; L.shoe = "#3A2E26";
+    if (rich && age >= 15) { L.robe = true; L.belt = "#E8B931"; }
+    if (!rich && age >= 15) L.belt = "#3A2A1E";
+    if (!rich && age >= 10 && sk % 2) { L.hat = "hood"; L.hatc = pick2(sk, ["#8C2F3A", "#5E7A4A", "#7A5A3A"]); }
+    if (cls === "bg" && age >= 18) { L.hat = "cap"; L.hatc = "#3A4A6B"; }
+    if (job === "knight") { L.hat = age < 60 ? "helm" : "none"; L.top = "#9AA3AE"; L.robe = true; L.belt = RICH[sk % 4]; }
+    if (job === "monk" || job === "priest") { L.hair = "tonsure"; L.hat = "none"; L.top = job === "monk" ? "#5A4434" : "#2B2B2B"; L.robe = true; L.belt = "#C9B98A"; }
+    if (job === "scholar" || job === "doctor") { L.top = "#2B2B2B"; L.robe = true; L.hat = "cap"; L.hatc = "#8C2F3A"; }
+    if (p === S && S.fig && S.fig.crown && S.year >= S.fig.crown) { L.hat = "crown"; L.robe = true; L.top = "#8C2F3A"; L.belt = "#E8B931"; }
+  } else {
+    L.dress = true; L.top = rich ? RICH[sk % 4] : TUNIC[(sk + 1) % 4]; L.bottom = L.top; L.shoe = "#3A2E26";
+    L.hair = age >= 12 ? "long" : "braid";
+    if (married && age >= 16) { L.hat = rich ? "veil" : "coif"; L.hatc = rich ? "#F4F1E8" : "#EDE7DA"; }
+    if (rich && age >= 15) L.belt = "#E8B931";
+    if (job === "nun") { L.hat = "veil"; L.hatc = "#1E1E22"; L.top = L.bottom = "#2B2B2B"; L.belt = "#F4F1E8"; }
+    if (p === S && S.fig && S.fig.crown && S.year >= S.fig.crown) { L.hat = "crown"; L.top = L.bottom = "#8C2F3A"; }
+    if (p === S && S.fig && S.fig.name === "잔" && S.year >= 1429) { L.hair = "short"; L.hat = "helm"; L.dress = false; L.top = "#9AA3AE"; L.bottom = "#3A3D48"; }
+  }
+  return L;
+}
+const pick2 = (k, arr) => arr[k % arr.length];
+
+// ---------- 직업 ----------
+// guild: 도제 → 직인 → 장인 길드 사다리
+const JOBS = [
+  { id: "farm", n: "농부", i: "🌾", pay: 14, cls: ["fr", "bg"], g: [0, 1], req: {}, pl: "field" },
+  { id: "shep", n: "양치기", i: "🐑", pay: 12, cls: ["sf", "fr"], g: [0, 1], req: {}, pl: "field" },
+  { id: "miller", n: "방앗간 주인", i: "🌀", pay: 30, cls: ["fr", "bg"], g: [0], req: { money: 80 }, pl: "field" },
+  { id: "ale", n: "에일 빚는 사람", i: "🍺", pay: 18, cls: ["sf", "fr", "bg"], g: [1], req: {}, pl: "town", vol: 1 },
+  { id: "midwife", n: "산파", i: "👶", pay: 16, cls: ["sf", "fr", "bg"], g: [1], req: { social: 50 }, pl: "home" },
+  { id: "maid", n: "성의 하인", i: "🧺", pay: 10, cls: ["sf", "fr"], g: [0, 1], req: {}, pl: "castle" },
+  { id: "smith", n: "대장장이", i: "⚒️", pay: 24, cls: ["bg"], g: [0], req: { fit: 50 }, pl: "town", guild: 1 },
+  { id: "baker", n: "빵 굽는 장인", i: "🥖", pay: 22, cls: ["bg"], g: [0, 1], req: {}, pl: "town", guild: 1 },
+  { id: "weaver", n: "직조공", i: "🧵", pay: 20, cls: ["bg"], g: [0, 1], req: { art: 40 }, pl: "town", guild: 1 },
+  { id: "mason", n: "대성당 석공", i: "🧱", pay: 28, cls: ["bg", "fr"], g: [0], req: { fit: 45, art: 45 }, pl: "church", guild: 1, y: [1050, 2000] },
+  { id: "merchant", n: "상인", i: "⚖️", pay: 50, cls: ["bg"], g: [0, 1], req: { social: 50, money: 100 }, pl: "town", vol: 1 },
+  { id: "banker", n: "은행가", i: "🏦", pay: 120, cls: ["bg"], g: [0], req: { smart: 60, money: 400 }, pl: "town", vol: 1, y: [1250, 2000] },
+  { id: "printer", n: "인쇄공", i: "📰", pay: 60, cls: ["bg", "fr", "kn"], g: [0], req: { smart: 50 }, pl: "town", y: [1455, 2000] },
+  { id: "monk", n: "수도사", i: "✝️", pay: 6, cls: ["sf", "fr", "bg", "kn", "lo"], g: [0], req: {}, pl: "church", vow: 1 },
+  { id: "nun", n: "수녀", i: "✝️", pay: 6, cls: ["fr", "bg", "kn", "lo"], g: [1], req: {}, pl: "church", vow: 1 },
+  { id: "priest", n: "마을 사제", i: "⛪", pay: 20, cls: ["fr", "bg", "kn", "lo"], g: [0], req: { smart: 55 }, pl: "church", vow: 1 },
+  { id: "scholar", n: "대학 학자", i: "📚", pay: 60, cls: "all", g: [0], req: { smart: 70, pass: "uni" }, pl: "uni", y: [1088, 2000] },
+  { id: "doctor", n: "의사", i: "🌿", pay: 90, cls: "all", g: [0], req: { smart: 65, pass: "uni" }, pl: "town", y: [1088, 2000] },
+  { id: "knight", n: "기사", i: "🛡️", pay: 70, cls: ["kn", "lo"], g: [0], req: { pass: "dub" }, pl: "castle" },
+  { id: "lord", n: "영주", i: "🏰", pay: 150, cls: ["lo"], g: [0, 1], req: { pass: "heir" }, pl: "castle" }
+];
+const JOB = Object.fromEntries(JOBS.map(x => [x.id, x]));
+const GUILD = ["도제", "직인", "장인"];
+function jobOk(S, jb) {
+  if (jb.y && (S.year < jb.y[0] || S.year > jb.y[1])) return false;
+  if (!jb.g.includes(S.g)) return false;
+  if (jb.cls !== "all" && !jb.cls.includes(S.cls)) return false;
+  if (jb.vow && S.married) return false;
+  return true;
+}
+function meets(S, jb) {
+  for (const k of ["smart", "fit", "art", "social"]) if (jb.req[k] && S[k] < jb.req[k]) return false;
+  if (jb.req.money && S.money < jb.req.money) return false;
+  if (jb.req.pass && !S.flags["pass_" + jb.req.pass]) return false;
+  return true;
+}
+const reqText = jb => { const o = []; const N = { smart: "지식", fit: "힘", art: "솜씨", social: "관계" }; for (const k in N) if (jb.req[k]) o.push(`${N[k]} ${jb.req[k]}`); if (jb.req.money) o.push(`밑천 ${NY(jb.req.money)}`); if (jb.req.pass) o.push({ uni: "대학 졸업", dub: "기사 서임", heir: "영지 물려받기" }[jb.req.pass]); return o.join(", ") || "누구나"; };
+const jobName = S => { if (!S.job) return ""; const jb = JOB[S.job.id]; return jb.guild ? `${jb.n} ${GUILD[S.job.g ?? 0]}` : jb.n; };
+
+// ---------- 업적 ----------
+const ACH = {
+  baptism: ["💧", "세례 받기"], read: ["📖", "글 깨치기"], page: ["🎒", "시동 되기"], squire: ["🐎", "종자 되기"], dub: ["⚔️", "기사 서임"],
+  appr: ["🔨", "도제 되기"], journey: ["🥾", "직인 여행"], master: ["🏅", "장인 되기 (걸작 인정)"], vow: ["✝️", "수도 서원"], uni: ["🎓", "대학 졸업"],
+  marry: ["💍", "혼인"], parent: ["👶", "부모 되기"], grand: ["🧸", "손주 보기"], free: ["🕊️", "자유민 되기"], pilgrim: ["🐚", "순례 다녀오기"],
+  crusade: ["✠", "십자군 원정"], plague: ["🌿", "흑사병 이겨 내기"], rich: ["💰", "은화 천 닢 모으기"], firstJob: ["🧰", "첫 일자리"], tourney: ["🏆", "마상 시합 우승"],
+  sixty: ["🎉", "예순 넘기기"], wiin: ["⭐", "위인으로 태어나기"], meet: ["🤝", "위인 만나기"]
+};
+
+// ---------- 할 일 ----------
+const A = (id, ic, t, sub, f) => ({ id, ic, t, sub, f });
+const herb = S => () => { fx({ hp: R(3, 7), money: -8 }); if (S.ill && chance(.4)) { S.ill = false; return "약초 달인 물을 꾸준히 마시고 병이 나았어요."; } };
+function acts(S) {
+  const a = S.age, g = S.g, rich = S.cls === "kn" || S.cls === "lo";
+  if (a <= 2) return [A("milk", "🍼", "젖 먹고 쑥쑥", "건강", () => fx({ hp: 3 })), A("babble", "🗣️", "옹알이", "지식·관계", () => fx({ smart: 2, social: 2 })), A("nap", "💤", "요람에서 낮잠", "건강·행복", () => fx({ hp: 2, joy: 3 }))];
+  if (a <= 7) return [A("yard", "🐓", "닭 쫓으며 놀기", "힘·행복", () => fx({ fit: 3, joy: 3 })), A("tale", "🔥", "화롯가 옛이야기", "지식·행복", () => fx({ smart: 3, joy: 2 })), A("errand", "🧺", "심부름", "관계·힘", () => fx({ social: 3, fit: 1 })), A("mud", "🪵", "나무 인형 만들기", "솜씨", () => fx({ art: 3, joy: 2 }))];
+  const L = [];
+  const J = S.job && S.job.id;
+  if (a <= 14) {
+    if (rich || S.cls === "bg" || chance(0)) L.push(A("latin", "📜", "사제에게 글 배우기", "지식", () => { fx({ smart: 4, joy: -1 }); if (S.smart >= 40) give("read"); }));
+    if (S.cls === "sf" || S.cls === "fr") L.push(A("church", "⛪", "교회에서 기도문 외우기", "지식·관계", () => fx({ smart: 2, social: 2 })));
+    if (g === 1) L.push(A("spin", "🧶", "실잣기·바느질", "솜씨", () => fx({ art: 4 })));
+    if (g === 0) L.push(A("sword", "🗡️", rich ? "목검 연습·말타기" : "활쏘기 연습", "힘", () => fx({ fit: 4 })));
+    L.push(A("help", S.cls === "sf" ? "🌾" : "🧹", S.cls === "sf" ? "영주의 밭일 거들기" : "집안일 돕기", "힘·관계", () => fx({ fit: 2, social: 2, hp: -1 })));
+    L.push(A("play", "🎯", g ? "공기·술래잡기" : "공차기·팽이치기", "관계·행복", () => fx({ social: 3, joy: 4 })));
+    return L;
+  }
+  if (a >= 60) return [
+    A("grand", "🧸", "손주 돌보기", "행복", () => fx({ joy: S.flags.grand ? 6 : 3 })), A("story", "📖", "옛이야기 들려주기", "관계·행복", () => fx({ social: 3, joy: 3 })),
+    A("herb", "🌿", "약초 달여 먹기 (8닢)", "건강", herb(S)), A("pray", "🕯️", "교회에서 기도", "행복", () => fx({ joy: 4 })), A("rest", "🔥", "화롯가에서 쉬기", "행복", () => fx({ joy: 4, hp: 1 }))];
+  if (S.job) L.push(A("work", "💪", "맡은 일 열심히", JOB[J].guild ? "길드 승급 기회" : "돈·솜씨", () => workHard(S)));
+  if (J === "monk" || J === "nun") L.push(A("copy", "✒️", "필사실에서 책 베끼기", "지식·솜씨", () => fx({ smart: 3, art: 3 })));
+  if (S.cls === "sf" || (!S.job && S.cls === "fr")) L.push(A("farm", "🌾", S.cls === "sf" ? "영주의 밭과 내 밭 갈기" : "밭 갈기", "힘·곡식", () => { fx({ fit: 2, hp: -1 }); S.money += S.cls === "sf" ? 3 : 6; }));
+  if (S.g === 1) L.push(A("spin", "🧶", "실잣기·옷감 짜기", "솜씨·돈", () => { fx({ art: 3 }); S.money += 5; }));
+  L.push(A("study", "📖", "글공부", "지식", () => fx({ smart: 3 })));
+  if (S.g === 0) L.push(A("arms", rich ? "🐎" : "🏹", rich ? "무예·말타기 수련" : "장궁·창 연습", "힘", () => fx({ fit: 4 })));
+  L.push(A("fair", "🎪", "장날 축제 구경 (5닢)", "행복·관계", () => fx({ joy: 4, social: 2, money: -5 })));
+  L.push(A("neigh", "🤝", "이웃 일 돕기", "관계", () => fx({ social: 4, joy: 2 })));
+  L.push(A("herb", "🌿", "약초 달여 먹기 (8닢)", "건강", herb(S)));
+  L.push(A("song", "🎵", "류트·노래·이야기", "솜씨·행복", () => fx({ art: 3, joy: 2 })));
+  L.push(A("rest", "🔥", "푹 쉬기", "건강·행복", () => fx({ hp: 3, joy: 3 })));
+  return L;
+}
+function workHard(S) {
+  fx({ hp: -1 });
+  const jb = JOB[S.job.id];
+  if (jb.guild) {
+    const lv = S.job.g ?? 0;
+    if (lv === 0 && S.job.years >= 5 && chance(.4)) { S.job.g = 1; S.job.pay = jb.pay; give("journey"); return { t: `도제 수업을 마치고 직인이 되었어요! 이제 여러 도시를 돌며 다른 장인들께 솜씨를 배워요. 🥾`, big: true }; }
+    if (lv === 1 && S.job.years >= 9 && S.art >= 55) {
+      if (chance(.35)) { S.job.g = 2; S.job.pay = Math.round(jb.pay * 2); give("master"); fx({ joy: 12 }); return { t: `길드에 ‘걸작’을 냈더니 장인으로 인정받았어요! 이제 내 가게를 열고 도제를 둘 수 있어요. 🏅`, big: true }; }
+      return "걸작을 길드에 냈지만 아직 부족하대요. 솜씨를 더 갈고닦아요.";
+    }
+    fx({ art: 2 }); return;
+  }
+  fx({ art: 1, social: 1 }); S.money += Math.round(jb.pay * .15);
+}
+
+// ---------- 큰 결정 ----------
+const LIFE = [
+  { id: "job", t: S => S.job ? "🧰 다른 일 찾기" : "🧰 일거리 찾기", ok: S => S.age >= 14 && S.age < 65 && S.cls !== "sf" && !(S.job && JOB[S.job.id].vow), go: jobDlg },
+  { id: "uni", t: () => "🎓 대학에 가기 (30닢)", ok: S => S.g === 0 && S.year >= 1088 && S.age >= 14 && S.age <= 35 && !S.flags.pass_uni && S.cls !== "sf", go: uniDlg },
+  { id: "vow", t: S => S.g ? "✝️ 수녀원에 들어가기" : "✝️ 수도원에 들어가기", ok: S => !S.married && S.age >= 14 && !(S.job && JOB[S.job.id].vow), go: vowDlg },
+  { id: "flee", t: () => "🏃 도시로 떠나 자유 얻기", ok: S => S.cls === "sf" && S.age >= 15 && S.age <= 45 && S.year >= 1050, go: fleeDlg },
+  { id: "buy", t: () => "🕊️ 영주에게 돈 내고 자유 사기 (150닢)", ok: S => S.cls === "sf" && S.age >= 15, go: S => { if (S.money < 150) return `자유를 사려면 150닢이 필요해요. 지금 ${NY(S.money)} 있어요.`; S.big = true; S.money -= 150; S.cls = "fr"; fx({ joy: 15 }); give("free"); log("모은 은화를 영주에게 내고 자유민 문서를 받았어요! 🕊️", true); } },
+  { id: "pilgrim", t: () => "🐚 순례 떠나기 (40닢)", ok: S => S.age >= 16 && S.age <= 65 && !S.ach.includes("pilgrim"), go: pilgrimDlg },
+  { id: "tourney", t: () => "🏇 마상 시합 나가기", ok: S => S.job && S.job.id === "knight" && S.age <= 45, go: tourneyDlg },
+  { id: "marry", t: () => "💍 혼인 상대 찾기", ok: S => !S.married && S.age >= 14 && S.age <= 45 && !(S.job && JOB[S.job.id].vow), go: S => { S.big = true; matchDlg(S, true); } }
+];
+function uniDlg(S) {
+  S.big = true;
+  if (S.money < 30) return `대학에 가려면 학비와 책값 30닢이 있어야 해요. 지금 ${NY(S.money)} 있어요.`;
+  const p = clamp(Math.round((S.smart - 45) * 1.5 + 25), 5, 80);
+  ask({ t: "대학", p: `${S.year < 1150 ? "볼로냐" : pick(["파리", "옥스퍼드", "볼로냐", "살라망카", "파도바"])} 대학에서 라틴어로 문법·논리·수사학을 배우고, 의학·법학·신학으로 나아가요. 몇 해 동안 공부해야 해요.`, ch: [
+    { t: "입학한다", sub: `끝까지 마칠 가능성 약 ${p}%`, f: S => {
+      S.money -= 30; fx({ smart: 8, hp: -2 });
+      if (chance(p / 100)) { S.flags.pass_uni = 1; give("uni"); fx({ joy: 10 }); return { t: "대학 공부를 마치고 학위를 받았어요! 이제 학자나 의사가 될 수 있어요. 🎓", big: true }; }
+      fx({ joy: -6 }); return "대학에 다녔지만 돈이 떨어져 공부를 끝마치지 못했어요. 그래도 많이 배웠어요.";
+    } }, { t: "다음에", f: () => null }] });
+}
+function vowDlg(S) {
+  ask({ t: S.g ? "수녀원" : "수도원", p: "수도원에서는 혼인하지 않고 기도하며, 글을 배우고, 책을 베끼고, 아픈 이를 돌보며 살아요. 한번 들어가면 평생의 약속이에요.", ch: [
+    { t: "서원하고 들어간다", f: S => { S.big = true; S.job = { id: S.g ? "nun" : "monk", pay: 6, years: 0 }; give("vow"); fx({ smart: 6, joy: 4 }); return { t: S.g ? "수녀원에 들어가 수녀가 되었어요. 글을 배우고 약초밭을 가꿔요. ✝️" : "수도원에 들어가 머리 가운데를 둥글게 깎고 수도사가 되었어요. ✝️", big: true }; } },
+    { t: "아직은 아니에요", f: () => null }] });
+}
+function fleeDlg(S) {
+  ask({ t: "도시로 도망치기", p: "‘도시의 공기는 자유롭게 한다.’ 도시에서 1년 하고 하루를 숨어 지내면 농노에서 벗어날 수 있었어요. 하지만 붙잡히면 큰 벌을 받아요.", ch: [
+    { t: "밤에 몰래 떠난다", sub: "성공할 가능성 약 55%", f: S => {
+      S.big = true;
+      if (chance(.55)) { S.cls = "bg"; S.job = null; fx({ joy: 12 }); give("free"); return { t: "도시에서 1년 하고 하루를 버텨 자유로운 도시민이 되었어요! 🕊️", big: true }; }
+      fx({ hp: -10, joy: -10 }); return { t: "영주의 사람들에게 붙잡혀 마을로 끌려왔어요.", bad: true };
+    } }, { t: "그만둔다", f: () => null }] });
+}
+function pilgrimDlg(S) {
+  if (S.money < 40) return `순례 길에 오르려면 40닢이 필요해요. 지금 ${NY(S.money)} 있어요.`;
+  const dest = S.year < 1100 ? ["로마", "로마"] : [pick(["산티아고 데 콤포스텔라", "로마", "캔터베리"]), "산티아고"];
+  ask({ t: "순례", p: `${dest[0]}까지 몇 달 동안 걸어서 가는 먼 길이에요. 길에서 여러 나라 사람을 만나요.`, ch: [
+    { t: "떠난다", f: S => { S.big = true; S.money -= 40; give("pilgrim"); fx({ joy: 10, social: 6, hp: chance(.2) ? -10 : -2 }); return { t: `${dest[0]}까지 순례를 다녀왔어요. 길에서 들은 이야기가 한 보따리예요! 🐚`, big: true }; } },
+    { t: "다음에", f: () => null }] });
+}
+function tourneyDlg(S) {
+  S.big = true;
+  const p = clamp(Math.round((S.fit - 50) * 1.2 + 20), 5, 70);
+  ask({ t: "마상 시합", p: "말을 타고 나무 창을 겨누어 상대를 말에서 떨어뜨리는 시합이에요.", ch: [
+    { t: "출전한다", sub: `우승 가능성 약 ${p}%`, f: S => { if (chance(p / 100)) { give("tourney"); fx({ joy: 12, money: 80, social: 6 }); return { t: "마상 시합에서 우승해 상금과 명예를 얻었어요! 🏆", big: true }; } if (chance(.25)) { fx({ hp: -15 }); return { t: "말에서 떨어져 크게 다쳤어요.", bad: true }; } fx({ joy: -3 }); return "아깝게 졌어요."; } },
+    { t: "구경만 한다", f: () => { fx({ joy: 4 }); return "마상 시합을 구경했어요."; } }] });
+}
+function jobDlg(S) {
+  const list = JOBS.filter(jb => !jb.vow && jobOk(S, jb) && (!S.job || S.job.id !== jb.id)).map(jb => ({ jb, ok: meets(S, jb) })).sort((a, b) => b.ok - a.ok);
+  if (!list.length) return "지금 할 수 있는 새 일이 없어요.";
+  ask({ t: "어떤 일을 할까요?", p: `${S.year}년, ${CLS[S.cls]} 신분으로 할 수 있는 일이에요. 길드 일은 도제부터 시작해요.`, ch: [...list.map(({ jb, ok }) => ({
+    t: `${jb.i} ${jb.n}${jb.guild ? " 도제" : ""} · 한 해 ${NY(jb.guild ? Math.round(jb.pay * .4) : jb.pay)}${jb.vol ? " 쯤" : ""}`, sub: `조건: ${reqText(jb)}`, dis: !ok,
+    f: S => { S.big = true; if (!chance(.75)) { fx({ joy: -2 }); return `${jb.n} 자리를 알아봤지만 이번엔 구하지 못했어요.`; } if (jb.req.money) S.money -= jb.req.money; S.job = { id: jb.id, pay: jb.guild ? Math.round(jb.pay * .4) : jb.pay, years: 0, g: jb.guild ? 0 : undefined }; give("firstJob"); if (jb.guild) give("appr"); fx({ joy: 5 }); return { t: jb.guild ? `${jb.i} ${jb.n} 장인 밑에 도제로 들어갔어요. 몇 해 동안 먹고 자며 기술을 배워요.` : `${jb.i} ${jb.n} 일을 시작했어요.`, big: true }; }
+  })), { t: "다음에 할래요", f: () => null }] });
+}
+function matchDlg(S, self) {
+  const pg = 1 - S.g, pcls = S.cls === "sf" ? (chance(.75) ? "sf" : "fr") : S.cls === "lo" ? (chance(.6) ? "lo" : "kn") : S.cls;
+  const pAge = S.g ? S.age + R(0, 8) : Math.max(14, S.age - R(0, 6));
+  const nm = nameFor(pg, chance(.8) ? S.region : pick(Object.keys(REG)));
+  const dowry = S.cls === "lo" || S.cls === "kn" ? 60 : 10;
+  ask({ t: self ? "혼인 상대를 찾았어요" : "혼담이 들어왔어요", p: `${nm} (${pAge}세, ${CLS[pcls]} 집안)과(와)의 혼인 이야기예요. 이 시대에는 집안끼리 혼인을 정하는 일이 많았고, 신부 집에서 지참금을 보냈어요.${S.cls === "sf" ? " 농노는 혼인할 때도 영주의 허락과 세금이 필요했어요." : ""}`, ch: [
+    { t: "혼인한다", sub: S.g ? `지참금 ${NY(dowry)}` : `잔치 비용 ${NY(10)}`, f: S => {
+      S.married = true; S.partner = { name: nm, age: pAge, g: pg, cls: pcls, years: 0, alive: true, skin: R(0, 4) };
+      S.partner.look = look(S, { g: pg, age: 30, cls: pcls, married: true, skin: S.partner.skin, name: nm });
+      fx({ joy: 10, money: S.g ? -dowry : -10 }); give("marry");
+      return { t: `교회 문 앞에서 ${nm}${j(nm, "과", "와").slice(nm.length)} 혼인 서약을 했어요. 💍`, big: true };
+    } },
+    { t: "아직 아니에요", f: () => "혼인을 조금 미루기로 했어요." }] });
+}
+
+// ---------- 해마다 생기는 일 ----------
+const EV = [
+  // 아주 드물게 위인을 만나요
+  { a: [8, 70], w: .5, y: [1205, 1226], o: "m_fr", c: S => !S.fig && S.region === "이탈리아", f: () => { give("meet"); fx({ joy: 6, social: 3 }); return "⭐ 허름한 옷을 입은 아시시의 수도사 프란치스코가 새들에게 이야기하는 모습을 봤어요. 새들이 도망가지 않았어요! 🐦"; } },
+  { a: [3, 80], w: 3, y: [1150, 1179], o: "m_hil", c: S => !S.fig && S.ill && S.region === "신성 로마 제국", f: S => { S.ill = false; give("meet"); fx({ hp: 14, joy: 6 }); return "⭐ 빙엔 수녀원의 힐데가르트 수녀원장이 약초를 처방해 주어 병이 나았어요. 🌿"; } },
+  { a: [8, 70], w: .8, y: [1295, 1305], o: "m_mp", c: S => !S.fig && S.region === "이탈리아", f: () => { give("meet"); fx({ smart: 5, joy: 4 }); return "⭐ 베네치아 항구에서 먼 원나라에서 돌아왔다는 마르코 폴로의 이야기를 들었어요. 종이돈과 타는 돌(석탄)이라니! 🐫"; } },
+  { a: [8, 70], w: 1, y: [1429, 1430], o: "m_ja", c: S => !S.fig && S.region === "프랑스", f: () => { give("meet"); fx({ joy: 8 }); return "⭐ 깃발을 든 소녀 잔이 군대를 이끌고 마을 앞을 지나갔어요. 사람들이 ‘오를레앙의 소녀’라고 불렀어요! 🏳️"; } },
+  { a: [10, 80], w: .8, y: [1455, 1468], o: "m_gt", c: S => !S.fig && S.region === "신성 로마 제국", f: () => { give("meet"); fx({ smart: 5 }); return "⭐ 마인츠의 구텐베르크 공방에서 활자로 찍어 낸 성경을 봤어요. 손으로 쓴 것처럼 반듯했어요! 📖"; } },
+  { a: [8, 70], w: .6, y: [1482, 1515], o: "m_ld", c: S => !S.fig && S.region === "이탈리아", f: () => { give("meet"); fx({ art: 6 }); return "⭐ 밀라노에서 공책에 새의 날개와 기계를 그리던 레오나르도 다빈치와 이야기를 나눴어요. ✍️"; } },
+  { a: [6, 70], w: .5, y: [1508, 1512], o: "m_mi", c: S => !S.fig && S.region === "이탈리아", f: () => { give("meet"); fx({ art: 5, joy: 4 }); return "⭐ 로마에서 높은 발판 위에 누워 성당 천장에 그림을 그리는 미켈란젤로를 올려다봤어요. 🎨"; } },
+  { a: [8, 70], w: .5, y: [790, 813], o: "m_cm", c: S => !S.fig && (S.region === "프랑스" || S.region === "신성 로마 제국"), f: () => { give("meet"); fx({ joy: 5 }); return "⭐ 샤를마뉴 황제의 행렬이 마을을 지나갔어요. 황제는 학교를 세워 글을 가르치게 했대요. 👑"; } },
+  // 보통의 날들
+  { a: [3, 14], w: 2, f: () => { fx({ joy: 4 }); return pick(["크리스마스에 온 마을이 모여 노래하고 잔치를 했어요. 🎄", "5월제에 꽃 기둥 둘레를 돌며 춤을 췄어요. 🌸", "추수 감사 잔치에서 배불리 먹었어요. 🍞", "부활절에 색칠한 달걀을 받았어요. 🥚"]); } },
+  { a: [4, 14], w: 2, q: "숲에 늑대가 나타났다는 소문이 돌아요.", ch: [
+    { t: "어른들과 함께 다닌다", f: () => { fx({ social: 2 }); return "늑대 소문에 어른들 곁에 꼭 붙어 다녔어요. 🐺"; } },
+    { t: "혼자 숲에서 버섯을 딴다", f: () => { if (chance(.1)) { fx({ hp: -12 }); return { t: "숲에서 늑대 울음을 듣고 도망치다 크게 다쳤어요.", bad: true }; } fx({ fit: 2, joy: 3 }); S_().money += 2; return "바구니 가득 버섯을 따 왔어요! 🍄"; } }] },
+  { a: [6, 20], w: 1, f: () => { fx({ joy: 4, art: 2 }); return pick(["떠돌이 음유 시인이 기사와 용 이야기를 노래했어요. 🎶", "광장에서 곡예사와 춤추는 곰을 구경했어요.", "교회 앞마당에서 성경 이야기 연극을 봤어요. 🎭"]); } },
+  { a: [14, 50], w: 1, c: S => S.g === 0 && S.cls !== "lo", q: "마을 활쏘기 대회가 열렸어요. 상품은 은화 30닢!", ch: [
+    { t: "활을 든다", f: S => { if (S.fit + R(0, 40) > 85) { fx({ joy: 10, money: 30 }); return "과녁 한가운데를 맞혀 우승했어요! 🎯"; } return "아깝게 졌지만 다음엔 꼭!"; } },
+    { t: "구경만 한다", f: () => { fx({ joy: 2 }); return "활쏘기 대회를 구경했어요."; } }] },
+  { a: [15, 60], w: 1.5, c: S => S.cls === "sf" || S.cls === "fr", f: S => { const good = chance(.6); fx({ joy: good ? 5 : -4 }); S.money += good ? 10 : -6; return good ? "풍년이에요! 곳간이 밀과 보리로 가득 찼어요. 🌾" : "비가 너무 많이 와서 밀이 썩었어요."; } },
+  { a: [15, 60], w: 1, c: S => S.cls === "sf", f: () => { fx({ fit: 1, joy: -3 }); return "일주일에 사흘은 영주의 밭에서 일해야 했어요. 내 밭은 언제 갈지…"; } },
+  { a: [15, 70], w: 1, c: S => S.job && JOB[S.job.id].vol, f: S => { const g = chance(.55); S.money += g ? 40 : -25; fx({ joy: g ? 6 : -5 }); return g ? "큰 장터에서 물건이 잘 팔려 짭짤하게 벌었어요! ⚖️" : "배에 실은 물건이 폭풍에 잃어 손해를 봤어요."; } },
+  { a: [10, 70], w: 1, c: S => S.year >= 1100, f: () => { fx({ joy: 4, smart: 2 }); return "몇십 년째 짓고 있는 대성당의 스테인드글라스 창을 봤어요. 빛이 알록달록 쏟아졌어요. ⛪"; } },
+  { a: [16, 70], w: 1, q: "이웃 사람이 영주의 숲에서 몰래 사슴을 잡다 붙잡혔어요.", ch: [
+    { t: "편을 들어 준다", f: () => { fx({ social: 4, joy: -2 }); return "법정에서 이웃 편을 들어 주었어요. 벌금이 조금 줄었어요."; } },
+    { t: "모른 척한다", f: () => { fx({ social: -2 }); return "괜히 끼었다가 나도 혼날까 봐 모른 척했어요."; } }] },
+  { a: [20, 70], w: 1, c: S => S.money > 40, q: "교회에서 새 종을 만들 기부를 모아요.", ch: [
+    { t: "20닢 낸다", f: () => { fx({ money: -20, social: 5, joy: 3 }); return "새 종이 울릴 때 내 이름도 기도에 들어갔어요. 🔔"; } },
+    { t: "형편이 어려워 못 낸다", f: () => "이번에는 내지 못했어요." }] },
+  { a: [30, 80], w: 1, c: S => alive().length >= 2, f: () => { fx({ joy: 5 }); return "아이들과 함께 성탄 미사에 다녀왔어요."; } }
+];
+const S_ = () => LH.S;
+const BAD = [
+  { a: [0, 15], f: S => { S.ill = true; fx({ hp: -18 }); S.flags.cause = "열병"; return "높은 열이 나는 병에 걸렸어요. 🤒"; } },
+  { a: [5, 90], f: S => { S.ill = true; fx({ hp: -15 }); S.flags.cause = "돌림병"; return "마을에 돌림병이 돌아 앓아누웠어요."; } },
+  { a: [5, 90], f: () => { fx({ hp: -6, money: -10, joy: -6 }); return "강이 넘쳐 밭과 다리가 떠내려갔어요. 🌊"; } },
+  { a: [5, 90], f: () => { fx({ money: -15, joy: -6 }); return "초가지붕에 불이 붙어 집이 타 버렸어요. 🔥"; } },
+  { a: [10, 80], f: () => { fx({ hp: -12 }); return "수레바퀴에 발이 끼어 크게 다쳤어요."; } },
+  { a: [15, 80], c: S => S.money > 20, f: S => { const m = Math.max(10, Math.round(S.money * .3)); fx({ money: -m, joy: -6 }); return `숲길에서 도적을 만나 ${NY(m)}을 빼앗겼어요.`; } },
+  { a: [15, 80], c: S => S.cls !== "lo", f: () => { fx({ money: -10, joy: -4 }); return "영주의 세금과 교회의 십일조를 내느라 살림이 쪼들렸어요."; } }
+];
+
+// ---------- 실제 역사 사건 ----------
+const H = (id, y, f, extra = {}) => ({ id, y: Array.isArray(y) ? y : [y, y], f, ...extra });
+const isR = (...r) => S => r.includes(S.region);
+const HIST = [
+  H("viking", [793, 795], S => { fx({ joy: -4 }); return { t: "북쪽 바다에서 용머리 배를 탄 바이킹이 수도원을 습격했다는 무서운 소식이 들려왔어요. ⛵", big: true }; }, { c: S => S.region !== "북유럽" && S.age >= 5 }),
+  H("vikingHome", [793, 800], S => { fx({ fit: 3 }); return "마을 남자들이 긴 배를 타고 먼 바다로 떠났어요. 바이킹 시대예요. ⛵"; }, { c: isR("북유럽") }),
+  H("charle", 800, () => "크리스마스에 로마에서 샤를마뉴가 서로마 황제의 관을 썼어요. 👑", { c: S => S.age >= 5 }),
+  H("verdun", 843, () => "샤를마뉴의 손자 셋이 나라를 셋으로 나눴어요. 훗날 프랑스·독일·이탈리아의 뿌리가 돼요."),
+  H("otto", 962, () => "독일 왕 오토 1세가 황제의 관을 써서 ‘신성 로마 제국’이 시작되었어요.", { c: S => S.age >= 5 }),
+  H("y1000", 1000, () => "새로운 천 년이 시작되었어요. 세상이 끝난다는 소문도 돌았지만 아무 일도 없었어요."),
+  { id: "hastings", y: [1066, 1066], title: "헤이스팅스 전투", c: isR("잉글랜드"), q: "노르망디 공 윌리엄이 바다를 건너 쳐들어왔어요!", ch: [
+    { t: "숨어서 지켜본다", f: () => { fx({ joy: -6 }); return { t: "헤이스팅스에서 윌리엄이 이겨 잉글랜드의 새 왕이 되었어요. 말도 법도 바뀌기 시작했어요.", big: true }; } },
+    { t: "해럴드 왕의 군대에 들어간다", dis: S => S.g === 1 || S.age < 15, sub: "남자 15세 이상", f: S => { fx({ hp: -14, fit: 3 }); return { t: "해럴드 왕의 군대에서 싸웠지만 졌어요. 겨우 목숨을 건졌어요.", big: true, bad: true }; } }] },
+  H("domesday", 1086, () => "왕의 관리들이 와서 집·땅·소·돼지까지 모두 세어 큰 장부에 적었어요.", { c: isR("잉글랜드") }),
+  { id: "crusade1", y: [1096, 1096], title: "제1차 십자군", c: S => S.age >= 10, q: "교황이 예루살렘으로 가는 원정을 외쳤어요. 많은 사람이 옷에 십자가를 달고 떠나요.", ch: [
+    { t: "원정에 나선다", dis: S => S.g === 1 || S.age < 16 || S.age > 45, sub: "남자 16~45세", f: S => { S.flags.war = 1099; give("crusade"); fx({ hp: -12, fit: 5, joy: -4 }); return { t: "십자군에 들어가 몇 해에 걸쳐 머나먼 동쪽으로 걸어갔어요. 길에서 많은 사람이 굶주림과 병으로 쓰러졌어요.", big: true, bad: true }; } },
+    { t: "고향에 남는다", f: () => "마을 사람 몇이 십자가를 달고 떠나는 것을 배웅했어요." }] },
+  H("bologna", 1088, () => "이탈리아 볼로냐에 학생들이 모여 대학을 만들었어요. 유럽에서 가장 오래된 대학 가운데 하나예요. 🎓", { c: S => S.age >= 8 }),
+  H("crusade3", 1189, () => "사자왕 리처드와 황제 프리드리히가 또 십자군을 이끌고 떠났어요.", { c: S => S.age >= 8 }),
+  H("magna", 1215, () => ({ t: "귀족들이 존 왕에게 ‘왕도 법을 지켜야 한다’는 대헌장(마그나 카르타)에 도장을 찍게 했어요. 📜", big: true }), { c: isR("잉글랜드") }),
+  H("famine1315", [1315, 1317], S => { S.flags.famine = S.year; fx({ hp: -10, joy: -10, money: -Math.round(Math.max(0, S.money) * .3) }); S.flags.cause = "굶주림"; return { t: "대기근: 비가 그치지 않아 곡식이 썩었어요. 북쪽 유럽 곳곳에서 많은 사람이 굶주렸어요.", bad: true, big: true }; }, { c: S => S.region !== "이탈리아" && S.region !== "이베리아" }),
+  H("hundred", 1337, () => ({ t: "잉글랜드와 프랑스 사이에 전쟁이 시작되었어요. 훗날 ‘백년 전쟁’이라 불려요.", big: true }), { c: isR("잉글랜드", "프랑스") }),
+  { id: "plague", y: [1348, 1348], title: "흑사병", q: "검은 반점이 생기는 무서운 돌림병이 마을까지 왔어요. 사람들이 줄줄이 쓰러지고 있어요.", ch: [
+    { t: "시골 외딴곳으로 피한다", f: S => { S.flags.plague = 1350; S.flags.pl = .6; S.flags.cause = "흑사병"; fx({ joy: -12, money: -Math.round(Math.max(0, S.money) * .3) }); return { t: "흑사병을 피해 짐을 싸서 외딴 곳으로 떠났어요. 유럽 사람 셋 중 한 명 넘게 세상을 떠났어요.", big: true, bad: true }; } },
+    { t: "아픈 이웃을 돌본다", f: S => { S.flags.plague = 1350; S.flags.pl = 1.4; S.flags.cause = "흑사병"; fx({ joy: -10, social: 10 }); return { t: "아픈 이웃들을 돌봤어요. 무서웠지만 누군가는 해야 했어요. 유럽 사람 셋 중 한 명 넘게 세상을 떠났어요.", big: true, bad: true }; } }] },
+  H("afterPlague", 1352, S => { if (S.age >= 15 && S.cls === "sf") { S.cls = "fr"; give("free"); fx({ joy: 8 }); return { t: "흑사병 뒤 일손이 모자라 품삯이 올랐어요. 영주가 농노들에게 자유를 주고 땅을 빌려주기 시작했어요! 🕊️", big: true }; } if (S.flags.plague) give("plague"); return "흑사병이 지나갔어요. 살아남은 사람들은 일손이 귀해져 품삯을 더 받게 되었어요."; }),
+  H("revolt1381", 1381, S => ({ t: "와트 타일러를 따라 농민들이 런던으로 몰려가 ‘아담이 밭 갈고 이브가 실 자을 때 누가 귀족이었나?’ 하고 외쳤어요.", big: true }), { c: isR("잉글랜드") }),
+  H("agincourt", 1415, () => "아쟁쿠르에서 잉글랜드 장궁병들이 프랑스 기사들을 크게 이겼어요.", { c: isR("잉글랜드", "프랑스") }),
+  H("orleans", 1429, () => ({ t: "열일곱 살 소녀 잔 다르크가 오를레앙을 구했다는 소식에 온 프랑스가 들썩였어요!", big: true }), { c: isR("프랑스") }),
+  H("print", 1455, () => ({ t: "마인츠에서 금속 활자로 찍은 성경이 나왔어요. 이제 책이 훨씬 싸고 빨리 만들어져요. 📖", big: true }), { c: S => S.age >= 6 }),
+  H("constant", 1453, () => "동쪽의 큰 도시 콘스탄티노폴리스가 오스만 제국에 넘어갔다는 소식이 들려왔어요. 많은 학자가 책을 들고 이탈리아로 왔어요.", { c: S => S.age >= 8 }),
+  H("columbus", 1493, () => ({ t: "대서양을 건너 서쪽으로 간 배들이 처음 보는 땅에 닿았다는 소식이 퍼졌어요. 🌊", big: true }), { c: S => S.age >= 8 }),
+  H("luther", 1517, () => ({ t: "비텐베르크의 루터가 교회를 고쳐야 한다는 95개 글을 붙였어요. 인쇄된 글이 순식간에 퍼졌어요. 종교 개혁이 시작되었어요.", big: true }), { c: S => S.age >= 8 }),
+  H("magellan", 1522, () => "배 한 척이 지구를 한 바퀴 돌아 돌아왔대요! 세상이 둥글다는 게 확실해졌어요. 🌍", { c: S => S.age >= 8 })
+];
+
+// ---------- 위인 (아주 드물게, 약 1%) ----------
+const FIG = [
+  { name: "샤를", g: 0, by: 747, dy: 814, cls: "lo", reg: "프랑스", kind: "프랑크 왕국", home: "왕궁", who: "샤를마뉴 대제", crown: 768, fam: ["피핀 왕", "베르트라다 왕비"],
+    role: [[0, "왕자"], [768, "프랑크 왕"], [800, "서로마 황제"]], cause: "황제는 아헨의 궁전에서 눈을 감았어요. 사람들은 그를 ‘유럽의 아버지’라고도 불러요.",
+    ev: [[768, "아버지의 뒤를 이어 프랑크 왕이 되었어요. 👑", { joy: 8 }], [782, "궁전에 학교를 열고 학자들을 불러 모았어요. 글씨도 또박또박 읽기 쉽게 바꾸게 했어요. ✍️", { smart: 6 }],
+      [800, "크리스마스에 로마 교황에게 황제의 관을 받았어요!", { joy: 12, social: 8 }]] },
+  { name: "힐데가르트", g: 1, by: 1098, dy: 1179, cls: "kn", reg: "신성 로마 제국", kind: "라인강 가 마을", home: "작은 성", who: "빙엔의 힐데가르트",
+    role: [[1112, "수녀"], [1136, "수녀원장"]], cause: "여든이 넘도록 살다 수녀들 곁에서 눈을 감았어요. 그녀의 노래는 지금도 불려요.", job: [1112, "nun"],
+    ev: [[1112, "수녀원에 들어갔어요. 어릴 때부터 신비한 빛을 보았다고 해요. ✝️", { smart: 4 }, "vow"], [1136, "수녀원장이 되었어요.", { social: 8 }],
+      [1150, "빙엔 근처에 새 수녀원을 세우고, 약초와 몸에 관한 책을 썼어요. 🌿", { smart: 8 }], [1155, "직접 지은 노래들을 수녀들과 함께 불렀어요. 🎵", { art: 10 }]] },
+  { name: "알리에노르", g: 1, by: 1122, dy: 1204, cls: "lo", reg: "프랑스", kind: "아키텐", home: "성", who: "아키텐의 알리에노르", crown: 1137,
+    role: [[1137, "프랑스 왕비"], [1154, "잉글랜드 왕비"]], cause: "여든이 넘어 수녀원에서 눈을 감았어요. 두 나라의 왕비였고, 두 왕의 어머니였어요.",
+    ev: [[1137, "열다섯 살에 아키텐 공작령을 물려받고, 프랑스 왕 루이 7세와 혼인했어요. 👑", { money: 300 }], [1147, "남편과 함께 십자군 원정에 따라나섰어요.", { fit: 4 }, "crusade"],
+      [1152, "혼인을 끝내고 앙주의 헨리와 다시 혼인했어요.", { joy: 4 }], [1154, "헨리가 잉글랜드 왕이 되어 잉글랜드 왕비가 되었어요.", { social: 6 }], [1189, "아들 사자왕 리처드가 왕이 되었어요.", { joy: 8 }]] },
+  { name: "조반니", g: 0, by: 1182, dy: 1226, cls: "bg", reg: "이탈리아", kind: "아시시", home: "부유한 옷감 상인의 집", who: "아시시의 성 프란치스코", fam: ["옷감 상인 피에트로", "피카"],
+    role: [[1205, "가난한 수도사"]], cause: "‘형제 태양’의 노래를 남기고 눈을 감았어요. 사람들은 그를 동물과 가난한 이의 친구로 기억해요.", job: [1206, "monk"],
+    ev: [[1202, "이웃 도시와의 싸움에 나갔다가 포로가 되었어요.", { hp: -8 }], [1206, "아버지의 재산을 모두 돌려주고 가난한 수도사로 살기로 했어요.", { joy: 6, money: -200 }],
+      [1209, "친구들과 함께 작은 형제회를 만들었어요.", { social: 10 }], [1224, "‘형제 태양, 자매 달’ 하고 노래하는 시를 지었어요. ☀️", { art: 8 }]] },
+  { name: "마르코", g: 0, by: 1254, dy: 1324, cls: "bg", reg: "이탈리아", kind: "베네치아", home: "상인의 집", who: "마르코 폴로",
+    role: [[1271, "여행하는 상인"], [1295, "베네치아 상인"]], cause: "베네치아에서 눈을 감았어요. ‘내가 본 것의 절반도 말하지 못했다’고 했대요.",
+    ev: [[1271, "아버지와 삼촌을 따라 비단길을 따라 동쪽으로 떠났어요. 🐫", { fit: 5 }], [1275, "원나라 쿠빌라이 칸의 궁전에 닿았어요! 황제의 심부름으로 여러 곳을 다녔어요.", { smart: 10, social: 8 }],
+      [1295, "24년 만에 베네치아로 돌아왔어요. 아무도 나를 못 알아봤어요!", { money: 500, joy: 10 }], [1298, "전쟁 포로로 갇혔을 때 동방 여행 이야기를 들려주었고, 그것이 책으로 엮였어요. 📖", { smart: 6 }]] },
+  { name: "단테", g: 0, by: 1265, dy: 1321, cls: "bg", reg: "이탈리아", kind: "피렌체", home: "도시의 집", who: "시인 단테",
+    role: [[1300, "피렌체 관리"], [1302, "쫓겨난 시인"]], cause: "라벤나에서 눈을 감았어요. 그가 이탈리아 말로 쓴 『신곡』은 지금도 읽혀요.",
+    ev: [[1274, "아홉 살에 베아트리체를 처음 보았어요.", { art: 6 }], [1302, "정치 싸움에 휘말려 고향 피렌체에서 쫓겨났어요.", { joy: -12 }],
+      [1308, "라틴어가 아닌 이탈리아 말로 긴 시 『신곡』을 쓰기 시작했어요. ✒️", { art: 10, smart: 6 }], [1320, "『신곡』을 끝마쳤어요.", { joy: 10 }]] },
+  { name: "크리스틴", g: 1, by: 1364, dy: 1430, cls: "bg", reg: "프랑스", kind: "파리", home: "궁정 학자의 집", who: "크리스틴 드 피장", fam: ["왕의 점성가 토마소", "어머니"],
+    role: [[1390, "작가"]], cause: "수녀원에서 조용히 눈을 감았어요. 글을 써서 생계를 꾸린 유럽 첫 여성 작가로 기억돼요.",
+    ev: [[1368, "베네치아에서 파리로 이사 왔어요. 아버지가 왕의 학자가 되었거든요.", { smart: 4 }], [1390, "남편이 세상을 떠나자 글을 써서 아이들을 키우기로 했어요. ✒️", { art: 8 }],
+      [1405, "여성들의 훌륭함을 담은 『여인들의 도시』를 썼어요. 📖", { smart: 10, joy: 8 }], [1429, "잔 다르크를 칭송하는 시를 지었어요.", { art: 4 }]] },
+  { name: "잔", g: 1, by: 1412, dy: 1431, cls: "fr", reg: "프랑스", kind: "동레미 마을", home: "농가", who: "잔 다르크",
+    role: [[1429, "오를레앙의 소녀"]], cause: "적에게 붙잡혀 열아홉 살에 세상을 떠났어요. 훗날 프랑스를 구한 영웅으로 기억돼요.",
+    ev: [[1425, "들판에서 나라를 구하라는 목소리를 들었다고 해요.", { joy: 4 }], [1429, "왕세자를 찾아가 군대를 받아 오를레앙을 구했어요! 🏳️", { fit: 8, social: 12 }],
+      [1430, "콩피에뉴에서 싸우다 붙잡혔어요.", { joy: -12 }]] },
+  { name: "요하네스", g: 0, by: 1400, dy: 1468, cls: "bg", reg: "신성 로마 제국", kind: "마인츠", home: "도시의 집", who: "구텐베르크",
+    role: [[1434, "금속 장인"], [1450, "인쇄 장인"]], cause: "마인츠에서 눈을 감았어요. 그의 인쇄기 덕분에 책이 온 세상에 퍼졌어요.",
+    ev: [[1434, "슈트라스부르크에서 금속을 다루는 일을 하며 무언가를 몰래 연구했어요.", { art: 6 }], [1450, "금속 활자를 부어 만들고 포도 짜는 기계를 닮은 인쇄기를 만들었어요! ⚙️", { smart: 10, art: 8 }],
+      [1455, "활자로 찍은 성경을 완성했어요. 📖", { joy: 12 }], [1456, "빌린 돈을 갚지 못해 인쇄소를 빼앗기는 일도 겪었어요.", { money: -300, joy: -6 }]] },
+  { name: "레오나르도", g: 0, by: 1452, dy: 1519, cls: "fr", reg: "이탈리아", kind: "빈치 마을", home: "농가", who: "레오나르도 다빈치",
+    role: [[1466, "화가 도제"], [1478, "화가"], [1482, "궁정 기술자"]], cause: "프랑스 앙부아즈에서 눈을 감았어요. 수천 장의 공책과 그림을 남겼어요.",
+    ev: [[1466, "피렌체의 베로키오 공방에 도제로 들어갔어요. 🎨", { art: 8 }, "appr"], [1482, "밀라노로 가서 다리·대포·날개 달린 기계를 설계했어요. ✍️", { smart: 8 }],
+      [1495, "밀라노의 수도원 벽에 「최후의 만찬」을 그리기 시작했어요.", { art: 8 }], [1503, "피렌체에서 한 부인의 초상화를 그리기 시작했어요. 훗날 「모나리자」로 불려요.", { art: 10 }], [1516, "프랑스 왕의 초대로 프랑스로 건너갔어요.", { joy: 6 }]] },
+  { name: "미켈란젤로", g: 0, by: 1475, dy: 1564, cls: "bg", reg: "이탈리아", kind: "카프레세", home: "도시의 집", who: "미켈란젤로",
+    role: [[1488, "화가 도제"], [1496, "조각가"]], cause: "아주 늙어서까지 작업하다 로마에서 눈을 감았어요.",
+    ev: [[1488, "기를란다요 공방에 도제로 들어갔어요.", { art: 6 }, "appr"], [1499, "대리석으로 「피에타」를 조각했어요.", { art: 10 }],
+      [1504, "커다란 「다비드」 상을 완성해 피렌체 광장에 세웠어요! 🗿", { art: 10, joy: 10 }], [1512, "4년 동안 시스티나 성당 천장에 그림을 그려 마쳤어요. 🎨", { art: 10, hp: -6 }]] }
+];
+const figRole = S => { let r = ""; for (const [y, t] of S.fig.role) if (S.year >= y) r = t; return r; };
+function figYear(S) {
+  if (S.fig.job && S.year === S.fig.job[0]) S.job = { id: S.fig.job[1], pay: 6, years: 0 };
+  for (const e of S.fig.ev) if (e[0] === S.year) { if (e[2]) fx(e[2]); if (e[3]) give(e[3]); log("⭐ " + e[1], true); }
+}
+
+// ---------- 나이마다 ----------
+function milestones(S) {
+  const a = S.age, y = S.year;
+  if (S.fig) figYear(S);
+  if (a === 1) log("이 시대에는 아기 네 명 중 한 명쯤이 첫 돌을 맞기 전에 세상을 떠났어요. 그래서 아기가 돌을 넘기면 온 가족이 기뻐했어요.", false, false, true);
+  if (a === 7 && S.g === 0 && S.cls === "kn" && !S.fig) { give("page"); S.flags.page = 1; log("다른 기사의 성에 ‘시동’으로 보내졌어요. 심부름을 하며 예절과 말 다루는 법을 배워요. 🎒", true); }
+  if (a === 14 && S.flags.page) { give("squire"); S.flags.squire = 1; fx({ fit: 5 }); log("‘종자’가 되었어요. 기사의 갑옷을 닦고 방패를 들고 다니며 싸움을 배워요. 🐎", true); }
+  if (a === 21 && S.flags.squire && !S.fig) {
+    ask({ t: "기사 서임식", p: "밤새 교회에서 기도한 뒤, 영주가 칼등으로 어깨를 두드려 기사로 임명해요.", ch: [
+      { t: "기사가 된다", f: S => { S.flags.pass_dub = 1; S.job = { id: "knight", pay: 70, years: 0 }; give("dub"); fx({ joy: 12, social: 5 }); return { t: "기사 서임을 받았어요! 이제 영주를 섬기고 약한 이를 지키겠다고 맹세했어요. ⚔️", big: true }; } }] });
+  }
+  if (a === 12 && S.cls === "bg" && !S.job && !S.fig && chance(.6)) {
+    const opts = JOBS.filter(jb => jb.guild && jobOk(S, jb)).slice(0, 3);
+    ask({ t: "도제로 들어갈까요?", p: "도시 아이들은 열두 살쯤 장인 집에 들어가 7년쯤 먹고 자며 기술을 배웠어요.", minor: true, ch: [
+      ...opts.map(jb => ({ t: `${jb.i} ${jb.n} 도제`, f: S => { S.job = { id: jb.id, pay: Math.round(jb.pay * .4), years: 0, g: 0 }; give("appr"); give("firstJob"); return { t: `${jb.n} 장인 집에 도제로 들어갔어요. 🔨`, big: true }; } })),
+      { t: "아직은 집에 있을래요", f: () => null }] });
+  }
+  if (S.cls === "lo" && a === 25 && !S.fig && !S.flags.pass_heir && (S.g === 0 || chance(.3))) { S.flags.pass_heir = 1; S.job = { id: "lord", pay: 150, years: 0 }; log(S.g ? "오빠와 남동생이 없어 내가 영지를 물려받았어요. 🏰" : "아버지의 뒤를 이어 영지를 물려받았어요. 이제 성과 마을을 다스려요. 🏰", true); }
+  if (!S.married && !S.flags.matchAsked && ((S.g === 1 && a >= 14) || (S.g === 0 && a >= 18)) && a <= 32 && !(S.job && JOB[S.job.id].vow) && !S.fig && chance(.5)) { S.flags.matchAsked = y; matchDlg(S, false); }
+  if (S.flags.matchAsked && S.flags.matchAsked < y - 1) S.flags.matchAsked = 0;
+  if (a === 60) { give("sixty"); fx({ joy: 8 }); log("예순 살! 이 시대에는 이렇게 오래 사는 사람이 많지 않았어요. 🎉", true); }
+  if (S.flags.war && y > S.flags.war) S.flags.war = 0;
+  if (S.flags.plague && y > S.flags.plague) S.flags.plague = 0;
+}
+function natural(S) {
+  let inc = 0, cost = 0;
+  if (S.job) { const jb = JOB[S.job.id]; let p = S.job.pay; if (jb.vol) p = Math.round(p * (.3 + Math.random() * 1.4)); inc += p; S.job.years++; }
+  else if (S.age >= 14) inc += { sf: 8, fr: 12, bg: 10, kn: 30, lo: 60 }[S.cls] * (S.g ? .6 : 1);
+  if (S.age >= 14) cost = ({ sf: 6, fr: 8, bg: 10, kn: 25, lo: 50 }[S.cls]) + alive().filter(k => k.age < 14).length * 2;
+  S.money += Math.round(inc - cost);
+  if (S.money >= 1000) give("rich");
+  if (S.money < -30 && !S.flags.debt) { S.flags.debt = 1; fx({ joy: -4 }); log("빚이 늘어 고리대금업자에게 돈을 빌렸어요. 살림이 어려워요."); }
+  if (S.money >= 0) S.flags.debt = 0;
+  if (S.married && S.partner && S.partner.alive) {
+    const momAge = S.g ? S.age : S.partner.age;
+    if (momAge >= 17 && momAge <= 42 && chance(.28)) {
+      const k = addKid(); fx({ joy: 8 }); give("parent");
+      log(`${k.g ? "딸" : "아들"} ${j(k.name, "이", "가")} 태어났어요. 며칠 뒤 교회에서 세례를 받았어요. 👶`, true);
+      if (S.g === 1) S.flags.birth = S.year;
+    }
+  }
+  if (alive().some(k => k.age >= 18) && chance(.2) && (S.flags.grand || 0) < 8) { S.flags.grand = (S.flags.grand || 0) + 1; give("grand"); fx({ joy: 6 }); log("손주가 태어났어요! 🧸"); }
+}
+function mortality(p, S, me) {
+  if (me && S.fig) return S.year >= S.fig.dy ? 1 : 0;
+  const a = p.age, cls = p.cls || S.cls;
+  let q = a === 0 ? .22 : a < 5 ? .05 : a < 15 ? .01 : a < 50 ? .012 : .012 + .016 * Math.exp((a - 50) / 10);
+  if (cls === "lo") q *= .85; if (cls === "sf") q *= 1.15;
+  if (me) { q *= 1.6 - 1.2 * S.hp / 100; if (S.ill) q *= 1.8; if (S.g === 1 && S.flags.birth === S.year) q += .015; if (S.job && S.job.id === "knight") q *= 1.15; }
+  if (S.flags.war) q *= 1.5;
+  if (S.flags.famine === S.year) q *= 2.2;
+  if (S.flags.plague) q += .14 * (me ? (S.flags.pl || 1) : 1);
+  return q;
+}
+function deathCause(S) {
+  if (S.fig) return S.fig.cause;
+  const a = S.age;
+  if (a < 5) return "어린 나이에 병을 이기지 못하고 세상을 떠났어요. 이 시대에는 너무나 흔한 일이었어요.";
+  if (S.flags.plague) return "흑사병을 이기지 못하고 세상을 떠났어요.";
+  if (S.g === 1 && S.flags.birth === S.year) return "아기를 낳다가 세상을 떠났어요. 이 시대 어머니들에게 출산은 목숨을 건 일이었어요.";
+  if (S.flags.war) return "전쟁터의 혼란 속에서 세상을 떠났어요.";
+  if (S.flags.famine === S.year) return "굶주림 끝에 세상을 떠났어요.";
+  if (S.ill) return `${S.flags.cause || "병"}을 이기지 못하고 세상을 떠났어요.`;
+  if (a >= 65) return "오래도록 살다 가족들 곁에서 편안히 눈을 감았어요.";
+  return "어느 날 갑자기 병이 들어 세상을 떠났어요.";
+}
+
+// ---------- 태어나기 ----------
+function born(S) {
+  const fs = FIG.filter(f => f.g === S.g);
+  const fig = (/[?&]wiin/.test(location.search) || chance(.01)) ? pick(fs) : null;
+  if (fig) { S.fig = fig; S.year = S.birthYear = fig.by; give("wiin"); }
+  const y = S.year;
+  const cls = fig ? fig.cls : wpick(["sf", "fr", "bg", "kn", "lo"], clsW(y));
+  const reg = fig ? fig.reg : wpick(REGW, REGW.map(r => r[1]))[0];
+  const kind = fig ? fig.kind : cls === "bg" ? pick(["성벽 도시", "강가 도시", "항구 도시"]) : cls === "lo" || cls === "kn" ? pick(["언덕 위 성", "장원 저택"]) : pick(["장원 마을", "숲가 마을", "강가 마을", "언덕 마을"]);
+  S.cls = cls; S.sur = ""; S.name = fig ? fig.name : nameFor(S.g, reg); S.region = reg; S.kind = kind; S.skin = R(0, 4);
+  const per = pick(PERS); S.per = per[0]; fx(per[1]);
+  S.money = { sf: 0, fr: 20, bg: 40, kn: 120, lo: 300 }[cls];
+  if (cls === "lo" || cls === "kn") fx({ smart: 5, fit: 3 }); if (cls === "sf") fx({ fit: 5, joy: -4 });
+  const momAge = R(16, 34), dadAge = momAge + R(0, 10);
+  const pj = fig && fig.fam ? fig.fam[0] : pick(PJ[cls]), mj = fig && fig.fam ? fig.fam[1] : pick(PJM[cls]);
+  S.fam = [
+    { rel: "아버지", age: dadAge, g: 0, cls, job: pj, alive: true }, { rel: "어머니", age: momAge, g: 1, cls, job: mj, alive: true },
+    { rel: "할아버지", age: dadAge + R(18, 30), g: 0, cls }, { rel: "할머니", age: dadAge + R(16, 27), g: 1, cls }
+  ];
+  for (const m of S.fam.slice(2)) { m.alive = true; for (let a = 15; a < m.age; a++) if (chance(mortality({ age: a, cls }, { year: y, flags: {}, cls }) * .8)) { m.alive = false; break; } }
+  const older = wpick([0, 1, 2, 3, 4], [30, 26, 20, 14, 10]), lost = older ? R(0, Math.min(2, older)) : 0;
+  const home = fig ? fig.home : { sf: "흙벽 오두막", fr: "초가 농가", bg: "목조 골조 집", kn: "돌로 지은 장원 저택", lo: "성" }[cls];
+  S.cert = { older, lost, home, momAge, dadAge, pj, mj };
+  S.look = look(S, S);
+  give("baptism");
+  log(`${y}년, ${reg} ${kind}의 ${CLS[cls]} 집안 ${home}에서 ${S.g ? "딸" : "아들"}로 태어났어요. 며칠 뒤 교회에서 세례를 받고 ‘${S.name}’${j(S.name, "이라는", "라는").slice(S.name.length)} 이름을 얻었어요. 💧`, true);
+  log(`아버지 ${dadAge}세(${pj}), 어머니 ${momAge}세(${mj}).${older ? ` 위로 형제가 ${older}명 있었지만 ${lost ? `${lost}명은 어려서 세상을 떠났어요.` : "모두 무사히 자라고 있어요."}` : " 첫째예요."}`);
+  log(`${per[0]} 아이예요.`);
+  if (fig) log(`⭐ 아주 드문 운명! 이 아기는 훗날 ‘${fig.who}’${j(fig.who, "이라고", "라고").slice(fig.who.length)} 불리게 돼요.`, true);
+  const gone = S.fam.slice(2).filter(m => !m.alive).map(m => m.rel);
+  if (gone.length) log(`${gone.join("·")}는 내가 태어나기 전에 세상을 떠나셨어요.`);
+}
+function cert(S) {
+  const c = S.cert, y = S.year;
+  return [
+    ["세례명", S.name], ["성별", S.g ? "여자" : "남자"], ["태어난 해", `${y}년 <small>${eraOf(y)}</small>`],
+    ["신분", CLS[S.cls] + ` <small>${{ sf: "영주의 땅에 매여 일하는 농민", fr: "자기 땅이나 빌린 땅을 가는 농민", bg: "성벽 도시에 사는 장인·상인", kn: "말과 무기로 영주를 섬기는 집안", lo: "땅과 성을 다스리는 귀족" }[S.cls]}</small>`],
+    ["태어난 곳", `${S.region} ${S.kind}`], ["집", c.home], ["부모님", `아버지 ${c.dadAge}세 · ${c.pj}<br>어머니 ${c.momAge}세 · ${c.mj}`],
+    ["형제", c.older ? `위로 ${c.older}명${c.lost ? ` (그중 ${c.lost}명은 어려서 떠남)` : ""}` : "첫째"], ["성격", S.per],
+    ["기대수명", `약 32세 <small>(아기 때 떠나는 아이가 많아서 낮아요. 어른이 되면 보통 50~60세까지 살았어요)</small>`],
+    ["5세 전에 떠날 확률", `약 ${S.cls === "lo" ? 25 : S.cls === "sf" ? 35 : 30}%`],
+    ...(S.fig ? [["운명 ⭐", `100명 중 1명꼴로 만나는 위인의 삶! 이 아기는 훗날 <b>${S.fig.who}</b>${j(S.fig.who, "으로", "로").slice(S.fig.who.length)} 불려요. <small>실제 있었던 일들이 그 해에 찾아와요.</small>`]] : [])
+  ];
+}
+
+// ---------- 그림 ----------
+const SKY = { home: ["#A9C8E8", "#EDE6D6"], field: ["#9CC8EE", "#EAF0D8"], town: ["#B8C6D8", "#EEE6D8"], castle: ["#A4BCD8", "#E8E2D6"], church: ["#B0C4E0", "#EFE9DC"], uni: ["#B6C3D6", "#ECE6DA"], sea: ["#8CC0E6", "#D9EAF2"], war: ["#8A8A92", "#C9B8A8"], plague: ["#7E8478", "#B8B4A0"] };
+function place(S) {
+  if (S.flags.plague) return "plague";
+  if (S.flags.war) return "war";
+  if (S.age <= 6) return "home";
+  const J = S.job && S.job.id;
+  if (J) return JOB[J].pl;
+  if (S.cls === "lo" || S.cls === "kn") return "castle";
+  if (S.cls === "bg") return "town";
+  return S.age <= 14 ? "home" : "field";
+}
+function backdrop(pl, r, S) {
+  const cottage = (x, y, w, h) => { r(x - 2, y, w + 4, 4, "#C9A24A"); r(x, y - 2, w, 2, "#B8913E"); r(x, y + 4, w, h, "#D8C8A8"); r(x, y + 4, 1, h, "#6B4E2E"); r(x + w - 1, y + 4, 1, h, "#6B4E2E"); r(x + w / 2 - 2, y + 4 + h - 7, 5, 7, "#6B4E2E"); r(x + 3, y + 7, 4, 3, "#3A3D48"); };
+  const timber = (x, y, w, h, c = "#F1E8D4") => { r(x, y, w, h, c); r(x, y, w, 1, "#5A3A28"); r(x, y + h / 2, w, 1, "#5A3A28"); for (let i = x; i <= x + w - 1; i += 5) r(i, y, 1, h, "#5A3A28"); for (let i = 0; i < w / 2 + 1; i++) { r(x + w / 2 - i - 1, y - 1 - i * .7, 2 * i + 2, 1, "#8C3A2E"); } r(x + w / 2 - 2, y + h - 6, 4, 6, "#5A3A28"); };
+  const castle = (x, y) => { r(x, y + 8, 40, 22, "#9A968C"); for (let i = 0; i < 40; i += 4) r(x + i, y + 6, 2, 2, "#9A968C"); r(x - 4, y, 10, 30, "#8A867C"); r(x + 34, y, 10, 30, "#8A867C"); for (let i = 0; i < 10; i += 3) { r(x - 4 + i, y - 2, 2, 2, "#8A867C"); r(x + 34 + i, y - 2, 2, 2, "#8A867C"); } r(x + 16, y + 18, 8, 12, "#3A2A1E"); r(x, y + 4, 1, 1, "#3A3D48"); r(x + 38, y - 10, 1, 10, "#5A3A28"); r(x + 39, y - 10, 6, 4, "#B83A2E"); r(x + 1, y + 6, 2, 3, "#3A3D48"); r(x + 37, y + 6, 2, 3, "#3A3D48"); };
+  const church = (x, y) => { r(x, y + 10, 34, 20, "#CFC6B2"); r(x + 12, y - 6, 10, 16, "#C2B9A4"); r(x + 14, y - 12, 6, 6, "#B5AC96"); r(x + 16, y - 16, 2, 4, "#5A3A28"); r(x + 15, y - 15, 4, 1, "#5A3A28"); r(x + 14, y + 2, 6, 6, "#6A9FD0"); r(x + 15, y + 3, 2, 2, "#D8323C"); r(x + 17, y + 5, 2, 2, "#E8B931"); r(x + 14, y + 20, 6, 10, "#5A3A28"); for (let i = x + 2; i < x + 34; i += 8) r(i, y + 14, 3, 5, "#6A9FD0"); };
+  if (pl === "home") { cottage(12, 30, 30, 14); r(90, 34, 2, 18, "#6B4E2E"); r(84, 26, 14, 10, "#4E8A4E"); r(104, 46, 6, 4, "#F4F1E8"); r(108, 44, 3, 3, "#F4F1E8"); }
+  else if (pl === "field") { for (let i = 0; i < 6; i++) r(0, 44 + i * 1.4, 70, 1, i % 2 ? "#C9B060" : "#A89048"); r(24, 34, 1, 12, "#6B4E2E"); cottage(92, 34, 24, 10); r(70, 46, 8, 4, "#F4F1E8"); r(76, 44, 3, 3, "#F4F1E8"); }
+  else if (pl === "town") { timber(4, 26, 22, 26); timber(30, 22, 20, 30, "#EADFC4"); timber(98, 28, 22, 24); r(60, 44, 26, 2, "#8C3A2E"); r(61, 46, 1, 6, "#5A3A28"); r(84, 46, 1, 6, "#5A3A28"); r(64, 42, 4, 2, "#E8B931"); r(72, 42, 4, 2, "#C9343C"); }
+  else if (pl === "castle") { castle(40, 14); r(0, 50, 128, 2, "#6B8E9A"); }
+  else if (pl === "church") { church(46, 18); r(10, 36, 2, 16, "#6B4E2E"); r(4, 28, 14, 10, "#4E8A4E"); }
+  else if (pl === "uni") { r(10, 20, 50, 32, "#C9B89A"); for (let i = 0; i < 5; i++) { r(14 + i * 9, 26, 4, 8, "#6A7FA0"); r(14 + i * 9, 38, 4, 8, "#6A7FA0"); } r(30, 12, 10, 8, "#B5A488"); r(34, 8, 2, 4, "#5A3A28"); r(96, 36, 20, 14, "#8C6E4A"); r(98, 38, 16, 1, "#F4F1E8"); r(98, 42, 16, 1, "#F4F1E8"); }
+  else if (pl === "sea") { r(0, 40, 128, 12, "#4F8CB7"); for (let x = 0; x < 128; x += 9) r(x, 42 + (x % 3), 5, 1, "#BFE3F2"); r(14, 36, 24, 4, "#6B4E2E"); r(25, 22, 1, 14, "#3A2A1E"); r(19, 24, 13, 10, "#F4F1E8"); r(24, 26, 3, 6, "#B83A2E"); }
+  else if (pl === "war") { castle(70, 18); r(10, 40, 30, 4, "#6B5A48"); for (let i = 0; i < 6; i++) r(20 + i * 3, 12 + i * 3, 4, 3, "#7B7B82"); r(30, 30, 1, 14, "#5A3A28"); r(31, 30, 6, 4, "#B83A2E"); }
+  else if (pl === "plague") { cottage(12, 30, 30, 14); r(24, 37, 6, 6, "#F4F1E8"); r(26, 38, 1, 4, "#B83A2E"); r(25, 39, 3, 1, "#B83A2E"); for (let i = 0; i < 5; i++) r(80 + i * 6, 20 + (i % 2) * 4, 3, 2, "#3A3A3A"); }
+}
+
+LH.start({
+  key: "medieval-life", title: "중세 유럽 인생 시뮬레이터", lead: "600년부터 1450년 사이 어느 해, 중세 유럽의 아기로 태어나 봐요.",
+  intro: "성별만 고르면 태어난 해·신분·나라·집안은 무작위예요.<br>농노로 태어나 자유를 찾거나, 도제에서 장인이 되거나, 시동에서 기사가 될 수도 있어요.<br>오래 살면 르네상스와 종교 개혁까지 이어져요. 이 시대엔 아기와 어린이가 병으로 떠나는 일이 많았어요.",
+  years: [600, 1450], theme: { bg: "#1F2A3A", panel: "#F7F1E3", ink: "#22201C", soft: "#ECE3CF", mute: "#756A58", acc: "#8C2F3A", acc2: "#2F5E8C", head: "Hahmlet", body: "Gowun Batang", leadC: "#D9D2C2",
+    pattern: "radial-gradient(circle at 80% 0%,rgb(232 185 49 / .10),transparent 40%),repeating-linear-gradient(45deg,rgb(255 255 255 / .025) 0 2px,transparent 2px 10px),#1F2A3A" },
+  certTitle: "교구 세례 명부", certNote: "기대수명과 확률은 중세 유럽 연구에서 나온 대략의 값이에요. 신분과 운, 어떻게 사느냐에 따라 삶이 달라져요.",
+  eraOf, money: NY, ach: ACH, events: EV, bad: BAD, hist: HIST, badRate: .05, life: LIFE,
+  quiet: ["밭 갈고 씨 뿌리고 거두며 한 해가 지나갔어요.", "교회 종소리를 들으며 조용히 한 해를 보냈어요.", "별일 없이 계절이 바뀌었어요."],
+  born, cert, acts, milestones, natural, mortality, deathCause, look, place, backdrop, sky: SKY,
+  ground: pl => pl === "town" ? "#9A968C" : pl === "war" ? "#7A6A58" : pl === "plague" ? "#6E6A58" : pl === "sea" ? "#D9C79A" : "#6FA65E",
+  lifeExp: () => 32, kidName: (S, g) => nameFor(g, S.region),
+  spouseWord: S => S.g ? "남편" : "아내",
+  preview: g => look({ year: 1200, flags: {}, married: false, cls: "fr", region: "프랑스" }, { g, age: 10, cls: g ? "kn" : "fr", skin: 1, name: "a" }),
+  stage: S => {
+    const a = S.age;
+    if (S.fig && a > 12 && figRole(S)) return `⭐ ${figRole(S)}`;
+    if (a <= 2) return "아기";
+    if (a <= 6) return "꼬마";
+    if (S.job) return jobName(S);
+    if (S.flags.squire) return "종자";
+    if (S.flags.page) return "시동";
+    if (a <= 13) return "아이";
+    if (S.cls === "lo") return S.g ? "귀부인" : "귀족";
+    if (!S.married) return S.g ? "처녀" : "총각";
+    return a >= 60 ? (S.g ? "할머니" : "할아버지") : { sf: "농노", fr: "농부", bg: "도시민", kn: S.g ? "기사 부인" : "기사 집안" }[S.cls] || "농부";
+  },
+  chips: S => [
+    S.fig ? `⭐ 훗날의 ${S.fig.who}` : null,
+    CLS[S.cls], `📍 ${S.region} ${S.kind}`,
+    { t: `💰 ${NY(S.money)}`, cls: S.money < 0 ? "neg" : "" },
+    S.job ? `${JOB[S.job.id].i} ${jobName(S)}` : null,
+    S.ill ? { t: "🤒 병을 앓는 중 · 약초가 필요해요", cls: "neg" } : null,
+    S.flags.plague ? { t: "☠️ 흑사병이 도는 중", cls: "neg" } : null,
+    S.flags.war ? { t: "⚔️ 원정·전쟁 중", cls: "neg" } : null
+  ],
+  endTitle: S => S.fig ? `위인 ${S.fig.who}의 삶` : S.ach.includes("dub") ? "기사로 산 삶" : S.ach.includes("master") ? "장인이 된 삶" : S.ach.includes("free") ? "스스로 자유를 얻은 삶" : S.ach.includes("vow") ? "기도와 책으로 산 삶" : S.ach.includes("uni") ? "배움을 좇은 삶" : S.age < 5 ? "짧게 머물다 간 삶" : S.kids.length >= 4 ? "많은 자식을 키운 삶" : "중세를 살아 낸 한 사람의 삶",
+  pastInfo: S => `${CLS[S.cls]} · ${S.job ? jobName(S) : "-"}`
+});
+}
+</script>
+<script src="../common/ux.js"></script>
+</body>
+</html>

@@ -14,8 +14,8 @@ const ro = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const STATS = [["hp", "건강"], ["joy", "행복"], ["smart", "지식"], ["social", "관계"], ["fit", "힘"], ["art", "솜씨"]];
-const SPEEDS = [1, 2, 4, 8, 16];
-const MONTH_MS = 1000;
+const SPEEDS = [1, 2, 4, 8, 16, 32];
+const MONTH_MS = 3000;   // 1배: 한 해 36초
 
 let cfg, S = null, setup = { g: 0 }, busy = false, running = false, speed = 1, tId = null, cdT = null, lastLogN = -1;
 const Q = [];
@@ -181,6 +181,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .lmap i.exp{outline:2px solid var(--ink);outline-offset:-1px}
 .lmap i.now{outline:2px solid var(--acc);outline-offset:-1px}
 .hist{text-align:left}
+.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:8px;user-select:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"접기 ▴";font-size:.8rem;font-weight:400;opacity:.6;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.fold:not([open])>summary::after{content:"펼치기 ▾"}
+.fold:not([open])>summary{margin-bottom:0}
+.fold>summary:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:8px}
 .hist ol{list-style:none;max-height:340px;overflow:auto;display:grid;gap:2px;padding-right:4px}
 .end .hist ol{max-height:none}
 .hist li{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:6px 4px;border-bottom:1px dashed color-mix(in oklab,var(--mute) 35%,transparent)}
@@ -231,12 +237,6 @@ function markup() {
 </section>
 <section id="certS" class="hidden"><div class="box cert" id="certBox"></div></section>
 <section id="play" class="hidden" style="display:grid;gap:14px">
-  <div class="box stage">
-    <svg id="scene" viewBox="0 0 128 64" shape-rendering="crispEdges" role="img" aria-label="지금 모습"></svg>
-    <div class="tag l"><b class="big" id="nm" style="font-size:1.25rem"></b><small id="stg"></small></div>
-    <div class="tag r"><span class="big" id="ageT"></span><small id="monT"></small></div>
-    <div class="era" id="eraT"></div>
-  </div>
   <div class="box timebox">
     <div class="clock">
       <button class="btn go" id="playBtn">⏸ 멈춤</button>
@@ -245,6 +245,12 @@ function markup() {
     </div>
     <div class="yrbar" aria-hidden="true"><i id="yrFill"></i></div>
     <div class="note" id="spdNote"></div>
+  </div>
+  <div class="box stage">
+    <svg id="scene" viewBox="0 0 128 64" shape-rendering="crispEdges" role="img" aria-label="지금 모습"></svg>
+    <div class="tag l"><b class="big" id="nm" style="font-size:1.25rem"></b><small id="stg"></small></div>
+    <div class="tag r"><span class="big" id="ageT"></span><small id="monT"></small></div>
+    <div class="era" id="eraT"></div>
   </div>
   <div class="box">
     <div class="chips" id="chips"></div>
@@ -257,12 +263,12 @@ function markup() {
     <div class="life" id="life"></div>
     <div class="hint" id="hint"></div>
   </div>
-  <div class="box">
-    <div class="sec-t">인생 지도</div>
+  <details class="box hist fold" open><summary class="sec-t">생애 이력</summary><ol id="hist"></ol></details>
+  <details class="box fold" open>
+    <summary class="sec-t">인생 지도</summary>
     <div class="lmap" id="lmap"></div>
     <div class="note">한 칸 = 1년</div><div class="note">덜 행복 <b></b> 더 행복 · 굵은 테두리 = 그 시대 기대수명</div>
-  </div>
-  <div class="box hist"><div class="sec-t">생애 이력</div><ol id="hist"></ol></div>
+  </details>
 </section>
 <section id="end" class="hidden end" style="display:grid;gap:14px">
   <div class="box stage"><svg id="scene2" viewBox="0 0 128 64" shape-rendering="crispEdges" role="img" aria-label="밤하늘"></svg></div>
@@ -272,12 +278,12 @@ function markup() {
     <div class="sec-t">이룬 일</div><div class="achs" id="achs"></div>
     <div class="years"><button class="btn go" id="againBtn">새 인생 시작</button></div>
   </div>
-  <div class="box">
-    <div class="sec-t">인생 지도</div>
+  <details class="box hist fold" open><summary class="sec-t">생애 이력 전체</summary><ol id="hist2"></ol></details>
+  <details class="box fold" open>
+    <summary class="sec-t">인생 지도</summary>
     <div class="lmap" id="lmap2"></div>
     <div class="note">한 칸 = 1년</div><div class="note">덜 행복 <b></b> 더 행복 · 굵은 테두리 = 그 시대 기대수명</div>
-  </div>
-  <div class="box hist"><div class="sec-t">생애 이력 전체</div><ol id="hist2"></ol></div>
+  </details>
 </section>
 <dialog id="dlg"><h3 id="dT"></h3><p id="dP"></p><div class="dch" id="dC"></div><p class="cd" id="dCd" hidden></p></dialog>`;
 }
@@ -472,7 +478,7 @@ function renderClock() {
   $("playBtn").textContent = running ? "⏸ 멈춤" : "▶ 흐르기";
   $("stepBtn").disabled = busy || running;
   $("spd").innerHTML = SPEEDS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === speed}">${v}배</button>`).join("");
-  $("spdNote").textContent = `1년 ≈ ${+(12 / speed).toFixed(2)}초 · 중요한 결정이 오면 시간이 멈춰요`;
+  $("spdNote").textContent = `1년 ≈ ${+(36 / speed).toFixed(2)}초 · 중요한 결정이 오면 시간이 멈춰요`;
 }
 function render() {
   if (!S) return;

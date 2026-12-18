@@ -87,6 +87,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 
 /* 생애 이력 */
 .hist{text-align:left}
+.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:8px;user-select:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"접기 ▴";font-size:.8rem;font-weight:400;opacity:.6;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.fold:not([open])>summary::after{content:"펼치기 ▾"}
+.fold:not([open])>summary{margin-bottom:0}
+.fold>summary:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:8px}
 .hist ol{list-style:none;max-height:340px;overflow:auto;display:grid;gap:2px;padding-right:4px}
 .hist li{display:grid;grid-template-columns:54px 1fr;gap:8px;padding:6px 4px;border-bottom:1px dashed #D4D8E4}
 .hist li .a{font-family:"Do Hyeon";color:var(--acc);text-align:right}
@@ -157,7 +163,7 @@ dialog p{margin:6px 0 12px}
     <div class="box" style="margin-top:14px">
       <div class="sec-t">누구로 태어날까요?</div>
       <div class="genders" id="gBtns"></div>
-      <p class="rand-note">이름·고향·집안·성격·생김새·타고난 재능은 태어나는 순간 무작위로 정해져요.<br>시간은 저절로 흘러요(1배: 한 해 12초). 멈추고 빠르게 할 수 있어요.<br>현실처럼, 남자는 20세에 18개월 군 복무를 하고, 여자가 평균 몇 년 더 오래 살아요. 아주 드물게 사고나 병이 찾아오기도 해요.</p>
+      <p class="rand-note">이름·고향·집안·성격·생김새·타고난 재능은 태어나는 순간 무작위로 정해져요.<br>시간은 저절로 흘러요(1배: 한 해 36초). 멈추고 빠르게 할 수 있어요.<br>현실처럼, 남자는 20세에 18개월 군 복무를 하고, 여자가 평균 몇 년 더 오래 살아요. 아주 드물게 사고나 병이 찾아오기도 해요.</p>
       <button class="btn go" id="bornBtn">태어나기</button>
     </div>
     <div class="box past hidden" id="past" style="margin-top:14px"></div>
@@ -170,11 +176,6 @@ dialog p{margin:6px 0 12px}
 
   <!-- 사는 중 -->
   <section id="play" class="hidden" style="display:grid;gap:14px">
-    <div class="box stage">
-      <svg id="scene" viewBox="0 0 128 64" shape-rendering="crispEdges" role="img" aria-label="지금 모습"></svg>
-      <div class="tag l"><b class="big" id="nm" style="font-size:1.25rem"></b><small id="stg"></small></div>
-      <div class="tag r"><span class="big" id="ageT"></span><small id="monT">0개월</small></div>
-    </div>
     <div class="box timebox">
       <div class="clock" style="margin-top:0">
         <button class="btn go" id="playBtn">⏸ 멈춤</button>
@@ -182,7 +183,12 @@ dialog p{margin:6px 0 12px}
         <button class="btn alt" id="stepBtn">한 해 ▸</button>
       </div>
       <div class="yrbar" aria-hidden="true"><i id="yrFill"></i></div>
-      <div class="lmap-k" id="spdNote">1년 ≈ 12초</div>
+      <div class="lmap-k" id="spdNote">1년 ≈ 36초</div>
+    </div>
+    <div class="box stage">
+      <svg id="scene" viewBox="0 0 128 64" shape-rendering="crispEdges" role="img" aria-label="지금 모습"></svg>
+      <div class="tag l"><b class="big" id="nm" style="font-size:1.25rem"></b><small id="stg"></small></div>
+      <div class="tag r"><span class="big" id="ageT"></span><small id="monT">0개월</small></div>
     </div>
     <div class="box">
       <div class="chips" id="chips"></div>
@@ -195,15 +201,15 @@ dialog p{margin:6px 0 12px}
       <div class="life" id="life"></div>
       <div class="hint" id="hint"></div>
     </div>
-    <div class="box">
-      <div class="sec-t">인생 지도</div>
+    <details class="box hist fold" open>
+      <summary class="sec-t">생애 이력</summary>
+      <ol id="hist"></ol>
+    </details>
+    <details class="box fold" open>
+      <summary class="sec-t">인생 지도</summary>
       <div class="lmap" id="lmap"></div>
       <div class="lmap-k">한 칸 = 1년</div><div class="lmap-k">덜 행복 <b></b> 더 행복 · 굵은 테두리 = 기대수명</div>
-    </div>
-    <div class="box hist">
-      <div class="sec-t">생애 이력</div>
-      <ol id="hist"></ol>
-    </div>
+    </details>
   </section>
 
   <!-- 끝 -->
@@ -217,15 +223,15 @@ dialog p{margin:6px 0 12px}
       <div class="achs" id="achs"></div>
       <div class="years"><button class="btn go" id="againBtn">새 인생 시작</button></div>
     </div>
-    <div class="box">
-      <div class="sec-t">인생 지도</div>
+    <details class="box hist fold" open>
+      <summary class="sec-t">생애 이력 전체</summary>
+      <ol id="hist2"></ol>
+    </details>
+    <details class="box fold" open>
+      <summary class="sec-t">인생 지도</summary>
       <div class="lmap" id="lmap2"></div>
       <div class="lmap-k">한 칸 = 1년</div><div class="lmap-k">덜 행복 <b></b> 더 행복 · 굵은 테두리 = 기대수명</div>
-    </div>
-    <div class="box hist">
-      <div class="sec-t">생애 이력 전체</div>
-      <ol id="hist2"></ol>
-    </div>
+    </details>
   </section>
 </main>
 
@@ -971,6 +977,8 @@ const SKY = { army: ["#9CC9E8", "#E3F0E0"], home: ["#9FD7FF", "#D9F1FF"], school
 function backdrop(pl, jb) {
   let s = "";
   const r = (x, y, w, h, c) => s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  // 태극기 (깃대 위): 흰 바탕, 가운데 태극(빨강 위·파랑 아래), 네 귀퉁이 괘
+  const taeguk = (x, y) => { r(x, y, 13, 9, "#FFFFFF"); r(x + 5, y + 2, 3, 1, "#D7313E"); r(x + 4, y + 3, 5, 1, "#D7313E"); r(x + 4, y + 5, 5, 1, "#1F4FA8"); r(x + 5, y + 6, 3, 1, "#1F4FA8"); r(x + 4, y + 4, 2, 1, "#1F4FA8"); r(x + 7, y + 4, 2, 1, "#D7313E"); for (const [cx, cy] of [[1, 1], [10, 1], [1, 6], [10, 6]]) { r(x + cx, y + cy, 2, 1, "#222"); r(x + cx, y + cy + 1, 2, 1, "#FFFFFF"); r(x + cx, y + cy + 1, 1, 1, "#222"); } };
   if (pl === "home") {
     r(12, 30, 32, 22, "#F2E3C9"); for (let i = 0; i < 9; i++) r(10 + i * 2, 29 - i, 36 - i * 4, 1, "#C9584A"); r(24, 40, 7, 12, "#8B5E3C"); r(15, 35, 6, 6, "#BFE3F2"); r(35, 35, 6, 6, "#BFE3F2"); r(29, 46, 1, 1, "#F5B82E");
     r(94, 36, 3, 16, "#7A5236"); r(88, 26, 15, 12, "#4FAF6A"); r(90, 23, 11, 4, "#4FAF6A");
@@ -981,11 +989,11 @@ function backdrop(pl, jb) {
     r(26, 44, 10, 8, "#8B5E3C");
     if (pl === "univ") for (let i = 0; i < 4; i++) r(8 + i * 14, 23, 2, 29, "#CFC3AE");
     else { r(29, 14, 4, 4, "#FFFFFF"); r(30, 15, 1, 2, "#232B3E"); r(31, 16, 1, 1, "#232B3E"); }
-    r(100, 14, 1, 38, "#7A7F8C"); r(101, 14, 9, 6, "#E8505B"); r(101, 17, 9, 3, "#4A7BE0");
+    r(100, 12, 1, 40, "#7A7F8C"); taeguk(101, 12);
   } else if (pl === "army") {
     r(6, 30, 44, 22, "#6E7F4E"); r(4, 28, 48, 3, "#4F5D37"); for (let i = 0; i < 4; i++) r(10 + i * 10, 35, 6, 5, "#C9D7A6"); r(24, 44, 8, 8, "#3E4A2C");
     r(0, 50, 128, 2, "#8C8C7A"); for (let x = 60; x < 128; x += 6) r(x, 44, 1, 8, "#8C8C7A"); r(60, 46, 68, 1, "#8C8C7A");
-    r(104, 14, 1, 30, "#7A7F8C"); r(105, 14, 10, 7, "#FFFFFF"); r(109, 16, 3, 3, "#E8505B");
+    r(104, 12, 1, 32, "#7A7F8C"); taeguk(105, 12);
   } else if (pl === "farm") {
     for (let i = 0; i < 6; i++) r(0, 44 + i * 1.5, 50, 1, i % 2 ? "#8BBF4C" : "#6B8E3A");
     r(8, 28, 22, 16, "#C9584A"); for (let i = 0; i < 6; i++) r(6 + i, 27 - i, 26 - i * 2, 1, "#8E3A2B"); r(15, 34, 8, 10, "#F2E3C9");
@@ -1132,13 +1140,13 @@ $("life").onclick = e => {
   L_.go();
 };
 // ---------- 시간 흐름 (멈추기·배속) ----------
-const SPEEDS = [1, 2, 4, 8, 16];
-const MONTH_MS = 1000;             // 1배: 한 달 1초, 한 해 12초
+const SPEEDS = [1, 2, 4, 8, 16, 32];
+const MONTH_MS = 3000;             // 1배: 한 달 3초, 한 해 36초
 let running = true, speed = 1, tId = null;
 function renderClock() {
   $("playBtn").textContent = running ? "⏸ 멈춤" : "▶ 흐르기";
   $("stepBtn").disabled = busy || running;
-  $("spdNote").textContent = `1년 ≈ ${+(12 / speed).toFixed(2)}초 · 중요한 결정이 오면 시간이 멈춰요`;
+  $("spdNote").textContent = `1년 ≈ ${+(36 / speed).toFixed(2)}초 · 중요한 결정이 오면 시간이 멈춰요`;
   $("spd").innerHTML = SPEEDS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === speed}">${v}배</button>`).join("");
 }
 function schedule() {

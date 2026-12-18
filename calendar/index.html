@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>달력 탐정</title>
+<meta name="claude:search" content="탁상 달력을 보며 요일(Sunday~Saturday), 달(January~December), 날짜(first, twenty-first 등 서수)를 영어로 읽고 듣고 찾는 영어 게임입니다. 소리만 듣고 푸는 듣기 모드가 있고 1~6모둠이 겨룹니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 탁상 달력: 세이지빛 책상, 링 제본, 일요일은 토마토빛 */
+:root{
+  --bg:#DCE6D8;--panel:#FFFFFF;--ink:#28332A;--muted:#5F6E61;--line:#C6D3C2;--acc:#2F7A55;
+  --sun:#D9473B;--sat:#3366CC;--paper:#FFFDF8;--ring:#8C969A;--ok:#178A52;--no:#C8423A;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+.en{font-family:Fredoka,Jua,sans-serif;font-weight:600}
+main{max-width:1120px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid #E6A42A;outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:18px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}.lab:first-child{margin-top:0}
+.lvdesc{color:var(--muted);font-size:16px;margin-top:6px}
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:18px Jua,sans-serif;color:var(--ink);width:100%;padding:8px 0}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:16px}
+.words span{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:2px 0}
+.words b{font:600 17px Fredoka,sans-serif}
+
+/* 달력 */
+.cal{position:relative;background:var(--paper);border-radius:6px 6px 16px 16px;padding:34px 16px 16px;box-shadow:0 2px 0 #E9E4D6,0 4px 0 #DCD6C6,0 6px 0 #CFC8B6,0 14px 24px rgb(40 51 42 / .18)}
+.cal::before{content:"";position:absolute;left:8%;right:8%;top:-10px;height:30px;background:radial-gradient(circle at 50% 60%,var(--bg) 0 6px,transparent 7px) 0 0/34px 30px repeat-x}
+.cal::after{content:"";position:absolute;left:8%;right:8%;top:-16px;height:28px;background:linear-gradient(90deg,transparent 12px,var(--ring) 12px 22px,transparent 22px) 0 0/34px 28px repeat-x;border-radius:6px;opacity:.9}
+.calHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;padding:0 4px}
+.calHead .mo{font:600 clamp(30px,4.4vw,42px)/1 Fredoka,Jua,sans-serif;color:var(--acc)}
+.calHead .yr{font:500 20px Fredoka,sans-serif;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.grid .dh{text-align:center;font:400 17px Jua,sans-serif;padding:4px 0;border-bottom:2px solid var(--line)}
+.grid .dh.s0,.grid .d.s0 .num{color:var(--sun)}
+.grid .dh.s6,.grid .d.s6 .num{color:var(--sat)}
+.grid .d{position:relative;aspect-ratio:1.15;border:0;border-radius:8px;background:none;padding:4px 6px;min-height:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;font:500 clamp(16px,2vw,21px)/1 Fredoka,sans-serif;color:var(--ink)}
+.grid .d.pick{cursor:pointer}
+.grid .d.pick:hover{background:#EEF4EC}
+.grid .d.blank{visibility:hidden}
+.grid .d .stk{position:absolute;right:4px;bottom:2px;font-size:clamp(20px,2.6vw,28px);line-height:1}
+.grid .d.mark{background:#FFE58A;box-shadow:inset 0 0 0 3px #E6A42A}
+.grid .d.right{background:#BFE8CD;box-shadow:inset 0 0 0 3px var(--ok)}
+.grid .d.wrong{background:#F7C9C4;box-shadow:inset 0 0 0 3px var(--no)}
+.months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.months button{min-height:64px;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;background:var(--paper)}
+.months button small{font:15px "Gowun Dodum",sans-serif;color:var(--muted)}
+.months button.right{background:#BFE8CD;border-color:var(--ok)}
+.months button.wrong{background:#F7C9C4;border-color:var(--no)}
+.months button:disabled{opacity:.85}.months button.right:disabled,.months button.wrong:disabled{opacity:1}
+
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.tm{border-radius:12px;padding:4px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:17px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
+.status{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--muted)}
+.arena{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px;align-items:start;margin-top:22px}
+@media(max-width:860px){.arena{grid-template-columns:minmax(0,1fr)}}
+.qcard{background:var(--panel);border-radius:18px;border:2px solid var(--line);padding:20px}
+.qtext{font:600 clamp(26px,3.2vw,34px)/1.25 Fredoka,Jua,sans-serif;margin:4px 0 4px}
+.qko{color:var(--muted);font-size:16px;min-height:1.5em}
+.speak{display:inline-flex;align-items:center;gap:6px;font-size:17px;margin-top:8px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.choices button{font:600 23px Fredoka,Jua,sans-serif;min-height:58px}
+.choices button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.choices button.wrong{background:var(--no);border-color:var(--no);color:#fff}
+.choices button:disabled.right,.choices button:disabled.wrong{opacity:1}
+.hint{margin-top:12px;color:var(--muted);font-size:16px}
+.fb{min-height:56px;margin-top:14px}
+.fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:2px 0 0}
+.fb .en{font-size:21px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--paper);border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>달력 탐정</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">무엇을 찾을까요?</div><div class="row" id="mBtns"></div>
+      <div class="lvdesc" id="mDesc"></div>
+      <div class="lab">문제 보기</div><div class="row" id="vBtns"></div>
+      <div class="lvdesc" id="vDesc"></div>
+      <div class="lab">모둠마다 몇 문제?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">수사 시작</button></div>
+    </div>
+    <div class="box">
+      <div class="lab" id="wordsTitle">이 낱말이 나와요</div>
+      <div class="words" id="words"></div>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="status"><span id="who"></span><span id="progress"></span></div>
+    <div class="arena">
+      <div id="board"></div>
+      <div class="qcard">
+        <div id="qArea"></div>
+        <div class="fb" id="fb"></div>
+        <div class="row" style="margin-top:8px"><button class="main" id="nextBtn" hidden>다음 문제</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">명탐정</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DKO = ["일", "월", "화", "수", "목", "금", "토"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ONES = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"];
+const ordWord = n => n <= 20 ? ONES[n] : n === 30 ? "thirtieth" : (n < 30 ? "twenty-" : "thirty-") + ONES[n % 10];
+const ordNum = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const eun = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? "은" : "는");
+const EVENTS = [["🎂", "Mina's birthday", "미나의 생일"], ["⚽", "the soccer game", "축구 경기"], ["🎉", "the party", "파티"], ["🏊", "swimming class", "수영 수업"], ["🎹", "the piano concert", "피아노 연주회"], ["🏕️", "the camping trip", "캠핑 여행"], ["🎨", "art class", "미술 수업"], ["🦷", "the dentist", "치과 가는 날"]];
+const MODES = [["요일", "Sunday부터 Saturday까지 요일을 찾아요. 달력 위쪽 요일은 우리말로 적혀 있어요."], ["달", "January부터 December까지 열두 달의 이름을 찾아요."], ["날짜", "first, second, twenty-first처럼 날짜를 읽고 찾아요."]];
+const VIEWS = [["글 + 소리", "문제를 글로 보여 주고 읽어 줘요."], ["소리만", "문제를 소리로만 들려줘요. 🔊 버튼으로 다시 들을 수 있어요."]];
+
+let setup = { n: 4, names: [], mode: 0, view: 0, per: 4 };
+let G = null, ac;
+const YEAR = new Date().getFullYear();
+function tone(f, d = .12, type = "sine", t0 = 0) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.07, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) {} }
+function say(text) { try { const s = window.speechSynthesis; if (!s) return; s.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = .85; const v = s.getVoices().find(v => /^en[-_]US/i.test(v.lang)); if (v) u.voice = v; s.speak(u); } catch (e) {} }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("mBtns", MODES.map((m, i) => [i, m[0]]), "mode");
+  opt("vBtns", VIEWS.map((m, i) => [i, m[0]]), "view");
+  opt("qBtns", [[3, "3문제"], [4, "4문제"], [6, "6문제"]], "per");
+  $("mDesc").textContent = MODES[setup.mode][1];
+  $("vDesc").textContent = VIEWS[setup.view][1];
+  const list = setup.mode === 0 ? DAYS.map((d, i) => [d, DKO[i] + "요일"]) : setup.mode === 1 ? MONTHS.map((m, i) => [m, i + 1 + "월"]) : [1, 2, 3, 4, 5, 11, 12, 20, 21, 22, 23, 30, 31].map(n => [`${ordNum(n)} (${ordWord(n)})`, n + "일"]);
+  $("words").innerHTML = list.map(([e, k]) => `<span><b>${e}</b>${k}</span>`).join("");
+  $("words").style.gridTemplateColumns = setup.mode === 2 ? "1fr" : "1fr 1fr";
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+const first = m => new Date(YEAR, m, 1).getDay();
+const daysIn = m => new Date(YEAR, m + 1, 0).getDate();
+const dow = (m, d) => new Date(YEAR, m, d).getDay();
+/* 문제: kind = 'choose' (보기 고르기) | 'cell' (달력 칸 누르기) | 'month' (열두 달 판 누르기) */
+function makeQ(mode) {
+  const m = rnd(12), n = daysIn(m);
+  if (mode === 0) {
+    if (rnd(2)) {
+      const d = 1 + rnd(n), w = dow(m, d);
+      const opts = shuffle([w, ...shuffle([0, 1, 2, 3, 4, 5, 6].filter(x => x !== w)).slice(0, 3)]);
+      return { m, kind: "choose", mark: d, en: `What day is it?`, ko: "노란 칸은 무슨 요일일까요?", opts: opts.map(x => DAYS[x]), ans: DAYS[w], line: `It's ${DAYS[w]}.`, monthTitle: "en" };
+    }
+    const w = rnd(7);
+    return { m, kind: "cell", test: (mm, d) => dow(mm, d) === w, en: `Find a ${DAYS[w]}.`, ko: `${DAYS[w]}인 날을 아무거나 하나 눌러요.`, koHide: "들은 요일인 날을 아무거나 하나 눌러요.", line: `${DAYS[w]} is ${DKO[w]}요일.`, ansDay: w, monthTitle: "en" };
+  }
+  if (mode === 1) {
+    const t = rnd(3);
+    if (t === 0) { const opts = shuffle([m, ...shuffle([...Array(12).keys()].filter(x => x !== m)).slice(0, 3)]); return { m, kind: "choose", en: "What month is it?", ko: "이 달력은 몇 월일까요?", opts: opts.map(x => MONTHS[x]), ans: MONTHS[m], line: `It's ${MONTHS[m]}.`, monthTitle: "ko" }; }
+    if (t === 1) { const nx = (m + 1) % 12; const opts = shuffle([nx, ...shuffle([...Array(12).keys()].filter(x => x !== nx && x !== m)).slice(0, 3)]); return { m, kind: "choose", en: `What comes after ${MONTHS[m]}?`, ko: `${MONTHS[m]} 다음 달은?`, opts: opts.map(x => MONTHS[x]), ans: MONTHS[nx], line: `${MONTHS[nx]} comes after ${MONTHS[m]}.`, monthTitle: "hide", months: true }; }
+    return { m, kind: "month", en: `Touch ${MONTHS[m]}.`, ko: `‘${MONTHS[m]}’ 달을 찾아 눌러요.`, koHide: "들은 달을 찾아 눌러요.", ans: m, line: `${MONTHS[m]} is ${m + 1}월.`, monthTitle: "hide", months: true };
+  }
+  const d = 1 + rnd(n), ev = pick(EVENTS);
+  if (rnd(2)) {
+    const near = [d - 10, d + 10, d - 1, d + 1, d + 20, d - 20, d + 2].filter(x => x >= 1 && x <= n && x !== d);
+    const opts = shuffle([d, ...shuffle([...new Set(near)]).slice(0, 3)]);
+    return { m, kind: "choose", sticker: [d, ev[0]], en: `When is ${ev[1]}?`, ko: `${eun(ev[2])} 언제일까요?`, opts: opts.map(x => `${MONTHS[m]} ${ordNum(x)}`), ans: `${MONTHS[m]} ${ordNum(d)}`, line: `It's on ${MONTHS[m]} ${ordWord(d)}.`, monthTitle: "en", speakOpts: true };
+  }
+  return { m, kind: "cell", test: (mm, dd) => dd === d, en: `Find ${MONTHS[m]} ${ordNum(d)}.`, speakText: `Find ${MONTHS[m]} the ${ordWord(d)}.`, ko: `‘${MONTHS[m]} ${ordNum(d)}’ 날짜를 찾아 눌러요.`, koHide: "들은 날짜를 찾아 눌러요.", ansDate: d, line: `${MONTHS[m]} ${ordNum(d)} = ${MONTHS[m]} the ${ordWord(d)} (${m + 1}월 ${d}일)`, monthTitle: "en" };
+}
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })), k: 0, total: setup.n * setup.per, mode: setup.mode, view: setup.view };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newQ() {
+  let Q, tries = 0;
+  do { Q = makeQ(G.mode); } while (G.Q && Q.en === G.Q.en && tries++ < 5);
+  G.Q = Q; G.res = null; G.pick = null; render(); setTimeout(() => G && G.Q === Q && speakQ(), 300);
+}
+function speakQ() { const Q = G.Q; say(Q.speakText || Q.en); }
+function calendarHtml(Q) {
+  const m = Q.m, f = first(m), n = daysIn(m);
+  const title = Q.monthTitle === "ko" ? `<span class="mo">${m + 1}월</span>` : `<span class="mo">${MONTHS[m]}</span>`;
+  let h = `<div class="cal"><div class="calHead">${title}<span class="yr">${YEAR}</span></div><div class="grid">` + DKO.map((d, i) => `<div class="dh s${i}">${d}</div>`).join("");
+  for (let i = 0; i < f; i++) h += `<button class="d blank" tabindex="-1" aria-hidden="true"></button>`;
+  for (let d = 1; d <= n; d++) {
+    const w = (f + d - 1) % 7; let c = `d s${w}`;
+    if (Q.mark === d) c += " mark";
+    if (Q.kind === "cell") {
+      if (!G.res) c += " pick";
+      else if (Q.test(m, d) && (Q.ansDate || G.pick === d || (G.res === "no" && Q.ansDay != null))) c += " right";
+      if (G.res && G.pick === d && !Q.test(m, d)) c += " wrong";
+    }
+    const stk = Q.sticker && Q.sticker[0] === d ? `<span class="stk" aria-hidden="true">${Q.sticker[1]}</span>` : "";
+    h += `<button class="${c}" data-d="${d}" ${Q.kind === "cell" && !G.res ? "" : "tabindex=-1"} aria-label="${m + 1}월 ${d}일 ${DKO[w]}요일"><span class="num">${d}</span>${stk}</button>`;
+  }
+  return h + `</div></div>`;
+}
+function monthsHtml(Q) {
+  return `<div class="cal"><div class="calHead"><span class="mo">${YEAR}</span><span class="yr">12 months</span></div><div class="months">${MONTHS.map((mn, i) => { let c = ""; if (Q.kind === "month" && G.res) { if (i === Q.ans) c = "right"; else if (i === G.pick) c = "wrong"; } const showEn = Q.kind !== "month" || G.res; return `<button data-mo="${i}" class="${c}" ${Q.kind === "month" && !G.res ? "" : "disabled"}><span class="en" style="font-size:${showEn ? 19 : 26}px">${showEn ? mn.slice(0, 3) : i + 1 + "월"}</span>${showEn ? `<small>${i + 1}월</small>` : ""}</button>`; }).join("")}</div></div>`;
+}
+function render() {
+  const t = team(), Q = G.Q, hide = G.view === 1 && !G.res;
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
+  $("who").innerHTML = `<b style="color:${t.c}">${esc(t.name)}</b> 차례`;
+  $("progress").textContent = `${G.k + 1} / ${G.total}번째 문제`;
+  $("board").innerHTML = Q.months ? monthsHtml(Q) : calendarHtml(Q);
+  let h = `<div class="qtext">${hide ? "🔊 잘 들어 보세요" : esc(Q.en)}</div><div class="qko">${hide && Q.koHide ? esc(Q.koHide) : hide ? "" : esc(Q.ko)}</div><button class="speak" id="speakBtn">🔊 다시 듣기</button>`;
+  if (Q.kind === "choose") h += `<div class="choices" id="ch">${Q.opts.map(o => { let c = ""; if (G.res) { if (o === Q.ans) c = "right"; else if (o === G.pick) c = "wrong"; } return `<button data-o="${esc(o)}" class="${c}" ${G.res ? "disabled" : ""}>${esc(o)}</button>`; }).join("")}</div>`;
+  else h += `<div class="hint">${Q.kind === "month" ? "왼쪽 열두 달 판에서 눌러요." : "왼쪽 달력에서 날짜를 눌러요."}</div>`;
+  $("qArea").innerHTML = h;
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 문제");
+  if (!G.res) $("fb").innerHTML = "";
+}
+function judge(ok, picked) {
+  if (G.res) return;
+  G.pick = picked; G.res = ok ? "ok" : "no";
+  if (ok) { team().score++; [784, 988, 1175].forEach((f, i) => tone(f, .12, "triangle", i * .08)); } else tone(170, .3, "square");
+  render();
+  const Q = G.Q;
+  $("fb").innerHTML = `<h2 class="${ok ? "ok" : "no"}">${ok ? "Great! +1" : "다시 볼까요?"}</h2><p class="en">${esc(Q.line)}</p>`;
+  setTimeout(() => say(Q.line.replace(/\(.*\)/, "").replace(/=.*/, "")), 400);
+  $("nextBtn").focus();
+}
+$("qArea").onclick = e => {
+  if (e.target.closest("#speakBtn")) return G && speakQ();
+  const b = e.target.closest("#ch button"); if (!b || !G || G.res) return;
+  judge(b.dataset.o === G.Q.ans, b.dataset.o);
+};
+$("board").onclick = e => {
+  if (!G || G.res) return;
+  const Q = G.Q, d = e.target.closest(".d.pick"), mo = e.target.closest("[data-mo]");
+  if (Q.kind === "cell" && d) { const dd = +d.dataset.d; judge(Q.test(Q.m, dd), dd); }
+  else if (Q.kind === "month" && mo) { const i = +mo.dataset.mo; judge(i === Q.ans, i); }
+};
+function next() { G.k++; if (G.k >= G.total) return finish(); newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score} / ${setup.per}` : tie ? "공동 1등!" : r[0].name;
+  $("winner").style.color = tie || G.tm.length === 1 ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="jua" style="font-size:22px">${t.score}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; try { speechSynthesis.cancel(); } catch (e) {} show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G: G && { ...G, Q: null } }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); newQ(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

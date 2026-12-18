@@ -78,6 +78,11 @@ form small{color:var(--muted);font-size:15px}
 .modes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .modes button{background:var(--card);color:var(--ink);padding:8px 20px;font-size:21px;box-shadow:0 4px 0 light-dark(#e6b800,#101a40)}
 .modes button[aria-pressed=true]{background:var(--sup);color:var(--sup-ink);box-shadow:0 4px 0 var(--acc)}
+.typein{grid-column:1/-1;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.typein input{width:min(240px,100%);font:inherit;font-size:40px;text-align:center;padding:8px 10px;border-radius:18px;border:3px solid var(--sup);background:var(--card);color:var(--ink)}
+.typein input:focus{outline:none;border-color:var(--sup,#333)}
+.typein input.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.typein input.no{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -91,6 +96,7 @@ form small{color:var(--muted);font-size:15px}
       <h2 id="heroT">틀리면 바로 탈락!</h2>
       <p id="heroP"></p>
       <div class="modes" id="modes" role="group" aria-label="문제 수"><button data-c="0">무제한</button><button data-c="10">10문제</button><button data-c="15">15문제</button><button data-c="20">20문제</button></div>
+      <div class="modes" id="ansModes" role="group" aria-label="답하는 방법" style="margin-top:10px"><button data-a="0">객관식</button><button data-a="1">주관식 (직접 쓰기)</button></div>
       <div class="row" style="margin-top:24px"><button class="btn go" id="startBtn">시작하기</button></div>
       <div class="row" style="margin-top:18px"><button class="btn alt" id="shareHome">친구에게 공유하기</button></div>
       <div class="share" id="shareMsgHome" aria-live="polite"></div>
@@ -134,6 +140,7 @@ const fmt=ms=>{if(!(ms>=0)||ms===Infinity)return '';const s=ms/1000,m=Math.floor
 const cmp=(x,y)=>y.score-x.score||(x.ms??Infinity)-(y.ms??Infinity)||x.ts-y.ts;
 
 let CNT=0;try{CNT=okCnt(localStorage.getItem(CKEY))}catch(e){}
+let SUB=0;try{SUB=+localStorage.getItem('gugu-sub')===1?1:0}catch(e){}
 let S={screen:'home',cnt:CNT,i:0,score:0,miss:0,ms:0,q:null,picked:null,last:null,saved:null};
 let timer=null,qT0=0,shared=[],local=[],db=null,dbOk=false;
 try{local=JSON.parse(localStorage.getItem(LKEY)||'[]').map(r=>({...r,cnt:okCnt(r.cnt)}))}catch(e){}
@@ -158,13 +165,15 @@ function show(s){S.screen=s;for(const id of['home','play','result'])$(id).classL
 
 function renderModes(){
   for(const b of $('modes').children)b.setAttribute('aria-pressed',+b.dataset.c===CNT);
+  for(const b of $('ansModes').children)b.setAttribute('aria-pressed',+b.dataset.a===SUB);
   $('heroT').textContent=CNT?`${CNT}문제 도전!`:'틀리면 바로 탈락!';
   $('heroP').textContent=(CNT?`${CNT}문제를 끝까지 풀어요. 틀려도 계속 갈 수 있어요!`:'끝없이 이어지는 문제! 한 번이라도 틀리면 탈락이에요.')+' 맞힐수록 시간이 짧아지고, 20번째 문제부터는 1~10단이 섞여 나와요. 랭킹은 모드마다 따로, 맞힌 개수가 같으면 더 빨리 푼 사람이 위예요. 키보드 1~4로도 고를 수 있어요.';
 }
+function setSub(a){SUB=+a===1?1:0;try{localStorage.setItem('gugu-sub',SUB)}catch(e){}renderModes();renderAll()}
 function setMode(c){CNT=okCnt(c);try{localStorage.setItem(CKEY,CNT)}catch(e){}renderModes();renderAll()}
 
-function start(){clearInterval(timer);S={screen:'play',cnt:CNT,i:0,score:0,miss:0,ms:0,q:null,picked:null,last:null,saved:null};nextQ()}
-function nextQ(){S.q=makeQ(S.i);S.picked=null;renderQ()}
+function start(){clearInterval(timer);S={screen:'play',cnt:CNT,sub:SUB,i:0,score:0,miss:0,ms:0,q:null,picked:null,last:null,saved:null};nextQ()}
+function nextQ(){S.q=makeQ(S.i);if(S.sub)S.q.time+=3;S.picked=null;renderQ()}
 // 답을 고른 뒤: 끝났으면 결과로, 아니면 다음 문제로
 const isDone=()=>S.cnt?S.i>=S.cnt:S.picked!==S.q.ans;
 function afterPick(){if(S.screen!=='play')return;if(isDone())gameOver();else nextQ()}
@@ -176,17 +185,25 @@ function renderQ(){
   $('stage').textContent=`${S.cnt?`${S.i+1}번째 문제 · `:''}${stage(S.i).name} · ${q.time}초`;
   $('q').innerHTML=`${q.a} × ${q.b} = <b>?</b>`;
   $('fb').textContent='';
+  if(S.sub){
+    $('opts').innerHTML=`<div class="typein"><input id="typeIn" inputmode="numeric" autocomplete="off" maxlength="3" aria-label="답 쓰기"><button class="btn" id="typeBtn" type="button">확인</button></div>`;
+    const ti=$('typeIn');setTimeout(()=>ti.focus(),20);
+    ti.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitTyped()}});
+    $('typeBtn').addEventListener('click',submitTyped);
+  }else
   $('opts').innerHTML=q.opts.map((o,n)=>`<button class="opt" data-v="${o}"><kbd>${n+1}</kbd>${o}</button>`).join('');
   clearInterval(timer);
   const t0=qT0=Date.now(),T=q.time*1000;$('tfill').style.width='100%';
   timer=setInterval(()=>{const left=T-(Date.now()-t0);$('tfill').style.width=Math.max(0,left/T*100)+'%';if(left<=0)pick(-1)},50);
 }
 
+function submitTyped(){const ti=$('typeIn');if(!ti||ti.disabled)return;const v=parseInt(ti.value.replace(/\D/g,''),10);if(isNaN(v))return;pick(v)}
 function pick(v){
   if(S.picked!=null||S.screen!=='play')return;
   clearInterval(timer);
   const q=S.q,ok=v===q.ans;S.picked=v;
-  for(const b of $('opts').children){
+  if(S.sub){const ti=$('typeIn');if(ti){ti.disabled=true;$('typeBtn').disabled=true;ti.classList.add(ok?'ok':'no');if(v===-1)ti.value=''}}
+  else for(const b of $('opts').children){
     const n=+b.dataset.v;b.disabled=true;
     b.classList.add(n===q.ans?'ok':n===v?'no':'dim');
   }
@@ -211,13 +228,13 @@ function gameOver(){S.screen='result';renderResult()}
 function board(){
   const seen=new Set(shared.map(r=>r.id));
   return shared.concat(local.filter(r=>!seen.has(r.id)).map(r=>({...r,localOnly:true})))
-    .filter(r=>r.cnt===CNT).sort(cmp).slice(0,10);
+    .filter(r=>r.cnt===CNT&&(r.sub?1:0)===SUB).sort(cmp).slice(0,10);
 }
 function rankOf(score,ms){const me={score,ms,ts:Infinity},b=board(),i=b.findIndex(r=>cmp(me,r)<0);return i>=0?i+1:b.length<10?b.length+1:0}
 
 function renderRank(el){
   const b=board();
-  el.innerHTML=`<h3>명예의 전당 TOP 10 · ${mname(CNT)}<small>${dbOk?'모두의 기록':'이 기기의 기록'}</small></h3>`+
+  el.innerHTML=`<h3>명예의 전당 TOP 10 · ${mname(CNT)}${SUB?' · 주관식':''}<small>${dbOk?'모두의 기록':'이 기기의 기록'}</small></h3>`+
     (b.length?`<ol>${b.map((r,i)=>`<li class="${r.id===S.saved?'me':''}"><span class="n">${i+1}</span><span class="nm">${esc(r.name)}${r.localOnly&&dbOk?'<em>이 기기</em>':''}</span><span class="sc">${Number(r.score)||0}개<small>${fmt(r.ms)||'-'}</small></span></li>`).join('')}</ol>`:'<p class="empty">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</p>');
 }
 function renderAll(){
@@ -246,11 +263,11 @@ async function save(e){
   const name=$('nameIn').value.trim().slice(0,12);
   if(!name){$('saveMsg').textContent='이름을 입력해 주세요.';$('nameIn').focus();return}
   $('saveBtn').disabled=true;
-  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,cnt:S.cnt,score:S.score,ms:Math.round(S.ms),ts:Date.now()};
+  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,cnt:S.cnt,sub:S.sub?1:0,score:S.score,ms:Math.round(S.ms),ts:Date.now()};
   try{localStorage.setItem(NKEY,name)}catch(e){}
   let ok=false;
-  if(db){try{await db.doc('scores/'+rec.id).set({name,cnt:rec.cnt,score:rec.score,ms:rec.ms,ts:rec.ts});ok=true;if(!shared.some(r=>r.id===rec.id))shared.push(rec)}catch(err){}}
-  if(!ok){local.push(rec);local=MODES.flatMap(c=>local.filter(r=>r.cnt===c).sort(cmp).slice(0,10));try{localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){}}
+  if(db){try{await db.doc('scores/'+rec.id).set({name,cnt:rec.cnt,sub:rec.sub,score:rec.score,ms:rec.ms,ts:rec.ts});ok=true;if(!shared.some(r=>r.id===rec.id))shared.push(rec)}catch(err){}}
+  if(!ok){local.push(rec);local=MODES.flatMap(c=>[0,1].flatMap(u=>local.filter(r=>r.cnt===c&&(r.sub?1:0)===u).sort(cmp).slice(0,10)));try{localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){}}
   S.saved=rec.id;
   $('nameForm').classList.add('hide');
   renderAll();
@@ -262,7 +279,7 @@ async function connect(){
     db=await window.claude?.use?.('db');if(!db)return;
     db.collection('scores').onSnapshot(snap=>{
       dbOk=true;
-      shared=snap.docs.map(d=>{const x=d.data()||{};return {id:d.id,name:String(x.name||'?').slice(0,12),cnt:okCnt(x.cnt),score:Number(x.score)||0,ms:Number.isFinite(+x.ms)&&x.ms!==null?+x.ms:undefined,ts:Number(x.ts)||0}});
+      shared=snap.docs.map(d=>{const x=d.data()||{};return {id:d.id,name:String(x.name||'?').slice(0,12),cnt:okCnt(x.cnt),sub:Number(x.sub)===1?1:0,score:Number(x.score)||0,ms:Number.isFinite(+x.ms)&&x.ms!==null?+x.ms:undefined,ts:Number(x.ts)||0}});
       renderAll();
     },()=>{dbOk=false;renderAll()});
   }catch(e){db=null}
@@ -283,15 +300,16 @@ $('again').addEventListener('click',start);
 $('toHome').addEventListener('click',()=>{clearInterval(timer);show('home');renderAll()});
 $('nameForm').addEventListener('submit',save);
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.c)});
+$('ansModes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSub(b.dataset.a)});
 $('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b&&!b.disabled)pick(+b.dataset.v)});
 addEventListener('keydown',e=>{
-  if(S.screen!=='play'||S.picked!=null)return;
+  if(S.screen!=='play'||S.picked!=null||S.sub)return;
   const n=+e.key;if(n>=1&&n<=4){const b=$('opts').children[n-1];if(b)pick(+b.dataset.v)}
 });
 
 window.claude?.hot?.snapshot?.(()=>S);
 function boot(d){
-  const fix=x=>{x.cnt=okCnt(x.cnt);x.ms=x.ms||0;x.miss=x.miss||0;x.i=x.i??x.score;CNT=x.cnt;return x};
+  const fix=x=>{x.cnt=okCnt(x.cnt);SUB=x.sub?1:0;x.ms=x.ms||0;x.miss=x.miss||0;x.i=x.i??x.score;CNT=x.cnt;return x};
   if(d&&d.screen==='result'&&d.q){S=fix(d);renderModes();renderResult()}
   else if(d&&d.screen==='play'&&d.q){S=fix(d);renderModes();renderAll();if(S.picked!=null)afterPick();else renderQ()}
   else{renderModes();renderAll();show('home')}

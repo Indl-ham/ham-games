@@ -65,6 +65,16 @@ button:disabled{cursor:default}
 .cell.miss{border:3px dashed var(--main)}
 .cell.bad{animation:sh .35s}
 @keyframes sh{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.bo-off .bo{display:none!important}
+#play.tv .ball{width:clamp(240px,36vw,400px)}
+#play.tv .ball span{font-size:clamp(44px,8vw,96px)}
+#play.tv .callinfo .ans{font-size:34px}#play.tv .callinfo .ans b{font-size:56px}
+.pool h3{margin:0 0 10px;font-size:22px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pool h3 small{font-size:16px;color:var(--muted);font-family:"Gowun Dodum",sans-serif}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px}
+.pgrid span{display:grid;place-items:center;height:48px;border-radius:12px;background:var(--soft);border:2px solid var(--line);font:24px Jua,sans-serif}
+.pgrid span.seen{background:var(--main);border-color:var(--main);color:#fff}
+.pgrid span.now{box-shadow:0 0 0 4px var(--acc)}
 .past{margin-top:16px;color:var(--muted);font-size:15px}
 #end{text-align:center}
 #end h2{font-size:clamp(36px,7vw,56px);margin:4px 0;line-height:1.1}
@@ -85,16 +95,23 @@ button:disabled{cursor:default}
 
   <section id="setup">
     <div class="panel">
-      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
-      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">진행 방식</div><div class="row" id="mBtns"></div>
+      <div class="lab bo">모둠 수</div><div class="row bo" id="nBtns"></div>
+      <div class="lab bo">모둠 이름</div><div class="names bo" id="names"></div>
       <div class="lab">문제 종류</div><div class="row" id="tBtns"></div>
-      <div class="lab">빙고판 크기</div><div class="row" id="kBtns"></div>
-      <div class="lab">몇 줄이면 빙고?</div><div class="row" id="lBtns"></div>
+      <div class="lab bo">빙고판 크기</div><div class="row bo" id="kBtns"></div>
+      <div class="lab bo">몇 줄이면 빙고?</div><div class="row bo" id="lBtns"></div>
       <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">게임 시작</button></div>
     </div>
     <div class="panel rules">
       <div class="lab">이렇게 해요</div>
-      <ol>
+      <ol id="rulesCall" hidden>
+        <li>TV에는 <b>문제만</b> 나와요. 빙고판은 학생들이 <b>종이</b>에 직접 그려요.</li>
+        <li>화면의 <b>‘빙고판에 쓸 수’</b> 목록에서 마음에 드는 수를 골라 빈칸을 채워요.</li>
+        <li><b>정답 보기</b>로 답을 확인하고, <b>다음 문제</b>로 넘어가요. 키보드 <b>스페이스</b>를 누르면 ‘정답 보기 → 다음 문제’ 순서로 진행돼요.</li>
+        <li>나온 답은 목록에 색칠돼요. 누가 ‘빙고!’를 외치면 목록과 맞춰 확인해요.</li>
+      </ol>
+      <ol id="rulesPlay">
         <li>모둠마다 숫자가 적힌 <b>빙고판</b>을 받아요. 모든 판에 <b>같은 숫자들이 자리만 다르게</b> 들어 있어서 공평해요.</li>
         <li>가운데 공에 <b>계산 문제</b>가 나와요. 답을 구해서, 내 판에 그 숫자가 있으면 눌러 칠해요.</li>
         <li>틀린 숫자를 누르면 칠해지지 않아요. 가끔은 <b>어느 판에도 없는 답</b>이 나와요. 그때는 누르지 말고 기다려요.</li>
@@ -114,6 +131,7 @@ button:disabled{cursor:default}
       </div>
     </div>
     <div class="boards" id="boards"></div>
+    <div class="panel pool" id="pool" hidden><h3>빙고판에 쓸 수 <small id="poolNote"></small></h3><div class="pgrid" id="pgrid"></div></div>
     <div class="past" id="past"></div>
   </section>
 
@@ -148,7 +166,7 @@ const TYPES = {
                        const opts = [...f]; if (n >= 20) { const a = rnd(10, n - 10); opts.push(`${a}+${n - a}`); } if (n <= 89) { const a = rnd(n + 1, 99); opts.push(`${a}−${a - n}`); }
                        return opts[rnd(0, opts.length - 1)]; } },
 };
-let setup = { n: 4, names: [], type: "곱셈", k: 4, lines: 2 };
+let setup = { mode: "play", n: 4, names: [], type: "곱셈", k: 4, lines: 2 };
 let G = null;
 
 let ac;
@@ -159,6 +177,11 @@ function opt(id, list, key) {
   $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; const v = b.dataset.v; setup[key] = isNaN(v) ? v : +v; renderSetup(); };
 }
 function renderSetup() {
+  setup.mode ??= "play";
+  opt("mBtns", [["play", "화면 빙고판으로 하기"], ["call", "제시 전용 (종이 빙고판)"]], "mode");
+  const call = setup.mode === "call";
+  $("setup").classList.toggle("bo-off", call);
+  $("rulesCall").hidden = !call; $("rulesPlay").hidden = call;
   opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
   opt("tBtns", Object.entries(TYPES).map(([k, v]) => [k, v.label]), "type");
   opt("kBtns", [[3, "3×3"], [4, "4×4"], [5, "5×5"]], "k");
@@ -169,6 +192,11 @@ $("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.n
 function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
 
 function startGame() {
+  if (setup.mode === "call") {
+    const pool = TYPES[setup.type].pool().sort((a, b) => a - b);
+    G = { call: true, pool, calls: shuffle([...pool]), ci: -1, prob: "", shown: false, past: [], seen: [], winners: [], tm: [] };
+    show("play"); nextCall(); return;
+  }
   const k = setup.k, cells = k * k;
   // 공평하게: 모든 모둠 판에 같은 수를 자리만 섞어서 넣는다. 판에 없는 수(약 25%)도 가끔 문제로 낸다.
   const all = shuffle(TYPES[setup.type].pool());
@@ -181,7 +209,7 @@ function startGame() {
   show("play"); nextCall();
 }
 function nextCall() {
-  if (G.ci >= 0) G.past.push(`${G.prob}=${G.calls[G.ci]}`);
+  if (G.ci >= 0) { G.past.push(`${G.prob}=${G.calls[G.ci]}`); if (G.call && !G.seen.includes(G.calls[G.ci])) G.seen.push(G.calls[G.ci]); }
   G.tm.forEach(t => t.miss = []);
   G.ci++;
   if (G.ci >= G.calls.length) return finish();
@@ -209,10 +237,16 @@ function mark(ti, ci, el) {
 }
 function reveal() {
   G.shown = true;
+  if (G.call && !G.seen.includes(answer())) G.seen.push(answer());
   G.tm.forEach(t => { t.miss = t.cells.map((v, i) => v === answer() && !t.on.includes(i) ? i : -1).filter(i => i >= 0); });
   render();
 }
 function finish() {
+  if (G.call) {
+    $("winner").textContent = "문제를 모두 냈어요!"; $("winner").style.color = "";
+    $("rank").innerHTML = `<div><span class="nm" style="--c:inherit">문제 ${G.calls.length}개 · 나온 답 ${G.seen.length}개</span></div>`;
+    G.done = true; show("end"); return;
+  }
   const r = G.tm.map((t, i) => ({ ...t, i })).sort((a, b) => {
     const wa = G.winners.indexOf(a.i), wb = G.winners.indexOf(b.i);
     if (wa >= 0 || wb >= 0) return (wa < 0 ? 99 : wa) - (wb < 0 ? 99 : wb);
@@ -224,7 +258,19 @@ function finish() {
 }
 
 function render() {
-  $("prob").textContent = G.prob;
+  $("play").classList.toggle("tv", !!G.call);
+  $("pool").hidden = !G.call; $("boards").hidden = !!G.call;
+  if (G.call) {
+    $("prob").textContent = G.prob;
+    $("cnt").textContent = `${G.ci + 1} / ${G.calls.length}번째 문제`;
+    $("ans").innerHTML = G.shown ? `정답은 <b>${answer()}</b>` : "답을 찾아 내 빙고판에 표시해요!";
+    $("showBtn").disabled = G.shown;
+    $("nextBtn").textContent = G.ci + 1 >= G.calls.length ? "끝내기" : "다음 문제 →";
+    $("poolNote").textContent = `${G.pool.length}개 중에서 골라 써요 · 색칠된 수는 이미 나온 답`;
+    $("pgrid").innerHTML = G.pool.map(v => `<span class="${G.seen.includes(v) ? "seen" : ""}${G.shown && v === answer() ? " now" : ""}">${v}</span>`).join("");
+    $("past").textContent = G.past.length ? "지난 문제: " + G.past.slice(-12).join(" · ") : "";
+    return;
+  }
   $("cnt").textContent = `${G.ci + 1}번째 문제 · 빙고 목표 ${setup.lines}줄`;
   $("ans").innerHTML = G.shown ? `정답은 <b>${answer()}</b>` : "답이 내 판에 있으면 눌러요!";
   $("showBtn").disabled = G.shown;
@@ -238,6 +284,11 @@ function render() {
 $("boards").onclick = e => { const b = e.target.closest("button.cell"); if (b) mark(+b.dataset.t, +b.dataset.i, b); };
 $("showBtn").onclick = reveal;
 $("nextBtn").onclick = () => G.winners.length ? finish() : nextCall();
+// 제시 전용: 스페이스(또는 →)로 정답 보기 → 다음 문제
+addEventListener("keydown", e => {
+  if (!G || !G.call || $("play").hidden || e.target.closest?.("input,textarea")) return;
+  if (e.key === " " || e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); G.shown ? nextCall() : reveal(); }
+});
 $("startBtn").onclick = startGame;
 $("againBtn").onclick = startGame;
 $("setupBtn").onclick = () => { show("setup"); renderSetup(); };

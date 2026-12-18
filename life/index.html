@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인생 시뮬레이터</title>
+<meta name="claude:search" content="0세부터 삶이 끝날 때까지 한 해씩 살아 보는 인생 시뮬레이션 게임. 성별만 고르면 이름·고향·집안·성격·생김새가 무작위로 정해지고, 해마다 할 일을 고르고 사건에 답하며 학교·대학·직업·결혼·은퇴를 겪습니다. 위쪽에 픽셀 그림, 아래에 생애 이력이 쌓입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#2E3A59; --panel:#FDFCF7; --ink:#232B3E; --line:#232B3E; --soft:#E6E9F2; --mute:#6A7390;
+  --acc:#FF6F91; --acc2:#3DB389; --gold:#F5B82E;
+  --hp:#E8505B; --joy:#F5A623; --smart:#4A7BE0; --social:#E46AB5; --fit:#2EAD6B; --art:#8E62D9;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{
+  min-height:100vh;color:var(--ink);font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;
+  background:
+    linear-gradient(90deg,rgb(255 255 255 / .035) 1px,transparent 1px) 0 0/16px 16px,
+    linear-gradient(rgb(255 255 255 / .035) 1px,transparent 1px) 0 0/16px 16px,
+    var(--bg);
+  padding:72px 12px 40px;
+}
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.back-pill{transition:none}}
+
+main{max-width:640px;margin:0 auto;display:grid;gap:14px;text-align:center}
+h1,h2,.big{font-family:"Do Hyeon",system-ui,sans-serif;font-weight:400}
+.box{background:var(--panel);border:3px solid var(--line);border-radius:8px;box-shadow:5px 5px 0 rgb(0 0 0 / .28);padding:16px}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{border:3px solid var(--line);border-radius:8px;background:#fff;padding:10px 14px;box-shadow:3px 3px 0 var(--line);transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 var(--line)}
+.btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+.btn.go{background:var(--acc);color:#fff;font-family:"Do Hyeon";font-size:1.5rem;padding:12px 22px}
+.btn.alt{background:var(--soft)}
+
+/* 시작 화면 */
+#setup h1{font-size:clamp(2.4rem,9vw,3.4rem);line-height:1.05;color:#fff;text-shadow:4px 4px 0 var(--acc)}
+#setup .lead{color:#D5DBEC;margin-top:6px}
+.genders{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.gbtn{display:grid;justify-items:center;gap:6px;padding:14px 8px}
+.gbtn svg{width:96px;height:120px}
+.gbtn b{font-family:"Do Hyeon";font-weight:400;font-size:1.35rem}
+.gbtn[aria-pressed="true"]{background:#FFF0F4;border-color:var(--acc);box-shadow:3px 3px 0 var(--acc)}
+.rand-note{color:var(--mute);font-size:.95rem;margin:12px 0}
+.past h2{font-size:1.3rem;margin-bottom:8px}
+.past ol{list-style:none;display:grid;gap:6px;text-align:left}
+.past li{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:6px;background:var(--soft);font-size:.95rem}
+.past li b{font-family:"Do Hyeon";font-weight:400}
+.past li span:last-child{margin-left:auto;color:var(--mute);white-space:nowrap}
+
+/* 무대 */
+.stage{padding:0;overflow:hidden;position:relative}
+.stage svg{display:block;width:100%;height:auto;image-rendering:pixelated}
+.tag{position:absolute;top:10px;padding:4px 12px;border:3px solid var(--line);border-radius:6px;background:var(--panel)}
+.tag.l{left:10px;text-align:left}
+.tag.r{right:10px;text-align:right}
+.tag .big{font-size:1.9rem;line-height:1}
+.tag small{display:block;color:var(--mute);font-size:.82rem;line-height:1.2}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{padding:3px 10px;border-radius:999px;background:var(--soft);font-size:.92rem;white-space:nowrap}
+.chip.money.neg{background:#FFE1E3;color:#B42335}
+
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;margin-top:12px;text-align:left}
+.stat label{display:flex;justify-content:space-between;font-size:.88rem;color:var(--mute)}
+.stat label b{color:var(--ink)}
+.bar{height:12px;border:2px solid var(--line);border-radius:3px;background:#fff;overflow:hidden}
+.bar i{display:block;height:100%;transition:width .35s}
+@media(max-width:430px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.sec-t{font-family:"Do Hyeon";font-size:1.25rem;margin-bottom:8px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.act{display:grid;gap:2px;padding:8px 6px;justify-items:center}
+.act .ic{font-size:1.5rem;line-height:1.1}
+.act small{color:var(--mute);font-size:.78rem;line-height:1.25}
+.act[aria-pressed="true"]{background:#E5F7EF;border-color:var(--acc2);box-shadow:3px 3px 0 var(--acc2)}
+.life{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.life .btn{padding:7px 12px;font-size:.95rem;background:#FFF7E0}
+.hint{color:var(--mute);font-size:.88rem;margin-top:8px;min-height:1.3em}
+.years{display:flex;gap:10px;justify-content:center;align-items:stretch;flex-wrap:wrap;margin-top:14px}
+
+/* 생애 이력 */
+.hist{text-align:left}
+.hist ol{list-style:none;max-height:340px;overflow:auto;display:grid;gap:2px;padding-right:4px}
+.hist li{display:grid;grid-template-columns:54px 1fr;gap:8px;padding:6px 4px;border-bottom:1px dashed #D4D8E4}
+.hist li .a{font-family:"Do Hyeon";color:var(--acc);text-align:right}
+.hist li.big-ev .t{font-weight:700}
+.hist li.new{animation:flash 1s}
+@keyframes flash{from{background:#FFF2B8}}
+.end .hist ol{max-height:none}
+
+/* 끝 */
+.end h2{font-size:2rem;line-height:1.15}
+.end .cause{color:var(--mute);margin-top:4px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.sum div{background:var(--soft);border-radius:6px;padding:8px}
+.sum b{display:block;font-family:"Do Hyeon";font-weight:400;font-size:1.5rem}
+.achs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.achs span{padding:4px 10px;border:2px solid var(--line);border-radius:6px;background:#FFF7E0;font-size:.92rem}
+
+/* 대화상자 */
+dialog{margin:auto;border:3px solid var(--line);border-radius:10px;box-shadow:6px 6px 0 rgb(0 0 0 / .35);padding:18px;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 32px);background:var(--panel);color:var(--ink);text-align:center}
+dialog::backdrop{background:rgb(20 26 44 / .6)}
+dialog h3{font-family:"Do Hyeon";font-weight:400;font-size:1.5rem}
+dialog p{margin:6px 0 12px}
+.dch{display:grid;gap:8px}
+.dch .btn{text-align:left;display:grid;gap:1px}
+.dch .btn small{color:var(--mute);font-size:.82rem}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}.hist li.new{animation:none}.btn{transition:none}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <!-- 시작 -->
+  <section id="setup">
+    <h1>인생 시뮬레이터</h1>
+    <p class="lead">한 해 한 해, 나만의 삶을 끝까지 살아 봐요.</p>
+    <div class="box" style="margin-top:14px">
+      <div class="sec-t">누구로 태어날까요?</div>
+      <div class="genders" id="gBtns"></div>
+      <p class="rand-note">이름·고향·집안·성격·생김새·타고난 재능은 태어나는 순간 무작위로 정해져요.</p>
+      <button class="btn go" id="bornBtn">태어나기</button>
+    </div>
+    <div class="box past hidden" id="past" style="margin-top:14px"></div>
+  </section>
+
+  <!-- 사는 중 -->
+  <section id="play" class="hidden" style="display:grid;gap:14px">
+    <div class="box stage">
+      <svg id="scene" viewBox="0 0 128 64" shape-rendering="crispEdges" role="img" aria-label="지금 모습"></svg>
+      <div class="tag l"><b class="big" id="nm" style="font-size:1.25rem"></b><small id="stg"></small></div>
+      <div class="tag r"><span class="big" id="ageT"></span><small>나이</small></div>
+    </div>
+    <div class="box">
+      <div class="chips" id="chips"></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="box">
+      <div class="sec-t" id="actT">올해 무엇에 힘쓸까요?</div>
+      <div class="acts" id="acts"></div>
+      <div class="life" id="life"></div>
+      <div class="hint" id="hint"></div>
+      <div class="years">
+        <button class="btn go" id="yearBtn">1년 보내기</button>
+        <button class="btn alt" id="fiveBtn">5년 보내기</button>
+      </div>
+    </div>
+    <div class="box hist">
+      <div class="sec-t">생애 이력</div>
+      <ol id="hist"></ol>
+    </div>
+  </section>
+
+  <!-- 끝 -->
+  <section id="end" class="hidden end" style="display:grid;gap:14px">
+    <div class="box stage"><svg id="scene2" viewBox="0 0 128 64" shape-rendering="crispEdges" role="img" aria-label="밤하늘"></svg></div>
+    <div class="box">
+      <h2 id="endT"></h2>
+      <p class="cause" id="endC"></p>
+      <div class="sum" id="sum"></div>
+      <div class="sec-t">이룬 일</div>
+      <div class="achs" id="achs"></div>
+      <div class="years"><button class="btn go" id="againBtn">새 인생 시작</button></div>
+    </div>
+    <div class="box hist">
+      <div class="sec-t">생애 이력 전체</div>
+      <ol id="hist2"></ol>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><h3 id="dT"></h3><p id="dP"></p><div class="dch" id="dC"></div></dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const R = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = a => a[R(0, a.length - 1)];
+const chance = p => Math.random() < p;
+const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+const wpick = (items, w) => { let t = w.reduce((x, y) => x + y, 0) * Math.random(); for (let i = 0; i < items.length; i++) if ((t -= w[i]) < 0) return items[i]; return items[0]; };
+// 받침에 따라 조사 고르기: j("민준", "이", "가")
+const bat = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 !== 0; };
+const j = (w, a, b) => w + (bat(w) ? a : b);
+const ro = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 !== 0 && c % 28 !== 8 ? "으로" : "로"); };
+const won = m => { const s = m < 0 ? "-" : ""; m = Math.abs(Math.round(m)); const e = Math.floor(m / 10000), r = m % 10000; return s + (e ? `${e}억${r ? " " + r.toLocaleString() + "만" : ""} 원` : `${r.toLocaleString()}만 원`); };
+
+// ---------- 무작위 재료 ----------
+const SUR = "김이박최정강조윤장임한오서신권황안송류홍".split("");
+const NAMES = [
+  ["민준","서준","도윤","예준","시우","하준","주원","지호","준우","건우","현우","우진","선우","은우","유찬","하람","태오","로운","이안","재윤"],
+  ["서연","서윤","지우","하윤","하은","민서","지유","윤서","채원","수아","지아","다은","예린","소율","아린","이서","나은","하린","유나","서아"]
+];
+const randName = g => pick(NAMES[g]);
+const TOWNS = [["바닷가 마을","🌊"],["큰 도시","🏙️"],["산골 마을","⛰️"],["작은 읍내","🏘️"],["섬마을","🏝️"]];
+const WEALTH = ["살림이 빠듯한", "평범한", "넉넉한", "아주 부유한"];
+const PJOBS = ["어부","농부","회사원","선생님","간호사","요리사","택시 기사","가게 사장님","공무원","목수","미용사","화가","의사","경찰관","버스 기사","제빵사"];
+const SEASONS = ["봄","여름","가을","겨울"];
+const PERS = [
+  ["활발한", { social: 8, joy: 3 }], ["차분한", { smart: 6 }], ["호기심 많은", { smart: 4, art: 4 }], ["다정한", { social: 6, joy: 2 }],
+  ["고집 센", { fit: 4, smart: 2 }], ["웃음 많은", { joy: 10 }], ["부지런한", { smart: 3, fit: 3 }], ["느긋한", { hp: 6, joy: 3 }]
+];
+const STATS = [["hp","건강"],["joy","행복"],["smart","똑똑함"],["social","사교성"],["fit","운동"],["art","예술"]];
+const TALENT = { smart: "공부 머리", social: "친구 사귀는 재주", fit: "운동 신경", art: "예술 감각", hp: "튼튼한 몸" };
+const SKINS = ["#FFDCC2","#F5C9A6","#E8B48C","#C98E64","#9C6744"];
+const HAIRC = ["#2B1E16","#43291C","#6E4227","#A8692F","#D7AE62","#8E3A2B"];
+const EYEC = ["#22190F","#3D2A1E","#2F4F7A","#3E6B3A"];
+const SHIRTS = ["#4A7BE0","#E8505B","#F5A623","#2EAD6B","#8E62D9","#E46AB5","#3BB3C4","#F08A4B"];
+const PANTS = ["#34405E","#5B4B8A","#6B4A2F","#2F6B5B","#4B5563"];
+const HSTY = [["short","short","buzz","curly","spiky","bob"],["long","ponytail","bob","curly","long","short"]];
+function randLook(g) {
+  return { skin: R(0, 4), hc: R(0, 5), eye: R(0, 3), shirt: R(0, 7), pants: R(0, 4), hs: pick(HSTY[g]), skirt: g === 1 && chance(.45), g };
+}
+
+// ---------- 직업 ----------
+const MAJORS = [
+  ["인문", 5], ["경영", 5], ["공학", 4], ["자연과학", 4], ["의학", 1, null, 0, 6], ["간호", 3], ["교육", 3], ["예술", 6, "art", 55], ["체육", 7, "fit", 55]
+];
+const JOBS = [
+  { id: "part", n: "편의점 아르바이트", i: "🏪", pay: 2200, req: {}, pl: "shop", c: "#3BB3C4" },
+  { id: "deliv", n: "택배 기사", i: "📦", pay: 3000, req: { fit: 45 }, pl: "city", c: "#8B5E3C" },
+  { id: "farmer", n: "농부", i: "🌾", pay: 2600, req: { fit: 40 }, pl: "farm", c: "#6B8E3A" },
+  { id: "cook", n: "요리사", i: "🍳", pay: 3100, req: { art: 40 }, pl: "shop", c: "#F4F6FA" },
+  { id: "baker", n: "제빵사", i: "🥐", pay: 2900, req: { art: 35 }, pl: "shop", c: "#F4E3C3" },
+  { id: "hair", n: "미용사", i: "✂️", pay: 2800, req: { art: 45, social: 40 }, pl: "shop", c: "#E46AB5" },
+  { id: "bus", n: "버스 기사", i: "🚌", pay: 3400, req: { edu: 1 }, pl: "city", c: "#2EAD6B" },
+  { id: "elec", n: "전기 기술자", i: "🔌", pay: 4000, req: { edu: 1, smart: 45 }, pl: "city", c: "#F5A623" },
+  { id: "office", n: "회사원", i: "💼", pay: 4200, req: { edu: 2 }, pl: "office", c: "#34405E", ranks: true },
+  { id: "teacher", n: "선생님", i: "📚", pay: 4300, req: { edu: 2, major: "교육" }, pl: "school", c: "#4A7BE0" },
+  { id: "pe", n: "체육 코치", i: "⚽", pay: 3800, req: { edu: 2, major: "체육" }, pl: "stadium", c: "#E8505B" },
+  { id: "nurse", n: "간호사", i: "💉", pay: 4400, req: { edu: 2, major: "간호" }, pl: "hosp", c: "#9AD3E6" },
+  { id: "doctor", n: "의사", i: "🩺", pay: 9000, req: { edu: 2, major: "의학", smart: 75 }, pl: "hosp", c: "#F4F6FA" },
+  { id: "dev", n: "프로그래머", i: "💻", pay: 5500, req: { edu: 2, major: "공학", smart: 60 }, pl: "office", c: "#3BB3C4", ranks: true },
+  { id: "sci", n: "과학자", i: "🔬", pay: 5200, req: { edu: 2, major: "자연과학", smart: 75 }, pl: "office", c: "#F4F6FA" },
+  { id: "arch", n: "건축가", i: "📐", pay: 5000, req: { edu: 2, major: "공학", art: 50 }, pl: "office", c: "#8E62D9" },
+  { id: "biz", n: "마케터", i: "📊", pay: 4800, req: { edu: 2, major: "경영", social: 50 }, pl: "office", c: "#F08A4B", ranks: true },
+  { id: "editor", n: "출판 편집자", i: "📰", pay: 4000, req: { edu: 2, major: "인문" }, pl: "office", c: "#6B4A2F" },
+  { id: "police", n: "경찰관", i: "🚓", pay: 4100, req: { fit: 55, smart: 45 }, pl: "city", c: "#2B3F73" },
+  { id: "fire", n: "소방관", i: "🚒", pay: 4100, req: { fit: 65 }, pl: "city", c: "#E8742C" },
+  { id: "athlete", n: "운동선수", i: "🏅", pay: 4000, req: { fit: 80, maxAge: 30 }, pl: "stadium", c: "#E8505B", vol: "fit" },
+  { id: "painter", n: "화가", i: "🎨", pay: 2600, req: { art: 70 }, pl: "studio", c: "#8E62D9", vol: "art" },
+  { id: "singer", n: "가수", i: "🎤", pay: 3000, req: { art: 65, social: 60 }, pl: "studio", c: "#E46AB5", vol: "art" },
+  { id: "writer", n: "작가", i: "✍️", pay: 2500, req: { smart: 60, art: 55 }, pl: "studio", c: "#6B4A2F", vol: "smart" },
+  { id: "creator", n: "영상 크리에이터", i: "🎬", pay: 2400, req: { social: 60, art: 45 }, pl: "studio", c: "#F5A623", vol: "social" },
+  { id: "owner", n: "가게 사장님", i: "🏬", pay: 4500, req: { money: 5000 }, pl: "shop", c: "#2EAD6B", vol: "social" }
+];
+const JOB = Object.fromEntries(JOBS.map(x => [x.id, x]));
+const RANKS = ["사원", "대리", "과장", "차장", "부장", "이사", "대표"];
+
+// ---------- 업적 ----------
+const ACH = {
+  school: ["🎒", "첫 등교"], captain: ["🎖️", "반장"], award: ["🏆", "상 받기"], univ: ["🎓", "대학 졸업"], firstJob: ["💼", "첫 직장"],
+  dream: ["🌟", "꿈을 이룸"], promo: ["📈", "승진"], marry: ["💍", "결혼"], parent: ["👶", "부모 되기"], grand: ["🧸", "손주 보기"],
+  house: ["🏠", "내 집 마련"], travel: ["✈️", "여행 다섯 번"], famous: ["⭐", "유명해지기"], rich: ["💰", "10억 모으기"],
+  marathon: ["🏃", "마라톤 완주"], book: ["📖", "책 펴내기"], volunteer: ["🤝", "봉사 다섯 번"], pet: ["🐾", "반려동물 가족"],
+  a80: ["🎂", "80세 넘기기"], a100: ["💯", "100세 넘기기"], friend: ["🫶", "평생 친구"]
+};
+
+let S = null;
+let setup = { g: 0 };
+let busy = false;
+const Q = [];
+
+// ---------- 상태 도우미 ----------
+function fx(o) {
+  for (const k in o) {
+    if (k === "money") S.money += o[k];
+    else S[k] = clamp(S[k] + o[k]);
+  }
+}
+function log(t, big) { S.log.push({ a: S.age, t, big: !!big, n: S.log.length }); }
+function give(id) { if (!S.ach.includes(id)) { S.ach.push(id); log(`${ACH[id][0]} 이룬 일: ${ACH[id][1]}`, true); } }
+const once = id => S.once[id] ? false : (S.once[id] = 1, true);
+const studying = () => !!S.edu.stage;
+function stageName() {
+  const a = S.age;
+  if (a <= 2) return "아기";
+  if (a <= 6) return a >= 5 ? "유치원생" : "꼬마";
+  if (a <= 12) return "초등학생";
+  if (a <= 15) return "중학생";
+  if (a <= 18) return "고등학생";
+  if (S.edu.stage === "univ") return `대학생 (${S.edu.major})`;
+  if (S.edu.stage === "tech") return "기술 학교 학생";
+  if (S.job) { const jb = JOB[S.job.id]; return jb.ranks ? `${jb.n} · ${RANKS[Math.min(S.job.rank, RANKS.length - 1)]}` : jb.n; }
+  if (S.retired) return a >= 60 ? (S.g ? "할머니" : "할아버지") : "쉬는 중";
+  return a >= 65 ? (S.g ? "할머니" : "할아버지") : "일을 찾는 중";
+}
+function place() {
+  const a = S.age;
+  if (a <= 4) return "home";
+  if (a <= 18) return "school";
+  if (S.edu.stage) return "univ";
+  if (S.job) return JOB[S.job.id].pl;
+  if (S.retired || a >= 65) return "park";
+  return "home";
+}
+
+// ---------- 태어나기 ----------
+function born(g) {
+  const sur = pick(SUR), nm = randName(g);
+  const town = R(0, TOWNS.length - 1), wealth = wpick([0, 1, 2, 3], [25, 45, 22, 8]);
+  const per = pick(PERS);
+  S = {
+    g, name: sur + nm, given: nm, age: 0, town, wealth, per: per[0],
+    hp: R(55, 88), joy: R(55, 78), smart: R(15, 50), social: R(15, 50), fit: R(15, 50), art: R(15, 50),
+    money: 0, look: randLook(g), edu: { stage: null }, eduLv: 0, exam: 0, job: null, retired: false, pension: 0,
+    partner: null, married: false, kids: [], grand: 0, house: false, pet: null, trips: 0, vol: 0, friend: null,
+    dream: null, ach: [], log: [], once: {}, act: null, big: false, joySum: 0, yrs: 0, dead: false, cause: ""
+  };
+  const tal = pick(Object.keys(TALENT));
+  S[tal] = clamp(S[tal] + 18);
+  fx(per[1]);
+  const season = pick(SEASONS);
+  const pj = [pick(PJOBS), pick(PJOBS)];
+  const sibs = wpick([0, 1, 2, 3], [35, 40, 18, 7]);
+  const older = sibs ? R(0, sibs) : 0;
+  log(`${season}날, ${TOWNS[town][1]} ${TOWNS[town][0]}의 ${WEALTH[wealth]} 집에서 ${g ? "딸" : "아들"}로 태어났어요. 이름은 ${S.name}.`, true);
+  log(`아빠는 ${pj[0]}, 엄마는 ${pj[1]}예요.` + (sibs ? ` 형제는 ${sibs}명${older ? `(위로 ${older}명)` : ""}이에요.` : " 외동이에요."));
+  log(`${per[0]} 아이예요. 타고난 재능은 '${TALENT[tal]}'!`);
+  S.siblings = sibs;
+}
+
+// ---------- 해마다 할 일 ----------
+const A = (id, g, ic, t, sub, f) => ({ id, g, ic, t, sub, f });
+const ACTS = [
+  A("babble", "baby", "🗣️", "옹알이", "똑똑함·사교성", () => fx({ smart: 2, social: 2 })),
+  A("crawl", "baby", "🐾", "기어다니기", "운동·건강", () => fx({ fit: 2, hp: 2 })),
+  A("nap", "baby", "💤", "쿨쿨 낮잠", "건강·행복", () => fx({ hp: 3, joy: 3 })),
+  A("blocks", "kid", "🧱", "블록 놀이", "똑똑함·예술", () => fx({ smart: 2, art: 2 })),
+  A("play", "kid", "🛝", "놀이터", "운동·사교성", () => fx({ fit: 3, social: 2, joy: 2 })),
+  A("pbook", "kid", "📖", "그림책 읽기", "똑똑함", () => fx({ smart: 4 })),
+  A("crayon", "kid", "🖍️", "그림 그리기", "예술·행복", () => fx({ art: 3, joy: 2 })),
+  A("study", "school", "✏️", "공부", "똑똑함↑ 행복↓", () => fx({ smart: R(3, 5), joy: -1 })),
+  A("sport", "school", "⚽", "운동", "운동·건강", () => fx({ fit: 4, hp: 2 })),
+  A("pals", "school", "🤸", "친구랑 놀기", "사교성·행복", () => fx({ social: 4, joy: 3 })),
+  A("music", "school", "🎹", "그림·악기", "예술", () => fx({ art: 4, joy: 1 })),
+  A("read", "school", "📚", "책 읽기", "똑똑함·예술", () => fx({ smart: 2, art: 1, joy: 1 })),
+  A("rest", "school", "🛋️", "푹 쉬기", "건강·행복", () => fx({ hp: 3, joy: 3 })),
+  A("work", "adult", "💪", "일 열심히", "승진 기회", () => workHard()),
+  A("gym", "adult", "🏋️", "운동", "건강·운동", () => fx({ hp: 3, fit: 3 })),
+  A("travel", "adult", "✈️", "여행 (300만 원)", "행복 크게", () => travel()),
+  A("learn", "adult", "🎓", "배우기 (100만 원)", "똑똑함", () => { fx({ smart: 3, money: -100 }); }),
+  A("hobby", "adult", "🎸", "취미 활동", "예술·행복", () => fx({ art: 3, joy: 3 })),
+  A("meet", "adult", "☕", "친구 만나기", "사교성·행복", () => fx({ social: 3, joy: 3 })),
+  A("check", "adult", "🏥", "건강 검진 (50만 원)", "건강", () => fx({ hp: R(4, 8), money: -50 })),
+  A("help", "adult", "🤝", "봉사 활동", "행복·사교성", () => { fx({ joy: 4, social: 2 }); if (++S.vol >= 5) give("volunteer"); }),
+  A("walk", "elder", "🚶", "산책", "건강", () => fx({ hp: 3, joy: 1 })),
+  A("garden", "elder", "🌱", "텃밭 가꾸기", "행복·건강", () => fx({ joy: 4, hp: 1 })),
+  A("grandkid", "elder", "🧸", "손주와 놀기", "행복 크게", () => fx({ joy: 7 })),
+  A("ehobby", "elder", "🎨", "취미 교실", "예술·사교성", () => fx({ art: 2, social: 2, joy: 2 })),
+  A("ecall", "elder", "☎️", "친구와 수다", "사교성·행복", () => fx({ social: 2, joy: 3 })),
+  A("echeck", "elder", "🏥", "병원 다니기 (50만 원)", "건강", () => fx({ hp: R(4, 8), money: -50 })),
+  A("etravel", "elder", "🚌", "여행 (300만 원)", "행복 크게", () => travel())
+];
+function actGroup() {
+  const a = S.age;
+  if (a <= 2) return "baby";
+  if (a <= 6) return "kid";
+  if (a <= 18 || studying()) return "school";
+  if (a >= 65 && !S.job) return "elder";
+  return "adult";
+}
+function curActs() {
+  const g = actGroup();
+  return ACTS.filter(x => x.g === g && (x.id !== "work" || S.job) && (x.id !== "grandkid" || S.grand > 0));
+}
+function workHard() {
+  fx({ joy: -1, hp: -1 });
+  const jb = JOB[S.job.id];
+  if (jb.vol) { fx({ [jb.vol]: 3 }); return; }
+  if (chance(.3)) {
+    S.job.rank++; S.job.pay = Math.round(S.job.pay * 1.15);
+    give("promo");
+    log(jb.ranks ? `열심히 일해서 ${ro(RANKS[Math.min(S.job.rank, RANKS.length - 1)])} 승진했어요! 📈` : `실력을 인정받아 월급이 올랐어요. 📈`);
+  }
+}
+function travel() {
+  fx({ joy: R(6, 10), money: -300 });
+  S.trips++;
+  log(`${pick(["바다 건너 먼 나라", "눈 덮인 북쪽 마을", "따뜻한 남쪽 섬", "오래된 성이 있는 도시", "사막과 별이 보이는 곳", "꽃이 가득한 시골"])}로 여행을 다녀왔어요. ✈️`);
+  if (S.trips >= 5) give("travel");
+}
+
+// ---------- 큰 결정 ----------
+const LIFE = [
+  { id: "job", t: () => S.job ? "💼 이직 알아보기" : "💼 직업 구하기", ok: () => S.age >= 19 && !studying() && S.age < 70, go: jobDlg },
+  { id: "date", t: () => "💗 좋은 사람 만나기", ok: () => S.age >= 20 && !S.partner && S.age < 85, go: dateTry },
+  { id: "marry", t: () => "💍 결혼하기", ok: () => S.partner && !S.married && S.partner.years >= 1, go: marryDlg },
+  { id: "baby", t: () => "👶 아기 갖기", ok: () => S.married && S.age <= 45 && S.kids.length < 4, go: haveKid },
+  { id: "pet", t: () => "🐾 반려동물 들이기", ok: () => S.age >= 20 && !S.pet, go: petDlg },
+  { id: "house", t: () => `🏠 집 사기 (${won(housePrice())})`, ok: () => !S.house && S.age >= 22, go: buyHouse },
+  { id: "retire", t: () => "🌅 은퇴하기", ok: () => S.job && S.age >= 55, go: () => retire() }
+];
+const housePrice = () => S.town === 1 ? 40000 : 22000;
+function reqText(jb) {
+  const r = jb.req, out = [];
+  if (r.edu === 1) out.push("기술 학교 이상");
+  if (r.edu === 2) out.push(r.major ? `대학(${r.major})` : "대학 졸업");
+  for (const [k, n] of STATS) if (r[k]) out.push(`${n} ${r[k]}`);
+  if (r.maxAge) out.push(`${r.maxAge}세 이하`);
+  if (r.money) out.push(`가게 차릴 돈 ${won(r.money)}`);
+  return out.join(", ") || "누구나";
+}
+function meets(jb) {
+  const r = jb.req;
+  if (r.edu && S.eduLv < r.edu) return false;
+  if (r.major && S.edu.major !== r.major) return false;
+  for (const [k] of STATS) if (r[k] && S[k] < r[k]) return false;
+  if (r.maxAge && S.age > r.maxAge) return false;
+  if (r.money && S.money < r.money) return false;
+  return true;
+}
+function jobChance(jb) {
+  let p = .72;
+  for (const [k] of STATS) if (jb.req[k]) p += (S[k] - jb.req[k]) / 160;
+  if (S.age > 50) p -= .2;
+  return clamp(Math.round(p * 100), 15, 95);
+}
+function jobDlg() {
+  const list = JOBS.filter(x => !S.job || x.id !== S.job.id)
+    .map(jb => ({ jb, ok: meets(jb) }))
+    .sort((a, b) => b.ok - a.ok);
+  Q.push({
+    t: S.job ? "어디로 옮겨 볼까요?" : "어떤 일을 해 볼까요?",
+    p: "조건을 갖춘 일에 지원할 수 있어요. 떨어지면 내년에 다시 도전!",
+    ch: [...list.map(({ jb, ok }) => ({
+      t: `${jb.i} ${jb.n} · 한 해 ${won(jb.pay)}${jb.vol ? " 쯤 (들쭉날쭉)" : ""}`,
+      sub: ok ? `합격할 확률 ${jobChance(jb)}% · 조건: ${reqText(jb)}` : `조건: ${reqText(jb)}`,
+      dis: !ok,
+      f: () => {
+        S.big = true;
+        if (!chance(jobChance(jb) / 100)) { fx({ joy: -3 }); return `${jb.n}에 지원했지만 떨어졌어요. 다시 도전해 봐요.`; }
+        if (jb.req.money) S.money -= jb.req.money;
+        S.job = { id: jb.id, pay: jb.pay, rank: 0, years: 0 };
+        S.retired = false;
+        fx({ joy: 6 });
+        const first = !S.ach.includes("firstJob");
+        give("firstJob");
+        if (S.dream === jb.id) give("dream");
+        return { t: `${jb.i} ${ro(jb.n)} ${first ? "첫 일을 시작했어요!" : "일을 옮겼어요!"}`, big: true };
+      }
+    })), { t: "다음에 할래요", f: () => null }]
+  });
+  runQ(render);
+}
+function dateTry() {
+  S.big = true;
+  if (chance(.3 + S.social / 180)) {
+    const pg = R(0, 1);
+    S.partner = { name: randName(pg), look: randLook(pg), years: 0 };
+    fx({ joy: 8 });
+    log(`${j(S.partner.name, "이", "")}라는 좋은 사람을 만나 사귀기 시작했어요. 💕`, true);
+  } else { fx({ joy: -1 }); log("좋은 인연을 찾아다녔지만 아직 만나지 못했어요."); }
+  render();
+}
+function marryDlg() {
+  const nm = S.partner.name;
+  Q.push({
+    t: "결혼할까요?", p: `${j(nm, "과", "와")} 함께한 지 ${S.partner.years}년이 되었어요.`,
+    ch: [
+      { t: "💒 작은 결혼식", sub: "500만 원 · 가족끼리 오붓하게", f: () => wed(500, 8) },
+      { t: "🎉 큰 결혼식", sub: "2000만 원 · 친구들을 모두 불러서", f: () => wed(2000, 12) },
+      { t: "조금 더 사귀어 볼래요", f: () => null }
+    ]
+  });
+  runQ(render);
+}
+function wed(cost, joy) {
+  S.big = true; S.married = true; fx({ money: -cost, joy, social: 2 }); give("marry");
+  return { t: `${j(S.partner.name, "과", "와")} 결혼했어요! 💍`, big: true };
+}
+function haveKid() {
+  S.big = true;
+  const p = S.age < 35 ? .8 : S.age < 40 ? .6 : .4;
+  if (chance(p)) {
+    const g = R(0, 1), nm = randName(g);
+    S.kids.push({ name: nm, g, born: S.age, look: randLook(g) });
+    fx({ joy: 10, hp: -1 }); give("parent");
+    log(`${g ? "딸" : "아들"} ${j(nm, "이", "가")} 태어났어요! 👶`, true);
+  } else { log("아기를 기다렸지만 아직 소식이 없어요."); }
+  render();
+}
+function petDlg() {
+  Q.push({
+    t: "어떤 친구를 데려올까요?", p: "보호소에서 새 가족을 기다리는 친구들이 있어요.",
+    ch: [
+      { t: "🐶 강아지", f: () => adopt("강아지") },
+      { t: "🐱 고양이", f: () => adopt("고양이") },
+      { t: "다음에 할래요", f: () => null }
+    ]
+  });
+  runQ(render);
+}
+function adopt(kind) {
+  S.big = true;
+  S.pet = { kind, name: pick(["콩이", "보리", "두부", "호두", "치즈", "구름", "별이", "모카"]), born: S.age, col: pick(["#E9C590", "#FFFFFF", "#8A5A3C", "#4A4A52"]) };
+  fx({ joy: 7, money: -50 }); give("pet");
+  return `${kind} ${j(S.pet.name, "을", "를")} 가족으로 맞이했어요. 🐾`;
+}
+function buyHouse() {
+  const pr = housePrice();
+  if (S.money < pr) { $("hint").textContent = `집값 ${won(pr)}이 필요해요. 지금 ${won(S.money)} 있어요.`; return; }
+  S.big = true; S.money -= pr; S.house = true; fx({ joy: 10 }); give("house");
+  log(`드디어 우리 집을 마련했어요! 🏠`, true);
+  render();
+}
+function retire(auto) {
+  const jb = JOB[S.job.id];
+  S.pension = Math.round(900 + S.job.pay * .25);
+  log(`${S.job.years}년 동안 한 ${jb.n} 일을 마치고 은퇴했어요. 🌅`, true);
+  S.job = null; S.retired = true; S.big = !auto; fx({ joy: 4 });
+  if (!auto) render();
+}
+
+// ---------- 해마다 생기는 일 ----------
+// a: 나이 범위, w: 무게, c: 조건, f: 바로 일어나는 일(기록할 글을 돌려줌), q/ch: 고르는 일
+const E = [
+  // 아기·꼬마
+  { a: [0, 6], w: 3, f: () => { fx({ hp: -4 }); return "독감에 걸려 며칠 동안 열이 났어요. 🤒"; } },
+  { a: [1, 8], w: 2, c: () => S.siblings < 4, f: () => { S.siblings++; fx({ joy: 3 }); return `동생이 태어났어요. 이제 ${S.g ? "언니·누나" : "형·오빠"}예요!`; } },
+  { a: [3, 6], w: 2, f: () => { fx({ fit: 3, joy: 3 }); return "보조 바퀴 없이 자전거를 탔어요! 🚲"; } },
+  { a: [3, 9], w: 2, f: () => { fx({ joy: 4 }); return "여름 방학에 할머니 댁에서 개울물에 발을 담갔어요. 🏞️"; } },
+  { a: [2, 7], w: 2, f: () => { fx({ hp: -2, fit: 1 }); return "뛰다가 넘어져 무릎이 까졌어요. 그래도 울지 않았어요."; } },
+  { a: [4, 10], w: 2, c: () => !S.pet, q: "길에서 꼬리를 흔드는 작은 강아지를 만났어요.", ch: [
+    { t: "집에 데려가자고 엄마 아빠를 설득해요", f: () => { if (chance(.5)) { S.pet = { kind: "강아지", name: pick(["뭉치", "초코", "해피", "누리"]), born: S.age, col: "#E9C590" }; give("pet"); fx({ joy: 8 }); return `강아지 ${j(S.pet.name, "이", "가")} 가족이 되었어요! 🐶`; } fx({ joy: -2 }); return "주인을 찾아 주기로 했어요. 아쉽지만 잘한 일이에요."; } },
+    { t: "쓰다듬어 주고 집에 가요", f: () => { fx({ joy: 1 }); return "강아지에게 인사하고 집에 왔어요."; } }] },
+  // 초등
+  { a: [8, 12], w: 2, o: "captain", q: "반장 선거가 열렸어요!", ch: [
+    { t: "손을 번쩍 들고 나간다", f: () => chance(.25 + S.social / 160) ? (fx({ social: 4, joy: 6 }), give("captain"), "반장으로 뽑혔어요! 🎖️") : (fx({ social: 2, joy: -2 }), "아깝게 떨어졌지만 용기를 낸 내가 자랑스러워요.") },
+    { t: "친구를 추천한다", f: () => { fx({ social: 3 }); return "친구를 반장으로 추천했고, 친구가 뽑혔어요."; } }] },
+  { a: [7, 11], w: 2, f: () => { fx({ smart: 2, joy: 3 }); return "받아쓰기에서 처음으로 100점을 받았어요! 💯"; } },
+  { a: [7, 15], w: 2, q: "가장 친한 친구와 크게 다퉜어요.", ch: [
+    { t: "먼저 사과 편지를 쓴다", f: () => { fx({ social: 4, joy: 2 }); return "먼저 사과했더니 더 친해졌어요."; } },
+    { t: "친구가 먼저 말 걸 때까지 기다린다", f: () => { fx({ joy: -3 }); return "한동안 서먹하게 지냈어요."; } }] },
+  { a: [7, 12], w: 2, q: "학예회에서 무엇을 할까요?", ch: [
+    { t: "무대에서 노래하고 춤추기", f: () => { fx({ art: 3, social: 3 }); return "학예회 무대에서 노래했어요. 박수가 쏟아졌어요! 🎤"; } },
+    { t: "연극 소품과 배경 만들기", f: () => { fx({ art: 4 }); return "멋진 연극 배경을 만들었어요. 🎭"; } }] },
+  { a: [7, 15], w: 2, f: () => { if (S.fit + R(0, 30) > 70) { fx({ joy: 5 }); give("award"); return "운동회 이어달리기에서 1등을 했어요! 🥇"; } fx({ joy: 1 }); return "운동회에서 우리 팀을 목이 터져라 응원했어요."; } },
+  { a: [8, 14], w: 2, c: () => !S.friend, q: "전학 온 친구가 혼자 앉아 있어요.", ch: [
+    { t: "먼저 다가가 말을 건다", f: () => { S.friend = pick([...NAMES[0], ...NAMES[1]]); fx({ social: 5, joy: 3 }); return `전학 온 ${j(S.friend, "과", "와")} 단짝이 되었어요.`; } },
+    { t: "조금 지켜본다", f: () => { fx({ social: -1 }); return "말을 걸까 말까 고민만 하다 한 해가 지났어요."; } }] },
+  { a: [9, 17], w: 2, f: () => { if (S.smart + R(0, 30) > 80) { give("award"); fx({ joy: 4 }); return "과학 탐구 대회에서 상을 받았어요! 🔬"; } fx({ smart: 2 }); return "과학 탐구 대회에 나가 화산 모형을 만들었어요."; } },
+  { a: [9, 17], w: 1, c: () => S.art >= 60, f: () => { give("award"); fx({ art: 3, joy: 4 }); return "그림 대회에서 상을 받았어요! 🎨"; } },
+  { a: [10, 11], w: 4, c: () => !S.dream, f: () => { const top = ["smart", "social", "fit", "art"].sort((x, y) => S[y] - S[x])[0]; const opts = { smart: ["doctor", "sci", "dev", "teacher"], social: ["creator", "singer", "biz", "teacher"], fit: ["athlete", "fire", "police", "pe"], art: ["painter", "singer", "arch", "writer"] }[top]; S.dream = pick(opts); return `꿈이 생겼어요. 커서 ${JOB[S.dream].n}${bat(JOB[S.dream].n) ? "이" : "가"} 되고 싶어요! ${JOB[S.dream].i}`; } },
+  // 중·고등
+  { a: [13, 16], w: 2, o: "teen", f: () => { fx({ joy: -4 }); return "괜히 짜증 나는 날이 많아졌어요. 사춘기인가 봐요."; } },
+  { a: [12, 18], w: 2, q: "밤에 휴대폰 게임이 너무 재미있어요.", ch: [
+    { t: "하루 한 시간만 하기로 약속한다", f: () => { fx({ smart: 1, hp: 1 }); return "게임 시간을 스스로 정해서 지켰어요. ⏰"; } },
+    { t: "밤늦게까지 한다", f: () => { fx({ joy: 3, hp: -4, smart: -2 }); return "밤새 게임을 하다가 수업 시간에 졸았어요. 😪"; } }] },
+  { a: [14, 18], w: 1, o: "crush", f: () => { fx({ joy: 5 }); return "처음으로 누군가를 좋아하게 되었어요. 두근두근! 💓"; } },
+  { a: [15, 17], w: 2, o: "trip", f: () => { fx({ joy: 5, social: 2 }); return "수학여행에서 친구들과 밤새 이야기를 나눴어요. 🌙"; } },
+  { a: [13, 18], w: 1, o: "schol", c: () => S.smart >= 75, f: () => { fx({ money: 200, joy: 4 }); give("award"); return "성적 장학금 200만 원을 받았어요! 🏅"; } },
+  { a: [16, 18], w: 2, f: () => { fx({ hp: -3, smart: 2 }); return "시험공부하느라 코피가 났어요. 💦"; } },
+  // 어른
+  { a: [19, 90], w: 2, q: "길에서 두툼한 지갑을 주웠어요.", ch: [
+    { t: "경찰서에 맡긴다", f: () => { fx({ joy: 4, social: 2 }); return "지갑을 주인에게 돌려줬어요. 고맙다는 편지를 받았어요. ✉️"; } },
+    { t: "못 본 척한다", f: () => { fx({ joy: -5 }); return "지갑을 못 본 척했더니 마음이 계속 불편했어요."; } }] },
+  { a: [20, 60], w: 2, f: () => { fx({ social: 2, money: -20, joy: 2 }); return "친구 결혼식에서 축가를 불렀어요. 🎶"; } },
+  { a: [22, 64], w: 3, c: () => S.job && !JOB[S.job.id].vol, f: () => { const b = Math.round(S.job.pay * .15); fx({ money: b, joy: 4 }); return `맡은 일을 멋지게 해내서 보너스 ${won(b)}을 받았어요. 🎉`; } },
+  { a: [22, 64], w: 1, c: () => S.job && S.job.id !== "owner", f: () => { const jb = JOB[S.job.id]; S.job = null; fx({ joy: -8 }); return { t: `회사가 어려워져 ${jb.n} 일을 그만두게 되었어요. 다시 일을 찾아봐요.`, big: true }; } },
+  { a: [25, 60], w: 1, c: () => S.job && S.job.id === "owner", f: () => { if (chance(.5)) { fx({ money: 3000, joy: 5 }); return "가게에 손님이 줄을 섰어요! 3000만 원을 더 벌었어요."; } fx({ money: -1500, joy: -4 }); return "가게 손님이 줄어 1500만 원을 손해 봤어요."; } },
+  { a: [25, 60], w: 2, c: () => S.job, q: "다른 곳에서 더 좋은 조건으로 오라고 해요.", ch: [
+    { t: "옮긴다 (월급 20% ↑)", f: () => { S.job.pay = Math.round(S.job.pay * 1.2); fx({ joy: 2, social: -1 }); return "더 좋은 조건으로 일터를 옮겼어요."; } },
+    { t: "지금 동료들이 좋다", f: () => { fx({ joy: 3, social: 2 }); return "정든 동료들과 계속 함께하기로 했어요."; } }] },
+  { a: [20, 55], w: 2, c: () => !S.ach.includes("marathon"), q: "동네 마라톤 대회가 열려요!", ch: [
+    { t: "42.195km 완주에 도전한다", f: () => { if (S.fit + R(0, 40) > 75) { fx({ hp: 2, joy: 6 }); give("marathon"); return "마라톤을 끝까지 완주했어요! 🏃"; } fx({ hp: -3 }); return "30km에서 멈췄지만 다음엔 꼭 완주할 거예요."; } },
+    { t: "응원하러 간다", f: () => { fx({ joy: 2 }); return "마라톤 선수들에게 물을 건네며 응원했어요."; } }] },
+  { a: [20, 80], w: 2, f: () => { fx({ art: 2, joy: 2 }); return `${pick(["김치찌개", "잡채", "빵 굽기", "떡볶이", "된장국"])} 만드는 법을 새로 배웠어요. 🍲`; } },
+  { a: [30, 70], w: 2, f: () => { fx({ hp: -6 }); return "허리가 아파서 한동안 고생했어요. 🩹"; } },
+  { a: [40, 95], w: 3, q: "건강 검진에서 큰 병이 발견됐어요.", ch: [
+    { t: "바로 치료받는다 (500만 원)", f: () => { fx({ hp: 4, money: -500, joy: -2 }); return "큰 병을 일찍 발견해 치료를 잘 받았어요. 🏥"; } },
+    { t: "괜찮겠지, 그냥 지낸다", f: () => { fx({ hp: -16, joy: -2 }); return "치료를 미뤘더니 몸이 많이 약해졌어요."; } }] },
+  { a: [25, 60], w: 2, c: () => S.money > 2000, q: "친구가 새 가게에 돈을 보태 달라고 해요.", ch: [
+    { t: "1000만 원을 보탠다", f: () => { if (chance(.55)) { fx({ money: 1500, joy: 3, social: 2 }); return "친구 가게가 잘 되어 2500만 원으로 돌려받았어요!"; } fx({ money: -1000, joy: -3 }); return "친구 가게가 문을 닫아 보탠 돈을 잃었어요."; } },
+    { t: "정중히 거절한다", f: () => { fx({ social: -1 }); return "미안하다고 말하고 거절했어요."; } }] },
+  { a: [30, 90], w: 2, c: () => S.friend, f: () => { fx({ joy: 6 }); if (S.age >= 50) give("friend"); return `어릴 적 단짝 ${j(S.friend, "과", "와")} 오랜만에 만나 밤새 웃었어요. 🫶`; } },
+  { a: [45, 70], w: 2, o: "parents", f: () => { fx({ joy: -8 }); return { t: "부모님이 오랜 삶을 마치고 하늘나라로 떠나셨어요. 고마웠다는 말을 많이 했어요.", big: true }; } },
+  { a: [45, 70], w: 1, o: "inherit", c: () => S.wealth >= 2, f: () => { const m = S.wealth === 3 ? 30000 : 8000; fx({ money: m }); return `부모님이 남겨 주신 ${won(m)}을 물려받았어요.`; } },
+  { a: [35, 90], w: 1, c: () => S.smart + S.art > 135 && !S.ach.includes("book"), f: () => { give("book"); fx({ money: 500, joy: 6 }); return { t: "내 이야기를 담은 책을 펴냈어요! 📖", big: true }; } },
+  { a: [20, 95], w: 2, f: () => { fx({ joy: 3 }); return pick(["비 갠 오후, 쌍무지개를 봤어요. 🌈", "밤하늘에서 별똥별을 보고 소원을 빌었어요. 🌠", "오래된 사진첩을 보며 한참 웃었어요. 📷", "동네 고양이가 매일 인사하러 와요. 🐈"]); } },
+  // 노년
+  { a: [65, 100], w: 2, f: () => { fx({ art: 2, joy: 3, social: 2 }); return "동네 노래자랑에 나가 박수를 받았어요. 🎙️"; } },
+  { a: [72, 100], w: 2, f: () => { fx({ smart: -2 }); return "자꾸 안경을 어디 뒀는지 깜빡해요. 👓"; } },
+  { a: [65, 100], w: 2, f: () => { fx({ joy: 3, social: 2 }); return "경로당 장기 대회에서 친구들과 한바탕 웃었어요. ♟️"; } }
+];
+function randomEvent() {
+  const a = S.age;
+  if (!chance(a < 3 ? .3 : .62)) return;
+  const pool = E.filter(e => a >= e.a[0] && a <= e.a[1] && !(e.o && S.once[e.o]) && (!e.c || e.c()));
+  if (!pool.length) return;
+  const e = wpick(pool, pool.map(x => x.w));
+  if (e.o) S.once[e.o] = 1;
+  if (e.f) { const r = e.f(); if (r) logR(r); return; }
+  Q.push({ t: `${a}세의 어느 날`, p: e.q, ch: e.ch });
+}
+function logR(r) { if (typeof r === "string") log(r); else if (r) log(r.t, r.big); }
+
+// ---------- 나이마다 정해진 일 ----------
+function milestones() {
+  const a = S.age;
+  if (a === 1) log("첫걸음을 뗐어요! 👣");
+  if (a === 2) log(`처음 한 말은 "${pick(["엄마", "아빠", "맘마", "멍멍", "까까"])}"였어요.`);
+  if (a === 5) log("유치원에 다니기 시작했어요. 🐣");
+  if (a === 7) { log("초등학교에 입학했어요! 🎒", true); give("school"); }
+  if (a === 13) log("초등학교를 졸업하고 중학생이 되었어요.", true);
+  if (a === 16) log("고등학생이 되었어요.", true);
+  if (a === 18) {
+    S.exam = clamp(9 - Math.floor((S.smart + R(-12, 12)) / 11), 1, 9);
+    log(`대학 입학 시험을 봤어요. 결과는 ${S.exam}등급! ${S.exam <= 2 ? "🎯" : ""}`, true);
+  }
+  if (a === 19) pathDlg();
+  if (S.edu.stage && a >= S.edu.end) graduate();
+  if (S.job && a >= 72) retire(true);
+  // 아이들
+  for (const k of S.kids) {
+    const ka = a - k.born;
+    if (ka === 7) log(`${j(k.name, "이", "가")} 초등학교에 입학했어요. 🎒`);
+    if (ka === 19) log(`${j(k.name, "이", "가")} 어른이 되었어요.`);
+    if (ka >= 27 && ka <= 38 && chance(.12) && S.grand < 6) { S.grand++; fx({ joy: 8 }); give("grand"); log(`${k.name}에게 아기가 생겨 손주를 보았어요! 🧸`, true); }
+  }
+  if (S.pet && a - S.pet.born >= 13 && chance(.35)) { fx({ joy: -6 }); log(`오랜 친구 ${S.pet.kind} ${j(S.pet.name, "이", "가")} 무지개다리를 건넜어요. 함께해서 행복했어.`); S.pet = null; }
+  if (a === 80) give("a80");
+  if (a === 100) give("a100");
+}
+function pathDlg() {
+  Q.push({
+    t: "고등학교를 졸업했어요! 🎓", p: `시험 ${S.exam}등급. 다음 길을 골라요.`,
+    ch: [
+      ...MAJORS.map(([m, need, st, sv, yrs]) => {
+        const ok = S.exam <= need && (!st || S[st] >= sv);
+        return {
+          t: `🏫 대학교 ${m}과${yrs ? ` (${yrs}년)` : ""}`,
+          sub: `시험 ${need}등급 이내${st ? `, ${st === "art" ? "예술" : "운동"} ${sv} 이상` : ""}`,
+          dis: !ok,
+          f: () => { S.edu = { stage: "univ", major: m, end: S.age + (yrs || 4) }; fx({ joy: 5 }); return { t: `대학교 ${m}과에 입학했어요!`, big: true }; }
+        };
+      }),
+      { t: "🔧 기술 학교 (2년)", sub: "운전·전기 같은 기술을 배워요", f: () => { S.edu = { stage: "tech", end: S.age + 2 }; return { t: "기술 학교에 입학했어요.", big: true }; } },
+      { t: "💼 바로 일하기", sub: "‘직업 구하기’로 일을 찾아요", f: () => ({ t: "학교 대신 바로 일을 하기로 했어요.", big: true }) }
+    ]
+  });
+}
+function graduate() {
+  if (S.edu.stage === "univ") { S.eduLv = 2; give("univ"); log(`대학교 ${S.edu.major}과를 졸업했어요! 🎓 이제 ‘직업 구하기’로 일을 찾아요.`, true); }
+  else { S.eduLv = Math.max(S.eduLv, 1); log("기술 학교를 마쳤어요. 🔧 이제 ‘직업 구하기’로 일을 찾아요.", true); }
+  S.edu = { stage: null, major: S.edu.major };
+}
+
+// ---------- 해가 바뀔 때 ----------
+function natural() {
+  const a = S.age;
+  if (a > 40 && chance(.5)) fx({ hp: -1 });
+  if (a > 60) fx({ hp: -R(0, 2) });
+  if (a > 75) fx({ hp: -R(1, 2), fit: -1 });
+  S.joy += Math.sign(60 - S.joy);
+  let inc = 0, cost = 0;
+  if (a >= 7 && a < 19) inc = [5, 10, 25, 50][S.wealth];
+  if (a >= 19) {
+    if (S.job) {
+      const jb = JOB[S.job.id];
+      let p = S.job.pay;
+      if (jb.vol) {
+        const st = S[jb.vol];
+        p = Math.round(jb.pay * (0.25 + Math.random() * 1.6 * st / 70));
+        if (chance(Math.max(0, st - 55) / 500)) { p *= 5; give("famous"); log(`${ro(jb.n)} 큰 사랑을 받아 모두가 아는 사람이 되었어요! ⭐`, true); }
+      }
+      inc = p; S.job.years++; S.job.pay = Math.round(S.job.pay * 1.02);
+    } else if (S.edu.stage) inc = 300;
+    else if (S.retired) inc = S.pension;
+    const withParents = a < 27 && !S.married && !S.house && !S.job;
+    const kidsDep = S.kids.filter(k => a - k.born < 25).length;
+    cost = (withParents ? 200 : 1200) + kidsDep * 350 + (S.house || withParents ? 0 : 450);
+  }
+  S.money += inc - cost;
+  if (a >= 19 && S.money < 0) { fx({ joy: -3 }); if (!S.once.debt) { S.once.debt = 1; log("돈이 모자라 빚이 생겼어요. 아껴 쓰고 일을 찾아야 해요. 💸"); } }
+  else delete S.once.debt;
+  if (S.money >= 100000) give("rich");
+  if (S.partner) S.partner.years++;
+}
+function deathCheck() {
+  const a = S.age;
+  if (a < 40) { S.hp = Math.max(S.hp, 5); return false; }
+  if (S.hp <= 0) return true;
+  const p = 0.05 * Math.exp((a - 80) / 9) * (1.8 - 1.4 * S.hp / 100);
+  return chance(Math.min(.9, p));
+}
+function yearStep(after) {
+  const act = curActs().find(x => x.id === S.act);
+  if (act) act.f();
+  S.age++; S.big = false;
+  natural();
+  milestones();
+  randomEvent();
+  runQ(() => {
+    S.joySum += S.joy; S.yrs++;
+    if (deathCheck()) return die();
+    if (!curActs().some(x => x.id === S.act)) S.act = null;
+    render();
+    after && after();
+  });
+}
+
+// ---------- 대화상자 차례대로 ----------
+function runQ(done) {
+  if (!Q.length) { done(); return; }
+  const it = Q.shift(), dlg = $("dlg");
+  $("dT").textContent = it.t;
+  $("dP").textContent = it.p || "";
+  const box = $("dC");
+  box.innerHTML = "";
+  it.ch.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "btn"; b.type = "button"; b.disabled = !!c.dis;
+    b.innerHTML = `<span></span>${c.sub ? "<small></small>" : ""}`;
+    b.firstChild.textContent = c.t;
+    if (c.sub) b.lastChild.textContent = c.sub;
+    b.onclick = () => { dlg.close(); logR(c.f && c.f()); renderQuiet(); runQ(done); };
+    box.appendChild(b);
+  });
+  dlg.showModal();
+}
+$("dlg").addEventListener("cancel", e => e.preventDefault());
+
+// ---------- 픽셀 그림 ----------
+// 16×24 칸에 사람 그리기 (아기·어린이·청소년·어른·노인)
+function personPx(look, age) {
+  const px = [], put = (x, y, c) => px.push([x, y, c]);
+  const skin = SKINS[look.skin], hair = age >= 62 ? "#C9CCD3" : HAIRC[look.hc], eye = EYEC[look.eye];
+  const baby = age <= 2;
+  const T = baby ? 0 : age <= 6 ? 3 : age <= 12 ? 4 : age <= 15 ? 5 : 6;
+  const L = baby ? 0 : age <= 6 ? 2 : age <= 12 ? 3 : age <= 15 ? 4 : 5;
+  const H = baby ? 18 : 12 + T + L;
+  const oy = 24 - H;
+  const P = (x, y, c) => put(x, y + oy, c);
+  // 얼굴
+  for (let y = 3; y <= 9; y++) for (let x = 4; x <= 11; x++) if (!((y === 9) && (x === 4 || x === 11))) P(x, y, skin);
+  P(6, 6, eye); P(9, 6, eye); P(5, 7, "#F29AA8"); P(10, 7, "#F29AA8"); P(7, 8, "#C2566A"); P(8, 8, "#C2566A");
+  // 머리카락
+  const hs = baby ? "baby" : (age >= 62 && look.g === 0 && look.hs !== "long") ? "thin" : look.hs;
+  const H_ = (x, y) => P(x, y, hair);
+  const row = (y, a, b) => { for (let x = a; x <= b; x++) H_(x, y); };
+  if (hs === "baby") { H_(7, 2); H_(8, 1); H_(8, 2); }
+  else if (hs === "thin") { H_(4, 3); H_(5, 3); H_(10, 3); H_(11, 3); H_(4, 4); H_(11, 4); }
+  else if (hs === "buzz") { row(2, 5, 10); row(3, 4, 11); H_(4, 4); H_(11, 4); }
+  else if (hs === "spiky") { H_(5, 0); H_(8, 0); H_(10, 0); row(1, 4, 11); row(2, 4, 11); [4, 6, 7, 9, 11].forEach(x => H_(x, 3)); H_(4, 4); H_(11, 4); }
+  else if (hs === "curly") { [5, 7, 9].forEach(x => H_(x, 0)); row(1, 4, 11); row(2, 3, 12); row(3, 3, 12); for (let y = 4; y <= 7; y++) { H_(3, y); H_(12, y); } H_(4, 4); H_(11, 4); }
+  else {
+    row(1, 5, 10); row(2, 4, 11); row(3, 4, 11); H_(4, 4); H_(11, 4); H_(4, 5); H_(11, 5);
+    if (hs === "long") for (let y = 3; y <= 12; y++) { H_(3, y); H_(12, y); if (y >= 6) { H_(4, y > 9 ? y : y); H_(11, y); } }
+    if (hs === "bob") for (let y = 3; y <= 9; y++) { H_(3, y); H_(12, y); }
+    if (hs === "ponytail") { H_(12, 3); H_(13, 4); H_(13, 5); H_(13, 6); H_(12, 7); P(12, 2, "#E8505B"); }
+  }
+  // 안경 (똑똑한 어른)
+  if (look.glasses) { ["#3A3F55"].forEach(c => { P(5, 6, c); P(7, 6, c); P(8, 6, c); P(10, 6, c); P(5, 5, c); P(6, 5, c); P(7, 5, c); P(8, 5, c); P(9, 5, c); P(10, 5, c); }); }
+  if (baby) {
+    // 포대기
+    const bl = "#BFE3F2", bl2 = "#9CCFE6";
+    P(7, 10, skin); P(8, 10, skin);
+    for (let y = 10; y <= 17; y++) for (let x = 3; x <= 12; x++) if (!((y === 10 || y === 17) && (x === 3 || x === 12))) P(x, y, (y + x) % 4 === 0 ? bl2 : bl);
+    return px;
+  }
+  P(7, 10, skin); P(8, 10, skin);
+  const sh = look.uniform || SHIRTS[look.shirt], pa = PANTS[look.pants];
+  for (let y = 11; y < 11 + T; y++) for (let x = 4; x <= 11; x++) if (!(y === 11 && (x === 4 || x === 11))) P(x, y, sh);
+  for (let y = 12; y < 11 + T; y++) { P(3, y, y >= 10 + T ? skin : sh); P(12, y, y >= 10 + T ? skin : sh); }
+  if (look.uniform === "#F4F6FA") { P(7, 11, "#9AA3B8"); P(7, 12, "#9AA3B8"); }
+  const ly = 11 + T;
+  if (look.skirt) {
+    for (let y = ly; y < ly + 2; y++) for (let x = 4 - (y - ly); x <= 11 + (y - ly); x++) P(x, y, pa);
+    for (let y = ly + 2; y < ly + L; y++) { P(6, y, skin); P(9, y, skin); }
+  } else {
+    for (let y = ly; y < ly + L; y++) { for (let x = 5; x <= 7; x++) P(x, y, pa); for (let x = 8; x <= 10; x++) P(x, y, pa); }
+    if (L > 1) for (let y = ly + 1; y < ly + L; y++) P(7, y, shade(pa));
+  }
+  const sy = ly + L;
+  for (let x = 5; x <= 7; x++) P(x, sy, "#3A2E2A");
+  for (let x = 8; x <= 10; x++) P(x, sy, "#3A2E2A");
+  if (age >= 78) for (let y = 14; y <= 23; y++) put(14, y, "#8B5E3C"), y === 14 && put(13, 14, "#8B5E3C");
+  return px;
+}
+function shade(hex) { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.round(v * .78)); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+function pxSvg(px, tx, ty, sc = 1) {
+  return `<g transform="translate(${tx} ${ty}) scale(${sc})">` + px.map(([x, y, c]) => `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`).join("") + "</g>";
+}
+function petPx(p) {
+  const c = p.col, d = shade(c === "#FFFFFF" ? "#C8C8C8" : c), o = [];
+  const put = (x, y, col) => o.push([x, y, col]);
+  for (let x = 1; x <= 6; x++) for (let y = 3; y <= 5; y++) put(x, y, c);
+  for (let x = 5; x <= 8; x++) for (let y = 1; y <= 3; y++) put(x, y, c);
+  put(7, 2, "#22190F");
+  if (p.kind === "고양이") { put(5, 0, c); put(8, 0, c); put(0, 2, c); put(0, 3, c); }
+  else { put(5, 1, d); put(5, 2, d); put(9, 3, "#22190F"); put(0, 3, c); }
+  [1, 2, 5, 6].forEach(x => put(x, 6, d));
+  return o;
+}
+const SKY = { home: ["#9FD7FF", "#D9F1FF"], school: ["#8FD0FF", "#E2F4FF"], univ: ["#A4C8FF", "#E6EEFF"], office: ["#A9D4F5", "#EAF4FB"], hosp: ["#B4E1F4", "#F0FAFF"], shop: ["#FFC9A8", "#FFF0DE"], farm: ["#9EDBFF", "#F4FBDD"], city: ["#9CC4F2", "#E5EEF9"], studio: ["#C6B3F2", "#F3EDFF"], stadium: ["#8ED1FF", "#E7F7FF"], park: ["#FFC48A", "#FFE9CC"] };
+function backdrop(pl, jb) {
+  let s = "";
+  const r = (x, y, w, h, c) => s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  if (pl === "home") {
+    r(12, 30, 32, 22, "#F2E3C9"); for (let i = 0; i < 9; i++) r(10 + i * 2, 29 - i, 36 - i * 4, 1, "#C9584A"); r(24, 40, 7, 12, "#8B5E3C"); r(15, 35, 6, 6, "#BFE3F2"); r(35, 35, 6, 6, "#BFE3F2"); r(29, 46, 1, 1, "#F5B82E");
+    r(94, 36, 3, 16, "#7A5236"); r(88, 26, 15, 12, "#4FAF6A"); r(90, 23, 11, 4, "#4FAF6A");
+  } else if (pl === "school" || pl === "univ") {
+    const wall = pl === "univ" ? "#E7DCCB" : "#F3C98B";
+    r(6, 22, 50, 30, wall); r(4, 20, 54, 3, "#B4553F");
+    for (let i = 0; i < 5; i++) for (let k = 0; k < 2; k++) r(9 + i * 9, 26 + k * 10, 6, 6, "#BFE3F2");
+    r(26, 44, 10, 8, "#8B5E3C");
+    if (pl === "univ") for (let i = 0; i < 4; i++) r(8 + i * 14, 23, 2, 29, "#CFC3AE");
+    else { r(29, 14, 4, 4, "#FFFFFF"); r(30, 15, 1, 2, "#232B3E"); r(31, 16, 1, 1, "#232B3E"); }
+    r(100, 14, 1, 38, "#7A7F8C"); r(101, 14, 9, 6, "#E8505B"); r(101, 17, 9, 3, "#4A7BE0");
+  } else if (pl === "farm") {
+    for (let i = 0; i < 6; i++) r(0, 44 + i * 1.5, 50, 1, i % 2 ? "#8BBF4C" : "#6B8E3A");
+    r(8, 28, 22, 16, "#C9584A"); for (let i = 0; i < 6; i++) r(6 + i, 27 - i, 26 - i * 2, 1, "#8E3A2B"); r(15, 34, 8, 10, "#F2E3C9");
+    r(98, 26, 2, 20, "#7A5236"); r(94, 28, 10, 2, "#7A5236"); r(96, 22, 6, 5, "#F5B82E");
+  } else if (pl === "park") {
+    for (const [x, h] of [[10, 18], [32, 22], [96, 20]]) { r(x + 4, 52 - h, 3, h, "#7A5236"); r(x, 52 - h - 10, 11, 11, "#E89A5B"); r(x + 2, 52 - h - 13, 7, 4, "#E1784C"); }
+    r(70, 46, 16, 2, "#8B5E3C"); r(71, 48, 1, 4, "#5A3E2A"); r(84, 48, 1, 4, "#5A3E2A"); r(70, 42, 16, 2, "#8B5E3C");
+  } else {
+    // 건물: 회사·병원·가게·도시·작업실·경기장
+    const col = { office: "#7F8FB3", hosp: "#F4F6FA", shop: "#F2E3C9", city: "#B9A58C", studio: "#B79CE0", stadium: "#C7CCD6" }[pl] || "#999";
+    const tall = pl === "office" ? 8 : pl === "hosp" ? 14 : 26;
+    r(6, tall, 46, 52 - tall, col);
+    for (let y = tall + 4; y < 44; y += 7) for (let x = 10; x < 48; x += 8) r(x, y, 5, 4, pl === "office" ? "#CFE6FF" : "#BFE3F2");
+    r(24, 44, 10, 8, "#5A6276");
+    if (pl === "hosp") { r(27, tall + 2, 4, 10, "#E8505B"); r(24, tall + 5, 10, 4, "#E8505B"); }
+    if (pl === "shop") for (let i = 0; i < 8; i++) r(6 + i * 6, 38, 6, 4, i % 2 ? "#FFFFFF" : (jb ? jb.c === "#F4F6FA" ? "#E8505B" : jb.c : "#E8505B"));
+    if (pl === "studio") { r(10, tall + 2, 38, 3, "#FFF0F6"); }
+    if (pl === "stadium") { r(2, 20, 54, 4, "#E8505B"); r(4, 16, 2, 4, "#F5B82E"); r(52, 16, 2, 4, "#F5B82E"); }
+    if (pl === "city") { r(100, 30, 2, 22, "#555"); r(97, 26, 8, 5, "#232B3E"); r(99, 27, 4, 1, "#E8505B"); r(99, 29, 4, 1, "#2EAD6B"); }
+    r(104, 22, 14, 30, shade(col)); for (let y = 26; y < 50; y += 6) r(107, y, 8, 3, "#CFE6FF");
+  }
+  return s;
+}
+function scene() {
+  const pl = place(), jb = S.job ? JOB[S.job.id] : null;
+  const [s1, s2] = SKY[pl] || SKY.home;
+  let s = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset="1" stop-color="${s2}"/></linearGradient></defs>`;
+  s += `<rect width="128" height="64" fill="url(#sk)"/>`;
+  s += pl === "park" ? `<rect x="108" y="6" width="8" height="8" fill="#FF8A5B"/>` : `<rect x="110" y="5" width="7" height="7" fill="#FFE27A"/><rect x="109" y="7" width="9" height="3" fill="#FFE27A"/>`;
+  const cl = (x, y) => `<rect x="${x}" y="${y}" width="12" height="3" fill="#fff" opacity=".85"/><rect x="${x + 3}" y="${y - 2}" width="6" height="2" fill="#fff" opacity=".85"/>`;
+  s += cl(62, 8) + cl(84, 15);
+  s += backdrop(pl, jb);
+  s += `<rect y="52" width="128" height="12" fill="${pl === "city" || pl === "office" ? "#A3A9B8" : "#7CC36E"}"/><rect y="52" width="128" height="2" fill="${pl === "city" || pl === "office" ? "#8C93A5" : "#64AB57"}"/>`;
+  // 사람들
+  const look = { ...S.look, glasses: S.age >= 19 && S.smart >= 80, uniform: jb && ["#F4F6FA", "#E8742C", "#2B3F73", "#9AD3E6"].includes(jb.c) ? jb.c : null };
+  s += pxSvg(personPx(look, S.age), 58, 29);
+  if (S.partner) s += pxSvg(personPx(S.partner.look, Math.max(20, S.age)), 74, 29);
+  const kids = S.kids.slice(0, 3);
+  kids.forEach((k, i) => { const ka = S.age - k.born; const sc = ka < 13 ? .72 : .85; s += pxSvg(personPx(k.look, Math.min(ka, 40)), 89 + i * 11 - (S.partner ? 0 : 16), 53 - 24 * sc, sc); });
+  if (S.pet) s += pxSvg(petPx(S.pet), 46, 46);
+  return s;
+}
+function nightScene() {
+  let s = `<rect width="128" height="64" fill="#1E2547"/>`;
+  for (let i = 0; i < 70; i++) s += `<rect x="${R(0, 127)}" y="${R(0, 50)}" width="${chance(.15) ? 2 : 1}" height="1" fill="${pick(["#FFFFFF", "#FFE27A", "#BFD4FF"])}" opacity="${(R(4, 10) / 10).toFixed(1)}"/>`;
+  // 큰 별
+  const st = [[3, 0], [2, 1], [3, 1], [4, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [2, 4], [3, 4], [4, 4], [1, 5], [2, 5], [4, 5], [5, 5], [0, 6], [6, 6]];
+  s += `<g transform="translate(57 10) scale(2)">` + st.map(([x, y]) => `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="#FFE27A"/>`).join("") + "</g>";
+  s += `<rect y="54" width="128" height="10" fill="#2C3A5E"/><rect x="0" y="52" width="128" height="2" fill="#3B4C78"/>`;
+  s += pxSvg(personPx({ ...S.look }, S.age), 10, 30).replace("<g ", '<g opacity=".9" ');
+  if (S.partner) s += pxSvg(personPx(S.partner.look, S.age), 26, 30).replace("<g ", '<g opacity=".55" ');
+  return s;
+}
+function genderPreview(g) {
+  const look = { skin: 1, hc: 1, eye: 0, shirt: g ? 5 : 0, pants: 0, hs: g ? "ponytail" : "short", skirt: false, g };
+  return `<svg viewBox="-2 -2 20 28" shape-rendering="crispEdges">${pxSvg(personPx(look, 9), 0, 0)}</svg>`;
+}
+
+// ---------- 화면 그리기 ----------
+function show(id) { ["setup", "play", "end"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
+function renderSetup() {
+  $("gBtns").innerHTML = [["남자아이", 0], ["여자아이", 1]].map(([t, g]) => `<button class="btn gbtn" data-g="${g}" aria-pressed="${setup.g === g}">${genderPreview(g)}<b>${t}</b></button>`).join("");
+  const past = loadPast();
+  $("past").classList.toggle("hidden", !past.length);
+  $("past").innerHTML = `<h2>지난 인생들</h2><ol>${past.map(p => `<li><span>${p.g ? "👧" : "👦"}</span><b>${p.name}</b><span>${p.job}</span><span>${p.age}세 · ${p.score}점</span></li>`).join("")}</ol>`;
+}
+$("gBtns").onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; setup.g = +b.dataset.g; renderSetup(); };
+let lastLogN = 0;
+function renderQuiet() { if (S && !S.dead) render(); }
+function render() {
+  if (!S) return;
+  $("scene").innerHTML = scene();
+  $("nm").textContent = S.name;
+  $("stg").textContent = stageName();
+  $("ageT").textContent = `${S.age}세`;
+  const jb = S.job ? JOB[S.job.id] : null;
+  $("chips").innerHTML = [
+    `<span class="chip">${TOWNS[S.town][1]} ${TOWNS[S.town][0]}</span>`,
+    `<span class="chip">${S.per} 성격</span>`,
+    S.age >= 14 ? `<span class="chip money ${S.money < 0 ? "neg" : ""}">💰 ${won(S.money)}</span>` : "",
+    jb ? `<span class="chip">${jb.i} ${jb.n}</span>` : "",
+    S.partner ? `<span class="chip">${S.married ? "💍 배우자" : "💕 연인"} ${S.partner.name}</span>` : "",
+    S.kids.length ? `<span class="chip">👶 아이 ${S.kids.length}명</span>` : "",
+    S.house ? `<span class="chip">🏠 내 집</span>` : "",
+    S.dream && !S.ach.includes("dream") ? `<span class="chip">꿈: ${JOB[S.dream].n}</span>` : ""
+  ].join("");
+  $("stats").innerHTML = STATS.map(([k, n]) => `<div class="stat"><label>${n} <b>${S[k]}</b></label><div class="bar"><i style="width:${S[k]}%;background:var(--${k})"></i></div></div>`).join("");
+  const acts = curActs();
+  $("actT").textContent = S.age <= 2 ? "아기는 무엇을 하며 자랄까요?" : "올해 무엇에 힘쓸까요?";
+  $("acts").innerHTML = acts.map(x => `<button class="btn act" data-a="${x.id}" aria-pressed="${S.act === x.id}"><span class="ic">${x.ic}</span><span>${x.t}</span><small>${x.sub}</small></button>`).join("");
+  const life = LIFE.filter(x => x.ok());
+  $("life").innerHTML = life.map(x => `<button class="btn" data-l="${x.id}" ${S.big || busy ? "disabled" : ""}>${x.t()}</button>`).join("");
+  if (!$("hint").dataset.keep) $("hint").textContent = S.big ? "올해 큰 결정은 이미 했어요. 1년을 보내 봐요." : (S.act ? "" : "할 일을 고르지 않으면 그냥 평범한 한 해를 보내요.");
+  $("hint").dataset.keep = "";
+  $("yearBtn").disabled = $("fiveBtn").disabled = busy;
+  // 생애 이력 (최근이 위)
+  const ol = $("hist");
+  ol.innerHTML = S.log.slice().reverse().map(e => `<li class="${e.big ? "big-ev" : ""} ${e.n >= lastLogN ? "new" : ""}"><span class="a">${e.a}세</span><span class="t"></span></li>`).join("");
+  S.log.slice().reverse().forEach((e, i) => ol.children[i].lastChild.textContent = e.t);
+  lastLogN = S.log.length;
+}
+$("acts").onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; S.act = S.act === b.dataset.a ? null : b.dataset.a; render(); };
+$("life").onclick = e => {
+  const b = e.target.closest("[data-l]"); if (!b || S.big || busy) return;
+  const L_ = LIFE.find(x => x.id === b.dataset.l);
+  if (L_.id === "house" && S.money < housePrice()) { $("hint").dataset.keep = "1"; }
+  L_.go();
+};
+$("yearBtn").onclick = () => { if (busy || S.dead) return; busy = true; yearStep(() => { busy = false; render(); }); };
+$("fiveBtn").onclick = () => {
+  if (busy || S.dead) return;
+  busy = true; let n = 5;
+  const step = () => { if (S.dead) return; if (n-- <= 0) { busy = false; render(); return; } yearStep(step); };
+  step();
+};
+$("bornBtn").onclick = () => { born(setup.g); lastLogN = 0; busy = false; show("play"); render(); window.scrollTo(0, 0); };
+$("againBtn").onclick = () => { S = null; renderSetup(); show("setup"); window.scrollTo(0, 0); };
+
+// ---------- 끝 ----------
+function score() {
+  const avgJoy = S.yrs ? S.joySum / S.yrs : 50;
+  return Math.round(avgJoy * .6 + S.age * .3 + S.ach.length * 4 + Math.min(10, Math.max(0, S.money) / 10000) + S.kids.length * 2);
+}
+function title() {
+  if (S.ach.includes("famous")) return "모두가 아는 별 같은 삶";
+  const top = STATS.map(([k]) => k).sort((x, y) => S[y] - S[x])[0];
+  const base = { hp: "튼튼하게 버틴 삶", joy: "웃음이 가득했던 삶", smart: "배움을 사랑한 삶", social: "사람을 좋아한 삶", fit: "힘차게 달린 삶", art: "아름다움을 만든 삶" }[top];
+  return S.kids.length >= 2 ? `큰 가족과 함께, ${base}` : base;
+}
+function die() {
+  S.dead = true; busy = false;
+  const a = S.age;
+  S.cause = a >= 90 ? "오래오래 살다가 편안히 잠들었어요." : S.hp < 30 ? "병을 이겨 내지 못하고 하늘나라로 떠났어요." : "어느 따뜻한 날, 편안히 눈을 감았어요.";
+  log(`${S.name}, ${a}세에 삶을 마쳤어요. ${S.cause}`, true);
+  const sc = score();
+  const past = loadPast();
+  past.unshift({ name: S.name, g: S.g, age: a, job: S.job ? JOB[S.job.id].n : S.retired ? "은퇴" : stageName(), score: sc });
+  try { localStorage.setItem("life-sim-past", JSON.stringify(past.slice(0, 8))); } catch {}
+  renderEnd(sc);
+}
+function renderEnd(sc) {
+  $("scene2").innerHTML = nightScene();
+  $("endT").textContent = `${S.name}의 ${S.age}년`;
+  $("endC").textContent = `${title()} · ${S.cause}`;
+  $("sum").innerHTML = `<div>인생 점수<b>${sc ?? score()}</b></div><div>평균 행복<b>${S.yrs ? Math.round(S.joySum / S.yrs) : 0}</b></div><div>${S.money < 0 ? "남은 빚" : "남긴 돈"}<b style="font-size:1.05rem;line-height:1.9">${won(S.money)}</b></div>`;
+  $("achs").innerHTML = S.ach.length ? S.ach.map(id => `<span>${ACH[id][0]} ${ACH[id][1]}</span>`).join("") : `<span>조용하고 평범한 삶</span>`;
+  const ol = $("hist2");
+  ol.innerHTML = S.log.map(e => `<li class="${e.big ? "big-ev" : ""}"><span class="a">${e.a}세</span><span class="t"></span></li>`).join("");
+  S.log.forEach((e, i) => ol.children[i].lastChild.textContent = e.t);
+  show("end"); window.scrollTo(0, 0);
+}
+function loadPast() { try { return JSON.parse(localStorage.getItem("life-sim-past")) || []; } catch { return []; } }
+
+// ---------- 시작·핫 리로드 ----------
+window.claude?.hot?.snapshot?.(() => ({ setup, S }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.S && Array.isArray(d.S.log)) {
+    S = d.S;
+    if (S.dead) renderEnd(); else { show("play"); lastLogN = S.log.length; render(); }
+  } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+<script src="../common/ux.js"></script>
+</body>
+</html>

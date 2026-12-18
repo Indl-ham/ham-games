@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>생태계 균형 게임</title>
+<meta name="claude:search" content="모둠마다 풀밭 하나를 맡아 풀, 토끼, 여우의 수를 계절마다 조절하며 생태계 균형을 지키는 과학 게임입니다. 비, 가뭄, 추운 겨울, 전염병, 산불 같은 계절 사건이 일어나고, 모둠은 풀씨 뿌리기, 토끼나 여우 데려오기·옮기기, 지켜보기 중 하나를 고릅니다. 세 생물이 알맞은 수에 있으면 점수를 얻고, 사라지면 점수를 잃습니다. 개체 수 그래프로 먹이 사슬의 변화를 볼 수 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gamja+Flower&display=swap" rel="stylesheet">
+<style>
+/* 봄 하늘 아래 풀밭. 모둠마다 작은 풀밭 그림이 주인공이고, 나머지는 하늘처럼 비워 둔다 */
+:root{
+  color-scheme:light;
+  --sky:#D6EEFA;--sky2:#EEF8FD;
+  --meadow:#8CC66A;--meadow-dk:#5E9C43;
+  --ink:#1F3A24;--muted:#4F6B52;
+  --panel:#FFFFFF;--line:#CFE3C6;--acc:#FFC93C;
+  --grass:#4E9A3A;--rabbit:#8C6A4F;--fox:#E8743B;
+  --ok:#2E9E5B;--no:#D9423B;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:20px/1.5 "Gamja Flower","Jua",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+  background:linear-gradient(180deg,var(--sky) 0,var(--sky2) 420px,#F4FAEE 100%)}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+main{max-width:1180px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:17px;min-height:44px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
+button:hover:not(:disabled){border-color:var(--meadow-dk)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--meadow-dk);border-color:var(--meadow-dk);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.05}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:22px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}
+.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+@media(max-width:820px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:inherit;color:var(--ink);width:100%;padding:6px 0}
+.chain{display:flex;align-items:center;justify-content:center;gap:6px;font-size:40px;margin:4px 0 10px}
+.chain span{font-size:22px;color:var(--muted)}
+.rules ul{margin:0;padding-left:20px}.rules li{margin:5px 0}
+.range{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin-top:10px;font-size:19px}
+
+/* 계절 사건 */
+.season{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;margin-bottom:16px;padding:16px 20px;border-radius:22px;background:var(--panel);border:2px solid var(--line)}
+.season .ic{font-size:54px;line-height:1}
+.season h2{margin:0;font-size:clamp(24px,3.6vw,32px);line-height:1.2}
+.season p{margin:2px 0 0;font-size:20px;color:var(--muted)}
+.season .when{font-family:Jua,sans-serif;text-align:right;color:var(--muted);font-size:18px}
+.season .when b{display:block;font-weight:400;font-size:28px;color:var(--ink)}
+
+/* 모둠 풀밭 */
+.fields{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.field{background:var(--panel);border-radius:22px;border:3px solid var(--line);overflow:hidden;display:flex;flex-direction:column}
+.field.chosen{border-color:var(--c)}
+.fhead{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.fhead b{flex:1;font-family:Jua,sans-serif;font-weight:400;font-size:22px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fhead .pt{font-family:Jua,sans-serif;font-size:26px}
+.fhead .pt small{font-size:15px;color:var(--muted)}
+.fhead .delta{font-family:Jua,sans-serif;font-size:17px;padding:0 8px;border-radius:999px}
+.scene{position:relative;height:130px;background:linear-gradient(180deg,#E9F6FC 0,#E9F6FC 30%,#C9A47C 30%,#A9825A);overflow:hidden}
+.scene .gr{position:absolute;bottom:0;width:4%;border-radius:50% 50% 0 0;background:linear-gradient(var(--meadow),var(--grass));transform-origin:bottom;transition:height .8s}
+.scene .an{position:absolute;font-size:22px;line-height:1;transition:opacity .6s}
+.scene .dead{position:absolute;inset:auto 8px 8px auto;font-family:Jua,sans-serif;font-size:15px;background:#fff;color:var(--no);padding:2px 10px;border-radius:999px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 12px 4px}
+.num{text-align:center}
+.num .v{font-family:Jua,sans-serif;font-size:24px;line-height:1.1}
+.num .k{font-size:19px;color:var(--muted)}
+.meter{position:relative;height:8px;border-radius:4px;background:#EEF2EA;margin-top:4px}
+.meter .zone{position:absolute;top:0;bottom:0;background:#CDEBC0;border-radius:4px}
+.meter .dot{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;margin-left:-7px;border:2px solid #fff;transition:left .8s}
+.chart{display:block;width:100%;height:70px;padding:0 12px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 12px 14px}
+.acts button{font-size:16px;min-height:52px;padding:4px 6px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.acts button i{font-style:normal;font-size:20px}
+.acts button[aria-pressed=true]{background:var(--c);border-color:var(--c)}
+.bar{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.bar .hint{color:var(--muted);font-size:21px}
+#goBtn{font-size:22px;padding:10px 30px}
+
+#end{max-width:760px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:16px;background:#F4FAEE;border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+.rank small{display:block;color:var(--muted);font-size:16px;font-family:"Gamja Flower",sans-serif}
+.lesson{background:#F4FAEE;border-radius:16px;padding:12px 16px;text-align:left;font-size:20px}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>생태계 균형 게임</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">몇 계절 동안?</div><div class="row" id="rBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">풀밭 만들기</button></div>
+    </div>
+    <div class="box rules">
+      <div class="chain">🌿<span>→</span>🐇<span>→</span>🦊</div>
+      <ul>
+        <li>모둠마다 풀밭 하나를 맡아요. 토끼는 풀을 먹고, 여우는 토끼를 먹어요.</li>
+        <li>계절마다 날씨나 사건이 생겨요. 모든 풀밭에 똑같이 일어나요.</li>
+        <li>모둠은 할 일을 하나 골라요. 아무것도 안 하고 <b>지켜보기</b>를 고르면 1점을 더 받아요.</li>
+        <li>계절이 지나면 세 생물의 수가 바뀌어요. 알맞은 수에 있는 생물마다 1점, 셋 다 알맞으면 2점을 더 받아요.</li>
+        <li>생물 하나가 사라지면 2점을 잃어요.</li>
+      </ul>
+      <div class="range"><span>🌿 풀</span><span>300 ~ 900</span><span>🐇 토끼</span><span>20 ~ 100마리</span><span>🦊 여우</span><span>4 ~ 20마리</span></div>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="season" id="season"></div>
+    <div class="fields" id="fields"></div>
+    <div class="bar"><span class="hint" id="waitHint"></span><button class="main" id="goBtn">계절 보내기</button></div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">생태계 지킴이</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="lesson" id="lesson"></div>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#16956A", "#D6418A"];
+const SEASONS = ["봄", "여름", "가을", "겨울"];
+const RANGE = { G: [300, 900, 1000], R: [20, 100, 160], F: [4, 20, 32] };
+const SP = { G: { k: "풀", ic: "🌿", c: "var(--grass)" }, R: { k: "토끼", ic: "🐇", c: "var(--rabbit)" }, F: { k: "여우", ic: "🦊", c: "var(--fox)" } };
+
+/* 계절 사건. w = 계절별 나올 확률 가중치 [봄,여름,가을,겨울] */
+const EVENTS = [
+  { id: "sun", ic: "☀️", t: "맑고 평화로운 날", d: "특별한 일이 없어요.", w: [3, 3, 3, 2] },
+  { id: "rain", ic: "🌧️", t: "비가 넉넉히 왔어요", d: "풀이 쑥쑥 자라요.", w: [3, 3, 1, 0], rg: 1.6 },
+  { id: "dry", ic: "🏜️", t: "가뭄이 들었어요", d: "풀이 잘 자라지 못해요.", w: [1, 3, 2, 0], rg: .35 },
+  { id: "spring", ic: "🌸", t: "따뜻한 봄바람", d: "토끼가 새끼를 많이 낳아요.", w: [4, 0, 0, 0], rb: 1.5 },
+  { id: "cold", ic: "❄️", t: "몹시 추운 겨울", d: "풀이 거의 자라지 않고, 토끼와 여우가 새끼를 적게 낳아요.", w: [0, 0, 1, 5], rg: .2, rb: .4, fb: .5 },
+  { id: "sick", ic: "🦠", t: "토끼 전염병", d: "토끼가 열 마리 중 세 마리꼴로 줄어요.", w: [1, 1, 1, 1], kill: { R: .3 } },
+  { id: "hunt", ic: "👣", t: "사람들이 여우를 잡았어요", d: "여우가 절반으로 줄어요.", w: [1, 1, 2, 1], kill: { F: .5 } },
+  { id: "fire", ic: "🔥", t: "산불이 났어요", d: "풀이 절반으로 줄어요.", w: [0, 2, 2, 0], kill: { G: .5 } },
+];
+/* 모둠이 고르는 일 */
+const ACTS = [
+  { id: "seed", ic: "🌱", t: "풀씨 뿌리기", f: s => { s.G = Math.min(1000, s.G + 200); } },
+  { id: "addR", ic: "🐇", t: "토끼 +10", f: s => { s.R += 10; } },
+  { id: "addF", ic: "🦊", t: "여우 +2", f: s => { s.F += 2; } },
+  { id: "watch", ic: "👀", t: "지켜보기 +1점", f: () => {} },
+  { id: "subR", ic: "🚚", t: "토끼 −10", f: s => { s.R = Math.max(0, s.R - 10); } },
+  { id: "subF", ic: "🚚", t: "여우 −2", f: s => { s.F = Math.max(0, s.F - 2); } },
+];
+
+/* 한 계절 동안의 변화. 토끼는 풀을 먹고, 여우는 토끼를 먹는다 */
+function step(s, ev) {
+  let { G, R, F } = s;
+  const K = 1000, rg = .55 * (ev.rg || 1);
+  const need = R * 2, eaten = Math.min(G, need), rf = R ? eaten / need : 1;
+  let G1 = G - eaten; G1 = G1 + rg * Math.max(G1, 200) * (1 - G1 / K);
+  const caught = Math.min(R, F * 3 * R / (R + 40)), ff = F ? Math.min(1, caught / (F * 2)) : 1;
+  const R1 = R - caught + R * .55 * rf * (ev.rb || 1) - R * .12 - R * .25 * (1 - rf);
+  const F1 = F + F * .3 * ff * (ev.fb || 1) - F * .18 - F * .25 * (1 - ff);
+  const rnd = x => Math.max(0, Math.floor(x + Math.random())); // 확률 반올림: 작은 수도 자연스럽게
+  return { G: Math.round(Math.min(K, Math.max(0, G1))), R: rnd(R1), F: rnd(F1) };
+}
+const inRange = (k, v) => v >= RANGE[k][0] && v <= RANGE[k][1];
+function scoreRound(s, act) {
+  let p = 0, ok = 0;
+  for (const k of ["G", "R", "F"]) { if (inRange(k, s[k])) { p++; ok++; } if (s[k] === 0) p -= 2; }
+  if (ok === 3) p += 2;
+  if (act === "watch") p += 1;
+  return p;
+}
+
+let setup = { n: 4, names: [], rounds: 8 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("rBtns", [[4, "4계절 (1년)"], [8, "8계절 (2년)"], [12, "12계절 (3년)"]], "rounds");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (i + 1) + "모둠")}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function pickEvent(season, prev) {
+  const list = EVENTS.filter(e => e.id !== prev), tot = list.reduce((a, e) => a + e.w[season], 0);
+  let r = Math.random() * tot; for (const e of list) { r -= e.w[season]; if (r < 0) return e.id; }
+  return "sun";
+}
+function startGame() {
+  const start = { G: 600, R: 40, F: 6 };
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], s: { ...start }, hist: [{ ...start }], score: 0, last: null, act: null, seed: Math.random() * 1000 })),
+        round: 0, ev: "sun" };
+  G.ev = pickEvent(0, null);
+  show("play"); render();
+}
+const evOf = id => EVENTS.find(e => e.id === id);
+
+/* 풀밭 그림: 풀 높이는 풀 양, 토끼 그림 하나는 5마리, 여우 그림 하나는 1마리 */
+function seeded(seed) { let x = seed; return () => (x = (x * 9301 + 49297) % 233280) / 233280; }
+function sceneHtml(t) {
+  const s = t.s, rnd = seeded(Math.floor(t.seed));
+  let h = "";
+  const blades = 30, gh = 4 + s.G / 1000 * 88;
+  for (let i = 0; i < blades; i++) { const x = i / blades * 100 - 1 + rnd() * 2; const hh = Math.max(3, gh * (.6 + rnd() * .5)); h += `<span class="gr" style="left:${x}%;height:${hh.toFixed(0)}px;opacity:${(.65 + rnd() * .35).toFixed(2)}"></span>`; }
+  const nr = Math.min(20, Math.ceil(s.R / 5)), nf = Math.min(12, s.F);
+  for (let i = 0; i < nr; i++) h += `<span class="an" style="left:${(4 + rnd() * 88).toFixed(1)}%;bottom:${(6 + rnd() * 52).toFixed(0)}px">🐇</span>`;
+  for (let i = 0; i < nf; i++) h += `<span class="an" style="left:${(4 + rnd() * 88).toFixed(1)}%;bottom:${(6 + rnd() * 52).toFixed(0)}px;font-size:26px">🦊</span>`;
+  const gone = ["G", "R", "F"].filter(k => s[k] === 0).map(k => SP[k].k);
+  if (gone.length) h += `<span class="dead">${gone.join("·")} 사라짐</span>`;
+  return h;
+}
+function meter(k, v) {
+  const [lo, hi, max] = RANGE[k], pos = Math.min(100, v / max * 100);
+  return `<div class="meter" aria-hidden="true"><span class="zone" style="left:${lo / max * 100}%;width:${(hi - lo) / max * 100}%"></span><span class="dot" style="left:${pos}%;background:${inRange(k, v) ? "var(--ok)" : "var(--no)"}"></span></div>`;
+}
+function chartSvg(hist) {
+  const W = 300, H = 60, n = Math.max(setup.rounds, 1);
+  const line = (k, c) => { const max = RANGE[k][2]; const pts = hist.map((s, i) => `${(i / n * W).toFixed(1)},${(H - 2 - Math.min(1, s[k] / max) * (H - 4)).toFixed(1)}`).join(" "); return `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`; };
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="계절마다 풀, 토끼, 여우 수의 변화 그래프">${line("G", "#4E9A3A")}${line("R", "#8C6A4F")}${line("F", "#E8743B")}</svg>`;
+}
+
+function render() {
+  const ev = evOf(G.ev), season = SEASONS[G.round % 4], year = Math.floor(G.round / 4) + 1;
+  $("season").innerHTML = `<div class="ic">${ev.ic}</div><div><h2>${esc(ev.t)}</h2><p>${esc(ev.d)}</p></div><div class="when">${year}년째<b>${season}</b>${G.round + 1} / ${setup.rounds}</div>`;
+  $("fields").innerHTML = G.tm.map((t, i) => `
+    <div class="field${t.act ? " chosen" : ""}" style="--c:${t.c}">
+      <div class="fhead"><b>${esc(t.name)}</b>${t.last != null ? `<span class="delta" style="background:${t.last >= 0 ? "#DDF3E3" : "#FBE0DE"};color:${t.last >= 0 ? "var(--ok)" : "var(--no)"}">${t.last >= 0 ? "+" : ""}${t.last}</span>` : ""}<span class="pt">${t.score}<small>점</small></span></div>
+      <div class="scene" aria-hidden="true">${sceneHtml(t)}</div>
+      <div class="nums">${["G", "R", "F"].map(k => `<div class="num"><div class="v" style="color:${SP[k].c}">${t.s[k]}</div><div class="k">${SP[k].ic} ${SP[k].k}</div>${meter(k, t.s[k])}</div>`).join("")}</div>
+      ${t.hist.length > 1 ? chartSvg(t.hist) : ""}
+      <div class="acts" role="group" aria-label="${esc(t.name)} 할 일">${ACTS.map(a => `<button data-t="${i}" data-a="${a.id}" aria-pressed="${t.act === a.id}"><i>${a.ic}</i>${a.t}</button>`).join("")}</div>
+    </div>`).join("");
+  const waiting = G.tm.filter(t => !t.act).length;
+  $("waitHint").textContent = waiting ? `${waiting}모둠이 아직 고르지 않았어요. 안 고르면 지켜보기가 돼요.` : "모두 골랐어요!";
+  $("goBtn").textContent = G.round + 1 >= setup.rounds ? "마지막 계절 보내기" : ["봄으로", "여름으로", "가을로", "겨울로"][(G.round + 1) % 4] + " 넘어가기";
+}
+function go() {
+  const ev = evOf(G.ev);
+  for (const t of G.tm) {
+    const a = ACTS.find(x => x.id === (t.act || "watch"));
+    const s = { ...t.s };
+    if (ev.kill) for (const k in ev.kill) s[k] = Math.round(s[k] * (1 - ev.kill[k]));
+    a.f(s);
+    t.s = step(s, ev);
+    t.last = scoreRound(t.s, t.act || "watch");
+    t.score += t.last;
+    t.hist.push({ ...t.s });
+    t.act = null;
+    t.seed += 7;
+  }
+  tone(523); setTimeout(() => tone(659), 110);
+  G.round++;
+  if (G.round >= setup.rounds) return finish();
+  G.ev = pickEvent(G.round % 4, G.ev);
+  render();
+  scrollTo({ top: 0, behavior: "smooth" });
+}
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}<small>마지막 풀밭: 🌿${t.s.G} · 🐇${t.s.R} · 🦊${t.s.F}</small>${chartSvg(t.hist)}</span><span class="jua" style="font-size:26px">${t.score}점</span></div>`).join("");
+  $("lesson").innerHTML = "<b>이야기 나눠 봐요</b><br>여우가 사라지면 토끼는 어떻게 됐나요? 토끼가 너무 많아지면 풀은 어떻게 됐나요?<br>먹이 사슬에서 한 생물의 수가 바뀌면, 다른 생물의 수도 함께 바뀌어요.";
+  G.done = true; show("end"); tone(784, .3);
+}
+
+$("fields").addEventListener("click", e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const t = G.tm[+b.dataset.t]; t.act = t.act === b.dataset.a ? null : b.dataset.a; tone(700, .05); render();
+});
+$("goBtn").onclick = go;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

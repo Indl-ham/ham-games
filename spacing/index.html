@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>원고지 띄어쓰기</title>
+<meta name="claude:search" content="붙여 쓴 문장이 원고지 칸에 나오고, 글자 사이를 눌러 빈칸을 넣어 바르게 띄어 쓰는 국어 게임입니다. 기초, 의존명사(것·수·지·만큼·데·줄), 조사와 수 단계가 있고 1~6모둠이 차례로 풀어 점수를 얻습니다. 채점하면 빠뜨린 곳과 잘못 띄운 곳을 빨간 펜 교정부호로 보여 줍니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+/* 원고지 한 장. 원고지 칸이 주인공이고, 채점은 빨간 펜 */
+:root{
+  color-scheme:light;
+  --bg:#EEF1EA;--paper:#FFFFFB;--grid:#3E9A6A;--grid-soft:#A9D3BC;
+  --ink:#1F2A24;--muted:#5D6B63;--panel:#FFFFFF;--line:#CFDCD3;--pen:#D3322B;--acc:#F2A900;
+  --ok:#1E8A50;--no:#D3322B;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;background:var(--bg)}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+main{max-width:1080px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
+button:hover:not(:disabled){border-color:var(--grid)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--grid);border-color:var(--grid);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.05}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:18px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}
+.lab:first-child{margin-top:0}
+.lvdesc{font-size:16px;color:var(--muted);margin-top:6px}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:inherit;color:var(--ink);width:100%;padding:6px 0}
+.rules ul{margin:0;padding-left:20px}.rules li{margin:6px 0}
+.pen{font-family:"Nanum Pen Script",cursive;color:var(--pen);font-size:30px;line-height:1}
+
+/* 원고지 */
+.sheet{background:var(--paper);border:3px solid var(--grid);border-radius:4px;padding:22px 18px;box-shadow:0 14px 30px rgb(31 42 36 / .12)}
+.mg{display:flex;flex-wrap:wrap;row-gap:22px;justify-content:center}
+.ch,.sp{position:relative;width:clamp(44px,7.6vw,66px);height:clamp(44px,7.6vw,66px);border:2px solid var(--grid);margin-left:-2px;display:grid;place-items:center;font-size:clamp(26px,4.4vw,38px);background:var(--paper)}
+.sp{cursor:pointer;padding:0;border-radius:0;min-height:0;color:var(--pen)}
+.sp:hover{background:#F5FBF7}
+.sp:disabled{opacity:1;cursor:default}
+.mg{margin-top:18px}
+.gap{position:relative;width:16px;margin:0 -8px;z-index:2;border:0;background:transparent;padding:0;min-height:0;border-radius:6px;cursor:pointer;align-self:stretch}
+.gap::after{content:"∨";position:absolute;left:50%;top:-24px;transform:translateX(-50%);font:30px/1 "Nanum Pen Script",cursive;color:var(--pen);opacity:0;transition:opacity .12s}
+.gap:hover::after,.gap:focus-visible::after{opacity:.5}
+.gap:focus-visible{outline:3px solid var(--acc);outline-offset:0}
+.mark{position:absolute;top:-26px;left:50%;transform:translateX(-50%);font:32px/1 "Nanum Pen Script",cursive;color:var(--pen);white-space:nowrap;pointer-events:none}
+.mark.ok{color:var(--ok);font-size:36px}
+.sp .mark{top:-28px}
+.under{position:absolute;inset:auto 0 -12px 0;height:3px;background:var(--pen);border-radius:2px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.who{font-size:22px}
+.who small{font-family:"Gowun Dodum",sans-serif;font-size:16px;color:var(--muted);margin-left:6px}
+.cnt{font-family:Jua,sans-serif;font-size:19px;color:var(--muted)}
+.ctl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.ctl button{font-size:20px}
+.fb{min-height:70px;text-align:center;margin-top:12px}
+.fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:4px auto 0;max-width:640px;font-size:20px}
+.fb .ans{font-size:26px;letter-spacing:1px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:16px}
+.tm{border-radius:12px;padding:6px 10px;text-align:center;background:var(--panel);border:3px solid var(--line)}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:17px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>원고지 띄어쓰기</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">단계</div><div class="row" id="lvBtns"></div><div class="lvdesc" id="lvDesc"></div>
+      <div class="lab">모둠마다 몇 문장?</div><div class="row" id="qBtns"></div>
+      <div class="lab">띄어 쓸 곳 개수 알려 주기</div><div class="row" id="hBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">원고지 받기</button></div>
+    </div>
+    <div class="box rules">
+      <ul>
+        <li>붙여 쓴 문장이 원고지에 나와요.</li>
+        <li>띄어 써야 할 글자 사이를 누르면 빈칸이 생겨요. <span class="pen">∨</span></li>
+        <li>잘못 넣은 빈칸은 다시 누르면 없어져요.</li>
+        <li>다 고쳤으면 <b>채점하기</b>! 모두 맞으면 1점이에요.</li>
+        <li>채점할 때 빠뜨린 곳은 <span class="pen">∨</span>, 잘못 띄운 곳은 <span class="pen">⌒</span>로 고쳐 줘요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="sheet">
+      <div class="meta"><div class="who" id="who"></div><div class="cnt" id="cnt"></div></div>
+      <div class="mg" id="mg" aria-label="원고지"></div>
+    </div>
+    <div class="ctl">
+      <button id="clearBtn">모두 붙이기</button>
+      <button class="main" id="checkBtn">채점하기</button>
+      <button class="main" id="nextBtn" hidden>다음</button>
+    </div>
+    <div class="fb" id="fb"></div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">띄어쓰기 달인</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+/* 띄어쓰기가 하나로 정해진 문장만 고른다 (붙여 써도 되는 보조 용언 같은 것은 빼 둠). [문장, 도움말] */
+const LV = [
+  { name: "기초", desc: "낱말과 낱말 사이 띄어 쓰기 (1~3학년)", S: [
+    ["나는 학교에 갑니다", "'나는', '학교에'처럼 낱말 뒤에 붙은 말(조사)까지가 한 덩어리예요."],
+    ["강아지가 공을 물고 뛰어요", ""], ["하늘에 별이 반짝반짝 빛나요", ""], ["우리 가족은 공원에 갔어요", "'우리'와 '가족'은 따로 써요."],
+    ["동생이 우유를 마셔요", ""], ["아침에 일찍 일어났어요", ""], ["친구와 함께 그림을 그렸어요", ""], ["나비가 꽃 위에 앉았어요", "'꽃'과 '위'는 따로 써요."],
+    ["비가 와서 우산을 썼어요", ""], ["할머니 댁에 놀러 갔어요", "'놀러'와 '갔어요'는 따로 써요."], ["토끼가 깡충깡충 뛰어가요", "'뛰어가다'는 한 낱말이에요."],
+    ["빨간 사과가 나무에 열렸어요", ""],
+  ]},
+  { name: "의존명사", desc: "것·수·지·만큼·데·줄·적·뿐 같은 말은 앞말과 띄어 써요 (3~5학년)", S: [
+    ["먹을 것이 많아요", "'것'은 앞말과 띄어 써요."], ["나도 할 수 있어요", "'수'는 앞말과 띄어 써요."],
+    ["집에 온 지 한 시간이 지났어요", "시간이 지난 것을 뜻하는 '지'는 띄어 써요."], ["아는 만큼 보여요", "'아는' 뒤의 '만큼'은 띄어 써요."],
+    ["다친 데가 어디예요", "'곳'을 뜻하는 '데'는 띄어 써요."], ["그림을 그릴 줄 알아요", "'줄'은 앞말과 띄어 써요."],
+    ["떡볶이를 먹은 적이 있어요", "'적'은 앞말과 띄어 써요."], ["웃을 뿐 말이 없었어요", "꾸미는 말 뒤의 '뿐'은 띄어 써요."],
+    ["비가 올 것 같아요", "'것'과 '같아요'를 모두 띄어 써요."], ["노력한 만큼 결과가 나와요", ""],
+  ]},
+  { name: "조사·수", desc: "조사는 붙이고, 수와 세는 말은 띄어 써요 (5~6학년)", S: [
+    ["너만큼 나도 잘해요", "이름씨 뒤의 '만큼'은 조사라서 붙여 써요. '잘하다'는 한 낱말이에요."],
+    ["사과 세 개를 샀어요", "'세'와 '개'는 띄어 써요."], ["집에서부터 학교까지 걸었어요", "조사가 여러 개 이어져도 모두 붙여 써요."],
+    ["공부밖에 모르는 친구예요", "'밖에'가 '오직'이라는 뜻이면 조사라서 붙여 써요."], ["떠난 지 사흘 만에 돌아왔어요", "'지'와 '만'은 띄어 써요."],
+    ["그 사람은 키가 큰데 힘도 세요", "'큰데'의 '-ㄴ데'는 붙여 써요."], ["철수는 영희뿐만 아니라 민수와도 친해요", "이름씨 뒤의 '뿐'은 조사라서 붙여 써요."],
+    ["열 살 때부터 피아노를 쳤어요", "'열'과 '살', '살'과 '때'는 띄어 써요."], ["우리 반은 모두 스물다섯 명이에요", "'스물다섯'은 붙이고 '명'은 띄어 써요."],
+    ["동생은 나보다 두 살 어려요", ""],
+  ]},
+];
+
+let setup = { n: 4, names: [], lv: 0, per: 3, hint: 1 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("lvBtns", LV.map((l, i) => [i, l.name]), "lv");
+  $("lvDesc").textContent = LV[setup.lv].desc;
+  opt("qBtns", [[2, "2문장"], [3, "3문장"], [4, "4문장"]], "per");
+  opt("hBtns", [[1, "알려 주기"], [0, "숨기기"]], "hint");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })),
+        order: shuffle(LV[setup.lv].S.map((_, i) => i)), k: 0, total: setup.n * setup.per };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function parse(s) { const chars = [], ans = new Set(); for (const ch of s) { if (ch === " ") ans.add(chars.length - 1); else chars.push(ch); } return { chars, ans }; }
+function newQ() {
+  const [s, tip] = LV[setup.lv].S[G.order[G.k % G.order.length]];
+  G.q = { s, tip, ...parse(s) }; G.sp = []; G.res = null;
+  render();
+}
+function render() {
+  const t = team(), { chars, ans } = G.q, sp = new Set(G.sp);
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span><small>${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째 문장 · ${LV[setup.lv].name}</small>`;
+  $("cnt").textContent = setup.hint ? `띄어 쓸 곳: ${ans.size}군데 · 지금 ${sp.size}군데` : `지금 ${sp.size}군데 띄웠어요`;
+  let h = "";
+  chars.forEach((ch, i) => {
+    let mk = "";
+    h += `<span class="ch">${esc(ch)}${mk}</span>`;
+    if (i === chars.length - 1) return;
+    if (sp.has(i)) {
+      let m = "";
+      if (G.res) m = ans.has(i) ? `<span class="mark ok">✓</span>` : `<span class="mark">⌒</span><span class="under"></span>`;
+      h += `<button class="sp" data-i="${i}" ${G.res ? "disabled" : ""} aria-label="${esc(ch)} 뒤 빈칸 지우기">${m}</button>`;
+    } else if (G.res && ans.has(i)) {
+      h += `<span class="sp" aria-label="빠뜨린 빈칸"><span class="mark">∨</span></span>`;
+    } else if (!G.res) {
+      h += `<button class="gap" data-i="${i}" aria-label="${esc(ch)}와 ${esc(chars[i + 1])} 사이 띄우기"></button>`;
+    }
+  });
+  $("mg").innerHTML = h;
+  $("checkBtn").hidden = !!G.res; $("clearBtn").hidden = !!G.res;
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 문장");
+  const fb = $("fb");
+  if (!G.res) fb.innerHTML = "";
+  else fb.innerHTML = (G.res === "ok" ? `<h2 class="ok">참 잘했어요! +1</h2>` : `<h2 class="no">고칠 곳이 있어요</h2>`) +
+    `<p class="ans">${esc(G.q.s)}</p>${G.q.tip ? `<p>${esc(G.q.tip)}</p>` : ""}`;
+}
+function toggle(i) {
+  if (G.res) return;
+  const k = G.sp.indexOf(i);
+  if (k >= 0) { G.sp.splice(k, 1); tone(420, .05); } else { G.sp.push(i); tone(620, .05); }
+  render();
+  const el = document.querySelector(`#mg [data-i="${i}"]`); el && el.focus();
+}
+function check() {
+  const { ans } = G.q, sp = new Set(G.sp);
+  const ok = sp.size === ans.size && [...ans].every(i => sp.has(i));
+  G.res = ok ? "ok" : "no";
+  if (ok) { team().score++; tone(660); setTimeout(() => tone(880), 90); } else tone(180, .3, "square");
+  render(); $("nextBtn").focus();
+}
+function next() { G.k++; if (G.k >= G.total) return finish(); newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score} / ${setup.per}점` : tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie || G.tm.length === 1 ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="jua" style="font-size:22px">${t.score} / ${setup.per}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+
+$("mg").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) toggle(+b.dataset.i); });
+$("clearBtn").onclick = () => { if (!G.res) { G.sp = []; render(); } };
+$("checkBtn").onclick = check;
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G: G && { ...G, q: G.q && { ...G.q, ans: [...G.q.ans] } } }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; G.q.ans = new Set(G.q.ans); show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

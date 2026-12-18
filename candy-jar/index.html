@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마지막 사탕 작전</title>
+<meta name="claude:search" content="사탕 병에서 차례대로 1~3개씩 사탕을 가져가며 마지막 사탕을 누가 가져가는지 겨루는 전략 놀이(수학적 사고)입니다. 마지막을 가져가면 이기거나 지는 규칙, 사탕 수와 한 번에 가져갈 수 있는 개수를 바꿀 수 있고, 혼자 하면 컴퓨터와 겨룹니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gamja+Flower&family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 하늘빛 사탕 가게, 유리병, 알록달록 사탕 */
+:root{
+  --bg:#DCEEFA;--panel:#FFFFFF;--ink:#23324A;--muted:#5B6B83;--line:#BFD8EA;--acc:#E2557A;
+  --glass:rgb(255 255 255 / .55);--ok:#178A52;--no:#C8423A;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg) radial-gradient(circle at 10% 10%,rgb(255 255 255 / .6) 0 2px,transparent 3px) 0 0/40px 40px;color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+.gf{font-family:"Gamja Flower",Jua,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid #E6A42A;outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font:400 clamp(38px,6vw,56px)/1.05 "Gamja Flower",Jua,sans-serif;color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:18px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}.lab:first-child{margin-top:0}
+.lvdesc{color:var(--muted);font-size:16px;margin-top:6px}
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);align-items:start}
+@media(max-width:860px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:18px Jua,sans-serif;color:var(--ink);width:100%;padding:8px 0}
+
+.candy{width:var(--s,34px);height:var(--s,34px);border-radius:50%;flex:none;position:relative;background:radial-gradient(circle at 32% 30%,rgb(255 255 255 / .9) 0 12%,transparent 30%),repeating-conic-gradient(from var(--r,0deg),var(--c) 0 30deg,color-mix(in oklab,var(--c) 55%,white) 30deg 60deg);box-shadow:0 3px 4px rgb(35 50 74 / .25)}
+.candy::before,.candy::after{content:"";position:absolute;top:50%;width:40%;height:56%;margin-top:-28%;background:color-mix(in oklab,var(--c) 70%,white);z-index:-1}
+.candy::before{left:-26%;clip-path:polygon(0 0,100% 35%,100% 65%,0 100%)}
+.candy::after{right:-26%;clip-path:polygon(100% 0,0 35%,0 65%,100% 100%)}
+
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.tm{border-radius:14px;padding:6px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c);box-shadow:0 6px 0 color-mix(in oklab,var(--c) 30%,white)}
+.tm h3{margin:0;font-size:18px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
+.tm .got{display:flex;justify-content:center;gap:3px;flex-wrap:wrap;min-height:14px;margin-top:2px}
+.tm .got .candy{--s:12px}
+.tm .got .candy::before,.tm .got .candy::after{display:none}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center;margin-top:8px}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+.jarWrap{display:flex;flex-direction:column;align-items:center}
+.lid{width:58%;height:30px;border-radius:10px 10px 4px 4px;background:linear-gradient(#F27F9E,#C93E63);box-shadow:0 4px 0 #A12E4E}
+.jar{width:min(100%,420px);aspect-ratio:1/1.05;margin-top:-4px;border-radius:30px 30px 60px 60px;background:linear-gradient(90deg,rgb(255 255 255 / .75),var(--glass) 30%,rgb(255 255 255 / .3) 70%,rgb(255 255 255 / .7));border:4px solid rgb(255 255 255 / .95);box-shadow:inset 0 -12px 30px rgb(100 150 190 / .25),0 18px 30px rgb(35 50 74 / .15);display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:10px 18px;padding:26px 26px 30px;position:relative;overflow:hidden}
+.jar .candy{--s:inherit;transition:transform .5s cubic-bezier(.5,-0.3,.6,1),opacity .5s}
+.jar .candy.fly{transform:translateY(-260px) rotate(200deg) scale(.6);opacity:0}
+.left{font:400 clamp(44px,7vw,64px)/1 "Gamja Flower",Jua,sans-serif;margin-top:10px}
+.left small{font:400 20px Jua,sans-serif;color:var(--muted)}
+.panel2{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px;text-align:center}
+.rule{font-size:16px;color:var(--muted);background:#F2F8FD;border-radius:12px;padding:8px 12px}
+.turn{font:400 26px Jua,sans-serif;margin:12px 0 8px}
+.takes{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.takes button{min-width:90px;min-height:84px;font-size:24px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.takes button span{display:flex;gap:3px}
+.takes .candy{--s:16px}
+.takes .candy::before,.takes .candy::after{display:none}
+.log{margin-top:14px;font-size:16px;color:var(--muted);min-height:1.5em}
+.fb{min-height:40px;margin-top:10px}
+.fb h2{margin:0;font-size:28px}
+.fb p{margin:4px 0 0}
+.tip{margin-top:12px;background:#FFF5D6;border-radius:12px;padding:10px 14px;font-size:16px;text-align:left}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(40px,7vw,58px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:#F2F8FD;border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>마지막 사탕 작전</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">누구와 할까요?</div><div class="row" id="nBtns"></div>
+      <div class="lab" id="nameLab">모둠 이름</div><div class="names" id="names"></div>
+      <div id="aiRow"><div class="lab">컴퓨터 실력</div><div class="row" id="aiBtns"></div></div>
+      <div class="lab">규칙</div><div class="row" id="ruleBtns"></div>
+      <div class="lvdesc" id="ruleDesc"></div>
+      <div class="lab">처음 사탕 수</div><div class="row" id="cBtns"></div>
+      <div class="lab">한 번에 가져갈 수 있는 사탕</div><div class="row" id="kBtns"></div>
+      <div class="lab">몇 판?</div><div class="row" id="rBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">병뚜껑 열기</button></div>
+    </div>
+    <div class="box">
+      <div class="lab">놀이 방법</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:10px 0"><span class="candy" style="--c:#E2557A;--s:40px"></span><span class="candy" style="--c:#2F8FD8;--s:40px;--r:20deg"></span><span class="candy" style="--c:#F2B23A;--s:40px;--r:40deg"></span><span class="candy" style="--c:#4FB37A;--s:40px"></span></div>
+      <ol style="margin:8px 0 0;padding-left:22px;line-height:1.7">
+        <li>모둠이 차례대로 병에서 사탕을 가져가요.</li>
+        <li>한 번에 1개부터 정해진 개수까지 가져갈 수 있어요. 건너뛸 수는 없어요.</li>
+        <li>마지막 사탕을 누가 가져가느냐에 따라 판이 끝나요.</li>
+        <li>몇 판 하다 보면 이기는 <b>비법</b>이 보일 거예요. 비법은 게임이 끝나면 알려 줄게요!</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="stage">
+      <div class="jarWrap"><div class="lid"></div><div class="jar" id="jar" aria-label="사탕 병"></div><div class="left" id="left"></div></div>
+      <div class="panel2">
+        <div class="rule" id="ruleTxt"></div>
+        <div class="turn" id="turn"></div>
+        <div class="takes" id="takes"></div>
+        <div class="log" id="log"></div>
+        <div class="fb" id="fb"></div>
+        <div class="row" style="justify-content:center;margin-top:8px"><button class="main" id="nextBtn" hidden>다음 판</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">사탕 작전왕</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="tip" id="secret"></div>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const CANDY = ["#E2557A", "#2F8FD8", "#F2B23A", "#4FB37A", "#9A6BE0", "#F07A3A"];
+const RULES = [["마지막을 가져가면 승리", "병의 마지막 사탕을 가져가는 모둠이 이겨요. (+2점)"], ["마지막을 가져가면 꽝", "마지막 사탕을 가져가는 모둠이 져요. 나머지 모둠이 모두 +1점!"]];
+
+let setup = { n: 2, names: [], ai: 1, rule: 0, count: 21, k: 3, rounds: 3 };
+let G = null, ac, aiTimer = null;
+function tone(f, d = .12, type = "sine", t0 = 0) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.07, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) {} }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [[1, "컴퓨터와"], [2, "2모둠"], [3, "3모둠"], [4, "4모둠"], [5, "5모둠"], [6, "6모둠"]], "n");
+  opt("aiBtns", [[0, "살살"], [1, "보통"], [2, "고수"]], "ai");
+  opt("ruleBtns", RULES.map((r, i) => [i, r[0]]), "rule");
+  opt("cBtns", [[15, "15개"], [21, "21개"], [30, "30개"], [0, "무작위"]], "count");
+  opt("kBtns", [[2, "1~2개"], [3, "1~3개"], [4, "1~4개"]], "k");
+  opt("rBtns", [[3, "3판"], [5, "5판"]], "rounds");
+  $("ruleDesc").textContent = RULES[setup.rule][1];
+  $("aiRow").hidden = setup.n !== 1;
+  $("nameLab").textContent = setup.n === 1 ? "내 이름" : "모둠 이름";
+  const cnt = setup.n === 1 ? 1 : setup.n;
+  $("names").innerHTML = Array.from({ length: cnt }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; if (id !== "play") clearTimeout(aiTimer); }
+
+function startGame() {
+  const tm = setup.n === 1 ? [{ name: (setup.names[0] || "").trim() || "나", c: COLORS[0], score: 0 }, { name: "컴퓨터", c: "#5B6B83", score: 0, ai: true }] : Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], score: 0 }));
+  G = { tm, round: 0, rounds: setup.rounds, rule: setup.rule, k: setup.k };
+  show("play"); newRound();
+}
+function newRound() {
+  const n = setup.count || 13 + rnd(18);
+  G.left = n; G.total = n; G.turn = G.round % G.tm.length; G.res = null; G.busy = false; G.log = []; G.got = G.tm.map(() => 0);
+  G.pile = Array.from({ length: n }, (_, i) => ({ c: CANDY[rnd(6)], r: rnd(60) }));
+  render(); maybeAI();
+}
+const cur = () => G.tm[G.turn];
+function render() {
+  const t = cur();
+  $("teams").innerHTML = G.tm.map((x, i) => `<div class="tm${x === t && !G.res ? " now" : ""}" style="--c:${x.c}"><h3>${x.ai ? "🤖 " : ""}${esc(x.name)}</h3><b>${x.score}</b>점<div class="got">${Array.from({ length: G.got[i] }, () => `<span class="candy" style="--c:${x.c}"></span>`).join("")}</div></div>`).join("");
+  $("jar").style.setProperty("--s", (G.total <= 15 ? 50 : G.total <= 21 ? 42 : 36) + "px");
+  $("jar").innerHTML = G.pile.slice(0, G.left).map(p => `<span class="candy" style="--c:${p.c};--r:${p.r}deg"></span>`).join("");
+  $("left").innerHTML = `${G.left}<small> 개 남았어요</small>`;
+  $("ruleTxt").innerHTML = `${G.round + 1} / ${G.rounds}판 · 한 번에 1~${G.k}개 · <b>${RULES[G.rule][0]}</b>`;
+  if (G.res) { $("turn").textContent = "판이 끝났어요!"; $("takes").innerHTML = ""; }
+  else {
+    $("turn").innerHTML = `<span style="color:${t.c}">${t.ai ? "🤖 " : ""}${esc(t.name)}</span> 차례${t.ai ? " (생각 중…)" : ""}`;
+    $("takes").innerHTML = Array.from({ length: G.k }, (_, i) => i + 1).map(n => `<button data-n="${n}" ${n > G.left || t.ai ? "disabled" : ""}><span>${Array.from({ length: n }, () => `<i class="candy" style="--c:${t.c}"></i>`).join("")}</span>${n}개</button>`).join("");
+  }
+  $("log").innerHTML = G.log.slice(-4).map(l => `<span style="color:${l.c}">${esc(l.name)}</span> ${l.n}개`).join(" → ");
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.round + 1 >= G.rounds ? "결과 보기" : "다음 판";
+  if (!G.res) $("fb").innerHTML = "";
+}
+function take(n) {
+  if (!G || G.res || G.busy || n < 1 || n > G.k || n > G.left) return;
+  const t = cur(); G.busy = true;
+  // 날아가는 사탕
+  const els = [...$("jar").querySelectorAll(".candy")].slice(G.left - n);
+  els.forEach((el, i) => { setTimeout(() => el.classList.add("fly"), i * 60); });
+  for (let i = 0; i < n; i++) tone(700 + i * 150, .07, "triangle", i * .07);
+  G.log.push({ name: t.name, c: t.c, n });
+  setTimeout(() => {
+    if (!G) return;
+    G.busy = false; G.left -= n; G.got[G.turn] += n;
+    if (G.left === 0) return endRound();
+    G.turn = (G.turn + 1) % G.tm.length; render(); maybeAI();
+  }, 380 + n * 60);
+}
+function endRound() {
+  const t = cur(); G.res = true;
+  let h;
+  if (G.rule === 0) { t.score += 2; h = `<h2 style="color:${t.c}">${esc(t.name)} 승리! +2</h2><p>마지막 사탕을 가져갔어요.</p>`; }
+  else { G.tm.forEach(x => { if (x !== t) x.score++; }); h = `<h2 style="color:${t.c}">${esc(t.name)}, 꽝!</h2><p>마지막 사탕을 가져갔어요. 다른 ${G.tm.length > 2 ? "모둠은 모두" : "쪽이"} +1점!</p>`; }
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, "triangle", i * .09));
+  render(); $("fb").innerHTML = h; $("nextBtn").focus();
+}
+function aiMove() {
+  const L = G.left, k = G.k + 1;
+  const best = G.rule === 0 ? L % k : (L - 1) % k;
+  const level = setup.ai;
+  const random = 1 + rnd(Math.min(G.k, L));
+  if (best === 0) return random;
+  if (level === 2) return best;
+  if (level === 1) return rnd(3) ? best : random;
+  return rnd(3) ? random : best;
+}
+function maybeAI() {
+  clearTimeout(aiTimer);
+  if (!G || G.res || !cur().ai) return;
+  aiTimer = setTimeout(() => { if (G && !G.res && cur().ai) take(aiMove()); }, 1100);
+}
+$("takes").onclick = e => { const b = e.target.closest("button"); if (b && !cur().ai) take(+b.dataset.n); };
+document.addEventListener("keydown", e => { if (!G || G.res || $("play").hidden || cur().ai || e.target.tagName === "INPUT") return; const n = +e.key; if (n >= 1 && n <= G.k) take(n); });
+function next() { G.round++; if (G.round >= G.rounds) return finish(); newRound(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r[0].score === r[1].score;
+  $("winner").textContent = tie ? "무승부!" : r[0].name;
+  $("winner").style.color = tie ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="jua" style="font-size:22px">${t.score}점</span></div>`).join("");
+  const k = G.k + 1;
+  $("secret").innerHTML = G.rule === 0
+    ? `🍬 <b>비법</b> (두 편이 할 때): 내가 가져간 뒤 남은 사탕이 <b>${k}의 배수</b>(${[1, 2, 3, 4].map(i => i * k).join(", ")}…)가 되게 하면 이길 수 있어요. 상대가 몇 개를 가져가든, 나는 둘이 합해 ${k}개가 되도록 가져가면 돼요.`
+    : `🍬 <b>비법</b> (두 편이 할 때): 내가 가져간 뒤 남은 사탕이 <b>${k}의 배수보다 1 큰 수</b>(1, ${[1, 2, 3].map(i => i * k + 1).join(", ")}…)가 되게 하면 이길 수 있어요. 마지막 1개를 상대에게 넘기는 작전이에요.`;
+  G.done = true; show("end");
+}
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); maybeAI(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

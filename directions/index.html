@@ -116,7 +116,7 @@ button:disabled{opacity:.45;cursor:default}
         <dt>It's on your left.</dt><dd>(가는 길의) 왼쪽에 있어요.</dd>
         <dt>It's on your right.</dt><dd>(가는 길의) 오른쪽에 있어요.</dd>
       </dl>
-      <p style="color:var(--muted);margin:14px 0 0">빨간 친구는 늘 지도 아래 <span class="en">You are here</span>에서 위쪽을 보고 출발해요. 왼쪽·오른쪽은 친구가 바라보는 쪽을 기준으로 정해요. 길이 끝나면 마지막으로 지나간 블록의 왼쪽이나 오른쪽 건물이 도착지예요.</p>
+      <p style="color:var(--muted);margin:14px 0 0">빨간 친구는 늘 지도 아래 <span class="en">You are here</span>에서 위쪽을 보고 출발해요. 왼쪽·오른쪽은 친구가 바라보는 쪽을 기준으로 정해요. 마지막 블록은 반쯤 걸어가 멈춰요. 그때 바로 옆(왼쪽·오른쪽)에 있는 건물이 도착지예요. 이미 지나친 건물이 아니에요!</p>
     </div>
   </section>
 
@@ -297,10 +297,16 @@ function walk(steps, done) {
     if (s.go) for (let k = 0; k < s.go; k++) { const nx = x + D[h][0], ny = y + D[h][1]; if (nx < 0 || nx >= NX || ny < 0 || ny >= NY) { frames.push({ x: x + D[h][0] * .3, y: y + D[h][1] * .3, h, bump: 1 }); break; } x = nx; y = ny; frames.push({ x, y, h }); }
     else if (s.turn) { h = (h + (s.turn === "left" ? 3 : 1)) % 4; frames.push({ x, y, h }); }
   }
+  // 마지막 블록은 반만 걸어가 건물 바로 옆에 선다: "It's on your right"가 지나친 건물이 아니라 바로 옆 건물임을 보여 준다
+  const lastS = steps[steps.length - 1], prevS = steps[steps.length - 2];
+  if (!r.err && lastS && lastS.side && prevS && prevS.go && frames.length > 1) {
+    const f = frames[frames.length - 1], g = frames[frames.length - 2];
+    if (!f.bump && (f.x !== g.x || f.y !== g.y)) { f.x = (f.x + g.x) / 2; f.y = (f.y + g.y) / 2; }
+  }
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const trail = [P(START.x, START.y)];
   const setTrail = () => $("trail")?.setAttribute("points", trail.map(p => p.join(",")).join(" "));
-  if (reduce) { const f = frames[frames.length - 1]; placeWalker(...P(f.x, f.y), f.h); r.path.forEach(p => trail.push(P(...p))); setTrail(); return done(r); }
+  if (reduce) { const f = frames[frames.length - 1]; placeWalker(...P(f.x, f.y), f.h); frames.slice(1).forEach(q => { if (!q.bump) trail.push(P(q.x, q.y)); }); setTrail(); return done(r); }
   let i = 1;
   const tick = () => {
     if (i >= frames.length || !G || !$("walker")) return done(r);

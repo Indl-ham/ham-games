@@ -56,7 +56,9 @@ button:disabled{opacity:.45;cursor:default}
 .seaBox svg{display:block;width:100%;height:auto}
 .who{color:var(--muted);font-size:17px}
 .q{font-family:"Single Day",sans-serif;font-size:clamp(28px,3.4vw,36px);line-height:1.25;margin:4px 0 10px}
-.dial{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dial{display:flex;flex-direction:column;align-items:center;gap:10px}
+.dial .inRow{display:flex;align-items:center;gap:6px}
+.dial .steps{display:grid;grid-template-columns:repeat(4,minmax(58px,1fr));gap:8px;width:min(100%,340px)}
 .dial input{width:130px;font:600 40px Fredoka,sans-serif;text-align:center;border:3px solid var(--ink);border-radius:14px;padding:4px 6px;color:var(--ink);background:#fff}
 .dial .deg{font:600 34px Fredoka,sans-serif}
 .dial button{min-width:58px;font:600 18px Fredoka,sans-serif}
@@ -121,9 +123,8 @@ button:disabled{opacity:.45;cursor:default}
         <div id="angBox">
           <div class="q">배는 몇 도에 있을까요?</div>
           <div class="dial">
-            <button data-d="-10">−10</button><button data-d="-1">−1</button>
-            <input id="ang" type="text" inputmode="numeric" maxlength="3" aria-label="각도 입력" autocomplete="off"><span class="deg">°</span>
-            <button data-d="1">+1</button><button data-d="10">+10</button>
+            <div class="inRow"><input id="ang" type="text" inputmode="numeric" maxlength="3" aria-label="각도 입력" autocomplete="off"><span class="deg">°</span></div>
+            <div class="steps"><button data-d="-10">−10</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="10">+10</button></div>
           </div>
           <div class="ctl"><button class="main" id="fireBtn" style="font-size:26px;padding:6px 30px">비추기</button></div>
         </div>
@@ -151,7 +152,6 @@ const rnd = n => Math.floor(Math.random() * n);
 const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
 const LEVELS = [
   { name: "자세한 각도기", desc: "1° 눈금과 10°마다 숫자가 있어요. 정확히 재 봐요.", tol: [2, 5, 10] },
-  { name: "큰 눈금만", desc: "10°마다 눈금, 숫자는 0°·90°·180°만 있어요.", tol: [4, 9, 16] },
   { name: "눈금 없이 어림", desc: "바닥선만 있어요. 눈으로 어림해요.", tol: [6, 12, 20] },
 ];
 const W = 800, H = 470, CX = 400, CY = 430, R = 370;
@@ -180,20 +180,19 @@ function seaSvg(beamA) {
   <rect width="${W}" height="${H}" fill="url(#sg)"/>`;
   for (let i = 0; i < 7; i++) { const y = 40 + i * 52; s += `<path d="M${(i % 2) * 40} ${y} q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="2"/>`; }
   // 각도기
-  s += `<path d="M${CX - R} ${CY} A${R} ${R} 0 0 1 ${CX + R} ${CY}Z" fill="#fff" fill-opacity="${setup.lv === 2 ? .04 : .12}" stroke="#fff" stroke-opacity="${setup.lv === 2 ? .25 : .7}" stroke-width="2"/>`;
+  s += `<path d="M${CX - R} ${CY} A${R} ${R} 0 0 1 ${CX + R} ${CY}Z" fill="#fff" fill-opacity="${setup.lv === 1 ? .04 : .12}" stroke="#fff" stroke-opacity="${setup.lv === 1 ? .25 : .7}" stroke-width="2"/>`;
   if (setup.lv === 0) {
     for (let a = 0; a <= 180; a++) { const L = a % 10 === 0 ? 22 : a % 5 === 0 ? 14 : 7, [x1, y1] = pt(a, R), [x2, y2] = pt(a, R - L); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="${a % 10 ? 1.2 : 2.2}"/>`; }
     for (let a = 0; a <= 180; a += 10) { const [x, y] = pt(a, R - 40); s += `<text x="${x}" y="${y + 6}" class="num" font-family="Fredoka" font-weight="600" font-size="17" fill="#fff" text-anchor="middle">${a}</text>`; }
     s += `<path d="M${pt(0, 60).join(" ")} A60 60 0 0 0 ${pt(180, 60).join(" ")}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>`;
-  } else if (setup.lv === 1) {
-    for (let a = 0; a <= 180; a += 10) { const L = a % 90 === 0 ? 30 : 18, [x1, y1] = pt(a, R), [x2, y2] = pt(a, R - L); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="2.2"/>`; }
-    for (const a of [0, 90, 180]) { const [x, y] = pt(a, R - 48); s += `<text x="${x}" y="${y + 6}" font-family="Fredoka" font-weight="600" font-size="18" fill="#fff" text-anchor="middle">${a}</text>`; }
   }
-  s += `<line x1="${CX}" y1="${CY}" x2="${CX + R + 10}" y2="${CY}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>${setup.lv === 2 ? `<text x="${CX + R - 4}" y="${CY - 10}" font-family="Fredoka" font-weight="600" font-size="16" fill="#fff" text-anchor="end">0°</text>` : ""}`;
+  s += `<line x1="${CX}" y1="${CY}" x2="${CX + R + 10}" y2="${CY}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>${setup.lv === 1 ? `<text x="${CX + R - 4}" y="${CY - 10}" font-family="Fredoka" font-weight="600" font-size="16" fill="#fff" text-anchor="end">0°</text>` : ""}`;
+  // 등대에서 배 쪽으로 각도기 눈금까지 이어지는 선
+  if (!G.res) { const [ex, ey] = pt(Q.a, R); s += `<line x1="${CX}" y1="${CY}" x2="${ex}" y2="${ey}" stroke="#FFF6C8" stroke-width="4" stroke-dasharray="12 7" stroke-linecap="round"/><circle cx="${ex}" cy="${ey}" r="8" fill="#FFE36E" stroke="#13394A" stroke-width="2"/>`; }
   // 결과 각 표시
   if (G.res) {
     const a = Q.a, [bx, by] = pt(a, Q.r);
-    s += `<line x1="${CX}" y1="${CY}" x2="${bx}" y2="${by}" stroke="#13394A" stroke-width="3" stroke-dasharray="8 7"/>`;
+    const [ex, ey] = pt(a, R); s += `<line x1="${CX}" y1="${CY}" x2="${ex}" y2="${ey}" stroke="#13394A" stroke-width="3" stroke-dasharray="8 7"/>`;
     const ar = 110, [ax, ay] = pt(a, ar);
     s += a === 90 ? `<path d="M${CX + 56} ${CY} V${CY - 56} H${CX + 22}" fill="none" stroke="#FFE36E" stroke-width="4"/>` : `<path d="M${CX + ar} ${CY} A${ar} ${ar} 0 0 0 ${ax} ${ay}" fill="none" stroke="#FFE36E" stroke-width="4"/>`;
     const [tx, ty] = pt(a / 2, ar + 40); s += `<text x="${tx}" y="${ty + 8}" font-family="Fredoka" font-weight="600" font-size="26" fill="#FFE36E" text-anchor="middle" stroke="#13394A" stroke-width="5" paint-order="stroke">${a}°</text>`;
@@ -312,6 +311,7 @@ $("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = n
 window.claude?.hot?.snapshot?.(() => ({ setup, G }));
 function boot(d) {
   if (d && d.setup) setup = d.setup;
+  if (setup.lv > 1) setup.lv = 1;
   renderSetup();
   if (d && d.G && !d.G.done && !d.G.busy) { G = d.G; show("play"); render(); } else show("setup");
 }

@@ -22,7 +22,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--bg2),var(--bg) 320px);color:var(--ink);font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
 h1,h2,h3,.jua,button,.word,.big{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
-main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+main{max-width:1100px;margin:0 auto;padding:72px 16px 48px}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .top h1{margin:0;font-size:clamp(30px,5vw,42px);line-height:1.05;flex:1}
 .top a{color:var(--muted);font-size:15px}
@@ -94,10 +94,14 @@ form button{font-size:22px;padding:8px 22px}
 .rank .nm{flex:1;font-family:Jua,sans-serif;font-size:22px;color:var(--c)}
 #endChain{justify-content:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.back-pill{transition:none}}
 </style>
 </head>
 <body>
-<style>.hub-wrap{width:100%;box-sizing:border-box;padding:12px 16px}.hub-back{display:inline-flex;align-items:center;min-height:40px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.85);color:#333;border:1px solid rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.08);font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;transition:transform .15s,box-shadow .15s}.hub-back:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.12)}.hub-back:focus-visible{outline:3px solid #8ab4f8;outline-offset:2px}@media (prefers-reduced-motion:reduce){.hub-back{transition:none}}</style><div class="hub-wrap"><a href="../" class="hub-back">← 게임 모음</a></div>
+<a class="back-pill" href="../">← 게임 모음</a>
 <main>
   <div class="top">
     <h1>단어 사슬 배틀</h1>

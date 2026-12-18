@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>알파벳 블록 탑</title>
+<meta name="claude:search" content="그림과 우리말 뜻을 보고 영어 낱말 철자를 알파벳 블록으로 맞히는 영어 게임입니다. 맞히면 낱말의 글자 수만큼 블록이 모둠 탑에 쌓이고, 끝났을 때 탑이 가장 높은 모둠이 이깁니다. 3~4학년 짧은 낱말과 5~6학년 긴 낱말 단계, 헷갈리게 하는 글자 블록, 첫 글자 힌트가 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* 놀이방 바닥의 나무 블록. 모둠 탑이 주인공이고 문제 칸은 모눈 종이처럼 조용하게 */
+:root{
+  color-scheme:light;
+  --bg:#E3F4EE;--grid:#CFE8DF;--panel:#FFFFFF;--ink:#253046;--muted:#5A6680;--line:#C6DDD4;--acc:#FFB400;
+  --b1:#FF5A5F;--b2:#FFB400;--b3:#00A699;--b4:#3D7EFF;--b5:#8E5CFF;
+  --ok:#14965A;--no:#E0453B;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:18px/1.55 Jua,system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+  background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/28px 28px,var(--bg)}
+h1,h2,h3,button{font-family:Jua,system-ui,sans-serif;font-weight:400}
+main{max-width:1160px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
+button:hover:not(:disabled){border-color:var(--ink)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--ink);border-color:var(--ink);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.05}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:18px;padding:22px;border:2px solid var(--line)}
+.lab{font-size:19px;margin:16px 0 8px}
+.lab:first-child{margin-top:0}
+.muted{color:var(--muted)}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:3px;flex:none}
+.names input{border:0;background:none;font:inherit;color:var(--ink);width:100%;padding:6px 0}
+.rules ul{margin:0;padding-left:20px}.rules li{margin:6px 0}
+.demo{display:flex;gap:4px;margin-bottom:12px}
+
+/* 블록 */
+.blk{--c:var(--b1);width:52px;height:52px;border-radius:8px;display:inline-grid;place-items:center;font:600 30px/1 Fredoka,Jua,sans-serif;color:#fff;
+  background:var(--c);box-shadow:inset 0 -5px 0 rgb(0 0 0 / .18),inset 0 3px 0 rgb(255 255 255 / .3);text-transform:lowercase}
+.blk.sm{width:30px;height:30px;border-radius:5px;font-size:17px;box-shadow:inset 0 -3px 0 rgb(0 0 0 / .18)}
+
+/* 놀이 */
+#play{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+@media(max-width:900px){#play{grid-template-columns:minmax(0,1fr)}}
+.who{font-size:22px;margin-bottom:4px}
+.who small{font-size:16px;color:var(--muted)}
+.pic{font-size:86px;line-height:1.1;text-align:center}
+.mean{text-align:center;font-size:30px;margin:2px 0 14px}
+.slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:60px;margin-bottom:16px}
+.slot{width:52px;height:52px;border-radius:8px;border:3px dashed var(--line);background:#F7FBF9}
+.slots .blk{cursor:pointer}
+.slots.ok .blk{outline:3px solid var(--ok);outline-offset:2px}
+.slots.no .blk{outline:3px solid var(--no);outline-offset:2px}
+.tray{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:60px}
+.tray button.blk{border:0;padding:0;min-height:0}
+.tray button.blk.used{visibility:hidden}
+.ctl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.fb{min-height:64px;text-align:center;margin-top:12px}
+.fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:2px 0 0;font:500 26px Fredoka,Jua,sans-serif}
+
+.towers{display:flex;gap:10px;align-items:flex-end;justify-content:center;min-height:440px;padding:10px 10px 0;border-bottom:8px solid #B98A5E;border-radius:18px 18px 0 0;background:rgb(255 255 255 / .55)}
+.tw{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.tw .stack{display:flex;flex-direction:column-reverse;align-items:center;gap:2px}
+.tw .stack .row2{display:flex;gap:2px}
+.tw .hgt{font-size:26px;line-height:1}
+.tw .nm{font-size:16px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding:2px 8px;border-radius:8px;background:#fff;border:2px solid var(--c)}
+.tw.now .nm{background:var(--c);color:#fff}
+.tw .drop{animation:drop .5s cubic-bezier(.3,1.4,.6,1)}
+@keyframes drop{from{transform:translateY(-120px);opacity:0}}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.rank .n{font-size:24px}
+.rank .nm{font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>알파벳 블록 탑</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">단계</div><div class="row" id="lvBtns"></div>
+      <div class="lab">헷갈리는 블록</div><div class="row" id="dBtns"></div>
+      <div class="lab">모둠마다 낱말 몇 개?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">블록 쌓기 시작</button></div>
+    </div>
+    <div class="box rules">
+      <div class="demo" aria-hidden="true"><span class="blk" style="--c:var(--b1)">c</span><span class="blk" style="--c:var(--b2)">a</span><span class="blk" style="--c:var(--b3)">t</span></div>
+      <ul>
+        <li>그림과 우리말 뜻을 보고 영어 낱말을 떠올려요.</li>
+        <li>알파벳 블록을 차례로 눌러 철자를 맞춰요. 놓은 블록을 다시 누르면 빠져요.</li>
+        <li>맞히면 글자 수만큼 블록이 우리 모둠 탑에 쌓여요.</li>
+        <li>첫 글자 힌트를 쓰면 블록이 하나 줄어요.</li>
+        <li>두 번 틀리면 정답을 보여 주고 다음 모둠으로 넘어가요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="box">
+      <div class="who" id="who"></div>
+      <div class="pic" id="pic" aria-hidden="true"></div>
+      <div class="mean" id="mean"></div>
+      <div class="slots" id="slots"></div>
+      <div class="tray" id="tray"></div>
+      <div class="ctl">
+        <button id="hintBtn">첫 글자 힌트</button>
+        <button id="clearBtn">모두 빼기</button>
+        <button class="main" id="checkBtn">확인</button>
+        <button class="main" id="nextBtn" hidden>다음</button>
+      </div>
+      <div class="fb" id="fb"></div>
+    </div>
+    <div class="towers" id="towers" aria-label="모둠별 블록 탑"></div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div style="font-size:20px;color:var(--muted)">가장 높은 탑</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const BLK = ["var(--b1)", "var(--b2)", "var(--b3)", "var(--b4)", "var(--b5)"];
+const bc = ch => BLK[(ch.charCodeAt(0) - 97) % BLK.length];
+const WORDS = [
+  [ // 3~4학년
+    ["cat", "🐱", "고양이"], ["dog", "🐶", "개"], ["sun", "☀️", "해"], ["egg", "🥚", "달걀"], ["pig", "🐷", "돼지"], ["cup", "🥤", "컵"],
+    ["bus", "🚌", "버스"], ["bed", "🛏️", "침대"], ["hat", "👒", "모자"], ["fox", "🦊", "여우"], ["bee", "🐝", "벌"], ["car", "🚗", "자동차"],
+    ["cow", "🐮", "소"], ["ant", "🐜", "개미"], ["owl", "🦉", "부엉이"], ["box", "📦", "상자"], ["key", "🔑", "열쇠"], ["fish", "🐟", "물고기"],
+    ["bird", "🐦", "새"], ["book", "📖", "책"], ["cake", "🍰", "케이크"], ["milk", "🥛", "우유"], ["duck", "🦆", "오리"], ["frog", "🐸", "개구리"],
+    ["lion", "🦁", "사자"], ["moon", "🌙", "달"], ["star", "⭐", "별"], ["tree", "🌳", "나무"], ["rain", "🌧️", "비"], ["ball", "⚽", "공"],
+    ["door", "🚪", "문"], ["bear", "🐻", "곰"], ["hand", "✋", "손"], ["nose", "👃", "코"], ["ship", "🚢", "배"], ["kite", "🪁", "연"],
+  ],
+  [ // 5~6학년
+    ["apple", "🍎", "사과"], ["tiger", "🐯", "호랑이"], ["horse", "🐴", "말"], ["house", "🏠", "집"], ["water", "💧", "물"], ["snake", "🐍", "뱀"],
+    ["pizza", "🍕", "피자"], ["train", "🚆", "기차"], ["clock", "⏰", "시계"], ["bread", "🍞", "빵"], ["chair", "🪑", "의자"], ["grape", "🍇", "포도"],
+    ["lemon", "🍋", "레몬"], ["mouse", "🐭", "쥐"], ["robot", "🤖", "로봇"], ["zebra", "🦓", "얼룩말"], ["rabbit", "🐰", "토끼"], ["banana", "🍌", "바나나"],
+    ["monkey", "🐵", "원숭이"], ["school", "🏫", "학교"], ["flower", "🌸", "꽃"], ["orange", "🍊", "오렌지"], ["pencil", "✏️", "연필"], ["turtle", "🐢", "거북"],
+    ["rocket", "🚀", "로켓"], ["dolphin", "🐬", "돌고래"], ["penguin", "🐧", "펭귄"], ["elephant", "🐘", "코끼리"], ["umbrella", "☂️", "우산"], ["giraffe", "🦒", "기린"],
+    ["doctor", "🧑‍⚕️", "의사"], ["window", "🪟", "창문"], ["camera", "📷", "사진기"], ["guitar", "🎸", "기타"], ["spider", "🕷️", "거미"], ["candle", "🕯️", "양초"],
+  ],
+];
+
+let setup = { n: 4, names: [], lv: 0, decoy: 2, per: 4 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("lvBtns", [[0, "3~4학년 (3~4글자)"], [1, "5~6학년 (5~8글자)"]], "lv");
+  opt("dBtns", [[0, "없음"], [2, "2개"], [4, "4개"]], "decoy");
+  opt("qBtns", [[3, "3개"], [4, "4개"], [6, "6개"]], "per");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (i + 1) + "모둠")}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], blocks: [], words: 0 })),
+        order: shuffle(WORDS[setup.lv].map((_, i) => i)), k: 0, total: setup.n * setup.per };
+  show("play"); newWord();
+}
+const team = () => G.tm[G.k % G.tm.length];
+const word = () => WORDS[setup.lv][G.order[G.k % G.order.length]];
+function newWord() {
+  const w = word()[0];
+  const extra = []; const abc = "abcdefghijklmnopqrstuvwxyz";
+  while (extra.length < setup.decoy) { const ch = abc[Math.floor(Math.random() * 26)]; if (!w.includes(ch) && !extra.includes(ch)) extra.push(ch); }
+  G.tiles = shuffle([...w, ...extra].map((ch, i) => ({ ch, id: i })));
+  G.picked = []; G.tries = 0; G.hint = false; G.res = null; G.drop = null;
+  render();
+}
+function render() {
+  const t = team(), [w, pic, mean] = word();
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span> 차례 <small>${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째 · ${w.length}글자${G.tries ? " · 한 번 더!" : ""}</small>`;
+  $("pic").textContent = pic;
+  $("mean").textContent = mean;
+  const sl = $("slots");
+  sl.className = "slots" + (G.res ? (G.res === "ok" ? " ok" : " no") : "");
+  const shown = G.res === "fail" ? [...w] : G.picked.map(id => G.tiles.find(x => x.id === id).ch);
+  sl.innerHTML = Array.from({ length: w.length }, (_, i) => shown[i] ? `<span class="blk" style="--c:${bc(shown[i])}" data-pos="${i}" role="button" tabindex="0" aria-label="${shown[i]} 빼기">${shown[i]}</span>` : `<span class="slot" aria-hidden="true"></span>`).join("");
+  sl.setAttribute("aria-label", `만든 철자: ${shown.join(" ") || "아직 없음"}`);
+  $("tray").innerHTML = G.tiles.map(x => `<button class="blk${G.picked.includes(x.id) ? " used" : ""}" style="--c:${bc(x.ch)}" data-id="${x.id}" ${G.res ? "disabled" : ""} aria-label="${x.ch}">${x.ch}</button>`).join("");
+  const full = G.picked.length === w.length;
+  $("checkBtn").hidden = !!G.res; $("checkBtn").disabled = !full;
+  $("clearBtn").hidden = !!G.res;
+  $("hintBtn").hidden = !!G.res; $("hintBtn").disabled = G.hint;
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : `다음: ${G.tm[(G.k + 1) % G.tm.length].name}`;
+  const fb = $("fb");
+  if (!G.res) fb.innerHTML = G.tries ? `<h2 class="no">철자가 달라요. 한 번 더!</h2>` : "";
+  else if (G.res === "ok") fb.innerHTML = `<h2 class="ok">딩동댕! 블록 ${G.gain}개 쌓기</h2><p>${esc(w)}</p>`;
+  else fb.innerHTML = `<h2 class="no">정답은</h2><p>${esc(w)}</p>`;
+  renderTowers();
+}
+function renderTowers() {
+  const t = team(), per = 3; // 한 줄에 블록 3개
+  $("towers").innerHTML = G.tm.map(x => {
+    let rows = "";
+    for (let i = 0; i < x.blocks.length; i += per) rows += `<div class="row2">${x.blocks.slice(i, i + per).map((ch, j) => `<span class="blk sm${G.drop && x === t && i + j >= x.blocks.length - G.drop ? " drop" : ""}" style="--c:${bc(ch)}">${ch}</span>`).join("")}</div>`;
+    return `<div class="tw${x === t ? " now" : ""}" style="--c:${x.c}"><div class="hgt">${x.blocks.length}</div><div class="stack">${rows}</div><div class="nm">${esc(x.name)}</div></div>`;
+  }).join("");
+}
+function pickTile(id) { if (G.res || G.picked.includes(id) || G.picked.length >= word()[0].length) return; G.picked.push(id); tone(500 + G.picked.length * 40, .05); render(); }
+function unpick(pos) { if (G.res) return; if (G.hint && pos === 0) return; G.picked.splice(pos, 1); render(); }
+function hint() {
+  if (G.hint || G.res) return;
+  const w = word()[0], first = G.tiles.find(x => x.ch === w[0]);
+  G.picked = [first.id]; G.hint = true; tone(440, .08); render();
+}
+function check() {
+  const w = word()[0], s = G.picked.map(id => G.tiles.find(x => x.id === id).ch).join("");
+  if (s.length !== w.length) return;
+  if (s === w) {
+    G.res = "ok"; G.gain = w.length - (G.hint ? 1 : 0);
+    const t = team(); const add = [...w].slice(G.hint ? 1 : 0); t.blocks.push(...add); t.words++; G.drop = add.length;
+    tone(660); setTimeout(() => tone(880), 90); setTimeout(() => tone(1100), 180);
+  } else if (G.tries === 0) {
+    G.tries = 1; G.picked = G.hint ? G.picked.slice(0, 1) : []; tone(200, .25, "square");
+  } else { G.res = "fail"; tone(160, .35, "square"); }
+  render(); if (G.res) $("nextBtn").focus();
+}
+function next() { G.k++; if (G.k >= G.total) return finish(); newWord(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.blocks.length - a.blocks.length);
+  const tie = r.length > 1 && r[0].blocks.length === r[1].blocks.length;
+  $("winner").textContent = tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span>낱말 ${t.words}개 · 블록 <b style="font-size:22px;font-weight:400">${t.blocks.length}</b>개</span></div>`).join("");
+  G.done = true; show("end");
+}
+
+$("tray").onclick = e => { const b = e.target.closest("button[data-id]"); if (b) pickTile(+b.dataset.id); };
+$("slots").onclick = e => { const b = e.target.closest("[data-pos]"); if (b) unpick(+b.dataset.pos); };
+$("slots").onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset.pos != null) { e.preventDefault(); unpick(+e.target.dataset.pos); } };
+$("hintBtn").onclick = hint;
+$("clearBtn").onclick = () => { if (!G.res) { G.picked = G.hint ? G.picked.slice(0, 1) : []; render(); } };
+$("checkBtn").onclick = check;
+$("nextBtn").onclick = next;
+addEventListener("keydown", e => {
+  if (!G || $("play").hidden || G.res || e.target.tagName === "INPUT") return;
+  if (/^[a-z]$/i.test(e.key)) { const x = G.tiles.find(t => t.ch === e.key.toLowerCase() && !G.picked.includes(t.id)); if (x) pickTile(x.id); }
+  else if (e.key === "Backspace" && G.picked.length > (G.hint ? 1 : 0)) { G.picked.pop(); render(); }
+  else if (e.key === "Enter") check();
+});
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

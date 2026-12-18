@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쌓기나무 공방</title>
+<meta name="claude:search" content="쌓기나무로 쌓은 모양을 보고 개수를 세거나, 위·앞·옆에서 본 모양에 맞게 직접 쌓아 보는 6학년 수학 공간 감각 게임입니다. 가장 적은 개수로 쌓으면 덤 점수가 있고 1~6모둠이 차례로 겨룹니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 나무 공방 작업대: 파란 회색 바탕에 나무 쌓기나무가 주인공 */
+:root{
+  --bg:#E1E5F2;--panel:#FFFFFF;--ink:#262A45;--muted:#626887;--line:#C8CEE3;--acc:#3D4FB8;
+  --top:#F4D49C;--left:#DFA75F;--right:#C2843F;--edge:#5C3B17;--ok:#1B8A56;--no:#C9443B;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+main{max-width:1160px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:18px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:18px Jua,sans-serif;color:var(--ink);width:100%;padding:8px 0}
+.lvdesc{color:var(--muted);font-size:16px;margin-top:6px}
+.rules ul{margin:0;padding-left:22px}.rules li{margin:4px 0}
+
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.tm{border-radius:12px;padding:4px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:17px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
+.who{color:var(--muted)}
+.q{font-family:Jua,sans-serif;font-size:clamp(22px,3vw,28px);margin:4px 0 12px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:880px){.stage{grid-template-columns:minmax(0,1fr)}}
+.iso{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px;display:flex;justify-content:center}
+.iso svg{width:100%;max-width:460px;height:auto}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.view{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px;text-align:center}
+.view.bad{border-color:var(--no);background:#FCECEA}
+.view.good{border-color:var(--ok);background:#E7F6EE}
+.view b{font-family:Jua,sans-serif;font-weight:400;display:block;font-size:17px}
+.view svg{width:100%;max-width:130px;height:auto}
+.editor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:330px;margin:12px auto 0}
+.cell{position:relative;aspect-ratio:1;border-radius:12px;border:2px solid var(--line);background:#F6F7FC;display:grid;place-items:center;font:400 34px Jua,sans-serif;cursor:pointer;padding:0;min-height:0}
+.cell.has{background:var(--top);border-color:var(--right)}
+.cell .minus{position:absolute;right:4px;bottom:4px;width:30px;height:30px;min-height:0;padding:0;border-radius:8px;font-size:20px;line-height:1}
+.edlab{text-align:center;color:var(--muted);font-size:15px;margin-top:6px}
+.compass{display:flex;justify-content:space-between;max-width:330px;margin:4px auto 0;color:var(--muted);font-size:15px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choices button{font-size:26px;min-height:64px}
+.choices button.right{background:#D8F1E4;border-color:var(--ok)}
+.choices button.wrong{background:#FADBD7;border-color:var(--no)}
+.choices button:disabled{opacity:1}
+.count{font-family:Jua,sans-serif;font-size:20px;margin-top:8px;text-align:center}
+.fb{min-height:60px;margin-top:12px}
+.fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:2px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>쌓기나무 공방</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">놀이 방법</div><div class="row" id="mBtns"></div>
+      <div class="lab">난이도</div><div class="row" id="lvBtns"></div>
+      <div class="lvdesc" id="lvDesc"></div>
+      <div class="lab">모둠마다 몇 문제?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">공방 열기</button></div>
+    </div>
+    <div class="box rules">
+      <div class="lab">이렇게 놀아요</div>
+      <ul>
+        <li><b>세어 보기</b>: 쌓은 모양을 보고 쌓기나무가 모두 몇 개인지 맞혀요. 떠 있는 쌓기나무는 없어요. (1점)</li>
+        <li><b>쌓아 보기</b>: 위·앞·옆에서 본 모양을 보고 바닥판 칸을 눌러 쌓아요. 세 모양이 모두 같으면 2점, 가장 적은 개수로 쌓으면 1점 더!</li>
+        <li>칸을 누르면 하나 올라가고, <b>−</b>를 누르면 하나 내려가요.</li>
+        <li>옆에서 본 모양은 <b>오른쪽</b>에서 본 모양이에요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="who" id="who"></div>
+    <div class="q" id="q"></div>
+    <div class="stage">
+      <div>
+        <div class="iso" id="iso"></div>
+        <div class="count" id="count"></div>
+      </div>
+      <div>
+        <div id="countBox"><div class="choices" id="choices"></div><div class="views" style="grid-template-columns:minmax(0,160px);margin-top:14px" id="topHint"></div></div>
+        <div id="buildBox">
+          <div class="views" id="views"></div>
+          <div class="compass"><span>← 왼쪽</span><span>뒤</span><span>오른쪽 →</span></div>
+          <div class="editor" id="editor"></div>
+          <div class="edlab">바닥판 (아래쪽이 앞)</div>
+          <div class="ctl"><button id="clearBtn">모두 치우기</button><button class="main" id="checkBtn">다 쌓았어요</button></div>
+        </div>
+        <div class="fb" id="fb"></div>
+        <div class="ctl"><button class="main" id="nextBtn" hidden>다음</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">최고의 목수</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const N = 3; // 바닥판 3×3. h[r][c], r=0 뒤 ~ 2 앞, c=0 왼쪽 ~ 2 오른쪽
+const LEVELS = [
+  { name: "쉬움", max: 2, cells: [3, 5], desc: "2층까지, 쌓기나무 적게" },
+  { name: "보통", max: 3, cells: [4, 7], desc: "3층까지" },
+  { name: "어려움", max: 3, cells: [6, 9], desc: "3층까지, 바닥판을 넓게" },
+];
+const sum = h => h.flat().reduce((a, b) => a + b, 0);
+const views = h => ({
+  top: h.map(r => r.map(v => v > 0 ? 1 : 0)),
+  front: [0, 1, 2].map(c => Math.max(...h.map(r => r[c]))),             // 왼쪽 → 오른쪽
+  side: [2, 1, 0].map(r => Math.max(...h[r])),                           // 오른쪽에서 봄: 왼쪽 = 앞줄
+});
+const sameViews = (a, b) => { const A = views(a), B = views(b); return { top: JSON.stringify(A.top) === JSON.stringify(B.top), front: A.front.join() === B.front.join(), side: A.side.join() === B.side.join() }; };
+/* 꼭대기가 모두 보이는지 (대각선 앞 칸이 너무 높지 않은지) */
+function allVisible(h) {
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const v = h[r][c]; if (!v) continue; for (let d = 1; r + d < N && c + d < N; d++) if (h[r + d][c + d] >= v + d) return false; }
+  return true;
+}
+function connected(h) {
+  const cells = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (h[r][c]) cells.push([r, c]);
+  if (!cells.length) return false;
+  const seen = new Set([cells[0].join()]), st = [cells[0]];
+  while (st.length) { const [r, c] = st.pop(); for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = [r + dr, c + dc]; if (h[k[0]]?.[k[1]] && !seen.has(k.join())) { seen.add(k.join()); st.push(k); } } }
+  return seen.size === cells.length;
+}
+function genShape(lv) {
+  const L = LEVELS[lv];
+  for (;;) {
+    const h = Array.from({ length: N }, () => Array(N).fill(0));
+    const n = L.cells[0] + rnd(L.cells[1] - L.cells[0] + 1), cells = shuffle([...Array(9).keys()]).slice(0, n);
+    cells.forEach(i => h[Math.floor(i / 3)][i % 3] = 1 + rnd(L.max));
+    if (lv === 0 && (h.every(r => r[2] === 0) || h[2].every(v => v === 0))) continue;
+    if (connected(h) && allVisible(h) && sum(h) >= 4) return h;
+  }
+}
+/* 세 모양에 맞는 가장 적은 개수 (모두 따져 보기) */
+function minCount(target) {
+  const V = views(target), cells = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (V.top[r][c]) cells.push([r, c, Math.min(V.front[c], V.side[2 - r])]);
+  let best = Infinity;
+  const h = Array.from({ length: N }, () => Array(N).fill(0));
+  const rec = (i, s) => {
+    if (s >= best) return;
+    if (i === cells.length) { const W = views(h); if (W.front.join() === V.front.join() && W.side.join() === V.side.join()) best = s; return; }
+    const [r, c, mx] = cells[i];
+    for (let v = 1; v <= mx; v++) { h[r][c] = v; rec(i + 1, s + v); }
+    h[r][c] = 0;
+  };
+  rec(0, 0);
+  return best;
+}
+
+/* 그림: 등각 투영 */
+const S = 34, A = S * Math.cos(Math.PI / 6), B = S / 2;
+function isoSvg(h, opts = {}) {
+  const pts = (x, y, z) => [(x - y) * A, (x + y) * B - z * S];
+  const cubes = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) for (let z = 0; z < h[r][c]; z++) cubes.push([c, r, z]);
+  cubes.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]) || p[2] - q[2] || p[0] - q[0]);
+  const P = (x, y, z) => pts(x, y, z).map(v => v.toFixed(1)).join(",");
+  let body = "";
+  // 바닥판
+  body += `<polygon points="${P(0, 0, 0)} ${P(3, 0, 0)} ${P(3, 3, 0)} ${P(0, 3, 0)}" fill="#D3D8EE" stroke="#9AA2C6" stroke-width="1.5"/>`;
+  for (let i = 1; i < 3; i++) body += `<line x1="${pts(i, 0, 0)[0]}" y1="${pts(i, 0, 0)[1]}" x2="${pts(i, 3, 0)[0]}" y2="${pts(i, 3, 0)[1]}" stroke="#9AA2C6"/><line x1="${pts(0, i, 0)[0]}" y1="${pts(0, i, 0)[1]}" x2="${pts(3, i, 0)[0]}" y2="${pts(3, i, 0)[1]}" stroke="#9AA2C6"/>`;
+  for (const [x, y, z] of cubes) {
+    body += `<polygon points="${P(x, y, z + 1)} ${P(x + 1, y, z + 1)} ${P(x + 1, y + 1, z + 1)} ${P(x, y + 1, z + 1)}" fill="var(--top)" stroke="var(--edge)" stroke-width="1.6" stroke-linejoin="round"/>`;
+    body += `<polygon points="${P(x, y + 1, z)} ${P(x + 1, y + 1, z)} ${P(x + 1, y + 1, z + 1)} ${P(x, y + 1, z + 1)}" fill="var(--left)" stroke="var(--edge)" stroke-width="1.6" stroke-linejoin="round"/>`;
+    body += `<polygon points="${P(x + 1, y, z)} ${P(x + 1, y + 1, z)} ${P(x + 1, y + 1, z + 1)} ${P(x + 1, y, z + 1)}" fill="var(--right)" stroke="var(--edge)" stroke-width="1.6" stroke-linejoin="round"/>`;
+  }
+  const [fx, fy] = pts(1.5, 3.6, 0), [sx, sy] = pts(3.6, 1.5, 0);
+  if (opts.labels) body += `<text x="${fx - 14}" y="${fy + 22}" font-family="Jua" font-size="16" fill="#626887" text-anchor="middle">앞</text><text x="${sx + 14}" y="${sy + 22}" font-family="Jua" font-size="16" fill="#626887" text-anchor="middle">옆</text>`;
+  const minX = -3 * A - 20, maxX = 3 * A + 20, minY = -3 * S - 14, maxY = 6 * B + 40;
+  return `<svg viewBox="${minX} ${minY} ${maxX - minX} ${maxY - minY}" role="img" aria-label="쌓기나무 모양">${body}</svg>`;
+}
+function viewSvg(kind, V, mark) {
+  const u = 26;
+  let s = `<svg viewBox="0 0 ${u * 3 + 4} ${u * 3 + 4}" role="img" aria-label="${kind === "top" ? "위" : kind === "front" ? "앞" : "옆"}에서 본 모양">`;
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    let on;
+    if (kind === "top") on = V.top[r][c];
+    else { const col = kind === "front" ? V.front : V.side; on = col[c] >= 3 - r; }
+    s += `<rect x="${2 + c * u}" y="${2 + r * u}" width="${u}" height="${u}" fill="${on ? (kind === "top" ? "#F4D49C" : kind === "front" ? "#DFA75F" : "#C2843F") : "#F1F3FA"}" stroke="${on ? "#5C3B17" : "#D4D8EA"}" stroke-width="${on ? 2 : 1}"/>`;
+  }
+  return s + `</svg>`;
+}
+
+let setup = { n: 4, names: [], mode: 2, lv: 0, per: 3 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+const knock = () => tone(300 + rnd(60), .06, "triangle");
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("mBtns", [[0, "세어 보기"], [1, "쌓아 보기"], [2, "번갈아"]], "mode");
+  opt("lvBtns", LEVELS.map((l, i) => [i, l.name]), "lv");
+  opt("qBtns", [[2, "2문제"], [3, "3문제"], [4, "4문제"]], "per");
+  $("lvDesc").textContent = LEVELS[setup.lv].desc;
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })), k: 0, total: setup.n * setup.per };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newQ() {
+  const target = genShape(setup.lv), kind = setup.mode === 2 ? (Math.floor(G.k / G.tm.length) % 2 ? "build" : "count") : setup.mode ? "build" : "count";
+  const Q = { kind, target };
+  if (kind === "count") { const n = sum(target); Q.opts = shuffle([...new Set([n, n + 1, n - 1, n + 2, n - 2].filter(v => v > 0))].slice(0, 4)).sort((a, b) => a - b); Q.ans = n; }
+  else { Q.min = minCount(target); Q.h = Array.from({ length: N }, () => Array(N).fill(0)); }
+  G.Q = Q; G.res = null; G.picked = -1; G.check = null; render();
+}
+function render() {
+  const t = team(), Q = G.Q, build = Q.kind === "build";
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span> 차례 · ${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째`;
+  $("q").textContent = build ? "위·앞·옆에서 본 모양이 똑같도록 쌓아 보세요." : "쌓기나무는 모두 몇 개일까요?";
+  $("countBox").hidden = build; $("buildBox").hidden = !build;
+  if (!build) {
+    $("iso").innerHTML = isoSvg(Q.target, { labels: true });
+    $("count").textContent = "";
+    $("topHint").innerHTML = `<div class="view"><b>위에서 본 모양</b>${viewSvg("top", views(Q.target))}</div>`;
+    $("choices").innerHTML = Q.opts.map((v, i) => { let c = ""; if (G.res) { if (v === Q.ans) c = "right"; else if (i === G.picked) c = "wrong"; } return `<button data-o="${i}" class="${c}" ${G.res ? "disabled" : ""}>${v}개</button>`; }).join("");
+  } else {
+    $("iso").innerHTML = isoSvg(G.res ? Q.h : Q.h, { labels: true });
+    $("count").textContent = `지금 쌓은 개수: ${sum(Q.h)}개`;
+    const V = views(Q.target), chk = G.check;
+    $("views").innerHTML = [["top", "위"], ["front", "앞"], ["side", "옆"]].map(([k, n]) => `<div class="view ${chk ? (chk[k] ? "good" : "bad") : ""}"><b>${n}에서 본 모양</b>${viewSvg(k, V)}</div>`).join("");
+    $("editor").innerHTML = Q.h.map((row, r) => row.map((v, c) => `<button class="cell${v ? " has" : ""}" data-r="${r}" data-c="${c}" ${G.res ? "disabled" : ""} aria-label="${["뒤", "가운데", "앞"][r]}줄 ${["왼쪽", "가운데", "오른쪽"][c]} 칸, ${v}개 쌓음">${v || ""}${v && !G.res ? `<span class="minus" role="button" data-m="1" aria-label="하나 빼기">−</span>` : ""}</button>`).join("")).join("");
+    $("checkBtn").disabled = !!G.res || !sum(Q.h); $("clearBtn").disabled = !!G.res || !sum(Q.h);
+    $("checkBtn").hidden = !!G.res; $("clearBtn").hidden = !!G.res;
+  }
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 문제");
+  if (!G.res && !G.check) $("fb").innerHTML = "";
+}
+$("choices").onclick = e => {
+  const b = e.target.closest("button[data-o]"); if (!b || G.res) return;
+  G.picked = +b.dataset.o; const ok = G.Q.opts[G.picked] === G.Q.ans; G.res = ok ? "ok" : "no";
+  if (ok) { team().score++; tone(660); setTimeout(() => tone(990), 110); } else tone(180, .3, "square");
+  render();
+  const rows = G.Q.target.flat().filter(v => v).join(" + ");
+  $("fb").innerHTML = (ok ? `<h2 class="ok">정답! +1</h2>` : `<h2 class="no">아쉬워요</h2>`) + `<p>칸마다 쌓은 개수를 더하면 ${rows} = ${G.Q.ans}개예요.</p>`;
+  $("nextBtn").focus();
+};
+$("editor").onclick = e => {
+  const b = e.target.closest(".cell"); if (!b || G.res) return;
+  const r = +b.dataset.r, c = +b.dataset.c, Q = G.Q;
+  if (e.target.closest("[data-m]")) Q.h[r][c] = Math.max(0, Q.h[r][c] - 1);
+  else if (Q.h[r][c] < 3) Q.h[r][c]++;
+  else { $("fb").innerHTML = `<p>3층까지만 쌓을 수 있어요. <b>−</b>를 눌러 내려요.</p>`; return; }
+  knock(); G.check = null; render();
+};
+$("editor").oncontextmenu = e => { const b = e.target.closest(".cell"); if (!b || G.res) return; e.preventDefault(); const Q = G.Q, r = +b.dataset.r, c = +b.dataset.c; Q.h[r][c] = Math.max(0, Q.h[r][c] - 1); knock(); G.check = null; render(); };
+$("clearBtn").onclick = () => { if (G.res) return; G.Q.h = Array.from({ length: N }, () => Array(N).fill(0)); G.check = null; render(); };
+$("checkBtn").onclick = () => {
+  if (G.res) return;
+  const Q = G.Q, chk = sameViews(Q.h, Q.target), ok = chk.top && chk.front && chk.side, n = sum(Q.h);
+  const pts = ok ? 2 + (n === Q.min ? 1 : 0) : 0;
+  G.check = chk; G.res = ok ? "ok" : "no"; team().score += pts;
+  if (ok) [523, 659, 784].slice(0, pts).forEach((f, k) => setTimeout(() => tone(f, .15), k * 110)); else tone(180, .3, "square");
+  render();
+  const bad = [["top", "위"], ["front", "앞"], ["side", "옆"]].filter(([k]) => !chk[k]).map(([, n]) => n);
+  $("fb").innerHTML = ok
+    ? `<h2 class="ok">세 모양이 모두 같아요! +${pts}</h2><p>${n}개로 쌓았어요. ${n === Q.min ? "가장 적은 개수예요! 덤 1점" : `가장 적게는 ${Q.min}개로도 쌓을 수 있어요.`}</p>`
+    : `<h2 class="no">${bad.join("·")}에서 본 모양이 달라요</h2><p>빨간 테두리 모양을 다시 살펴봐요. 가장 적게는 ${Q.min}개로 쌓을 수 있어요.</p>`;
+  $("nextBtn").focus();
+};
+function next() { G.k++; if (G.k >= G.total) return finish(); newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score}점` : tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie || G.tm.length === 1 ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="jua" style="font-size:22px">${t.score}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+window.__solveTarget = () => G && G.Q && G.Q.target;
+}
+</script>
+</body>
+</html>

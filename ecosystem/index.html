@@ -78,6 +78,12 @@ button:disabled{opacity:.4;cursor:default}
 .meter .zone{position:absolute;top:0;bottom:0;background:#CDEBC0;border-radius:4px}
 .meter .dot{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;margin-left:-7px;border:2px solid #fff;transition:left .8s}
 .chart{display:block;width:100%;height:70px;padding:0 12px}
+.num .dv{font:15px Jua,sans-serif;color:var(--muted);line-height:1.2}
+.num .dv.up{color:var(--ok)}.num .dv.down{color:var(--no)}
+.num.jolt .v{animation:jolt .9s ease-out 2}
+.num.jolt .dv{font-size:18px}
+@keyframes jolt{0%{transform:scale(1)}30%{transform:scale(1.35)}100%{transform:scale(1)}}
+.alerts{margin:8px 12px 0;padding:8px 12px;border-radius:12px;background:#FFF1D6;border:2px solid #F0B43C;font:16px/1.5 Jua,sans-serif;color:#7A4A00}
 .notes{margin:0 12px;padding:6px 10px;border-radius:10px;background:#F3F7EE;font-size:14px;line-height:1.5;color:var(--muted)}
 .mission{margin:8px 12px 0;padding:6px 10px;border-radius:10px;background:#FFF6D8;font-size:15px;line-height:1.4}
 .mission small{color:var(--muted)}
@@ -169,6 +175,8 @@ const EVENTS = [
   { id: "sick", ic: "🦠", t: "토끼 전염병", d: "토끼가 열 마리 중 세 마리꼴로 줄어요.", w: [1, 1, 1, 1], kill: { R: .3 } },
   { id: "hunt", ic: "👣", t: "사람들이 여우를 잡았어요", d: "여우가 절반으로 줄어요.", w: [1, 1, 2, 1], kill: { F: .5 } },
   { id: "fire", ic: "🔥", t: "산불이 났어요", d: "풀이 절반으로 줄어요.", w: [0, 2, 2, 0], kill: { G: .5 } },
+  { id: "locust", ic: "🦗", t: "메뚜기 떼가 몰려왔어요!", d: "풀이 열에 일곱이나 사라져요.", w: [0, 1, 1, 0], kill: { G: .7 } },
+  { id: "flood", ic: "🐇", t: "이웃 숲 토끼들이 몰려왔어요!", d: "토끼가 30마리나 늘어요.", w: [2, 1, 1, 0], add: { R: 30 } },
 ];
 /* 모둠이 고르는 일. n = 8계절 기준 쓸 수 있는 횟수 (지켜보기는 무제한) */
 const ACTS = [
@@ -195,12 +203,14 @@ const MISSIONS = [
 /* 한 계절 동안의 변화. 토끼는 풀을 먹고, 여우는 토끼를 먹는다 */
 function step(s, ev) {
   let { G, R, F } = s;
-  const K = 1000, rg = .55 * (ev.rg || 1);
-  const need = R * 2, eaten = Math.min(G, need), rf = R ? eaten / need : 1;
-  let G1 = G - eaten; G1 = G1 + rg * Math.max(G1, 200) * (1 - G1 / K);
-  const caught = Math.min(R, F * 3 * R / (R + 40) * (ev.cm || 1)), ff = F ? Math.min(1, caught / (F * 2)) : 1;
-  const R1 = R - caught + R * .55 * rf * (ev.rb || 1) - R * .12 - R * .25 * (1 - rf);
-  const F1 = F + F * .3 * ff * (ev.fb || 1) - F * .18 - F * .25 * (1 - ff);
+  // 변화가 크게 일어나도록: 토끼는 빨리 불어나고, 먹이가 모자라면 빨리 줄어요
+  const K = 1000, rg = .65 * (ev.rg || 1);
+  const need = R * 2.5, eaten = Math.min(G, need), rf = R ? eaten / need : 1;
+  let G1 = G - eaten; G1 = G1 + rg * Math.max(G1, 90) * (1 - G1 / K);
+  const Rv = Math.max(0, R - 6); // 굴에 숨은 토끼 몇 마리는 잡히지 않아요
+  const caught = Math.min(Rv, F * 4.5 * Rv / (Rv + 30) * (ev.cm || 1)), ff = F ? Math.min(1, caught / (F * 2)) : 1;
+  const R1 = R - caught + R * .75 * rf * (ev.rb || 1) - R * .12 - R * .45 * (1 - rf);
+  const F1 = F + F * .45 * ff * (ev.fb || 1) - F * .2 - F * .3 * (1 - ff);
   const rnd = x => Math.max(0, Math.floor(x + Math.random())); // 확률 반올림: 작은 수도 자연스럽게
   return { G: Math.round(Math.min(K, Math.max(0, G1))), R: rnd(R1), F: rnd(F1) };
 }
@@ -212,6 +222,19 @@ function migrate(tm) {
   tm.forEach((t, i) => { const m = moves[i], nb = tm[(i + 1) % tm.length]; if (!m.R && !m.F) return; t.s.R -= m.R; t.s.F -= m.F; nb.s.R += m.R; nb.s.F += m.F;
     const txt = [m.R ? `토끼 ${m.R}마리` : "", m.F ? `여우 ${m.F}마리` : ""].filter(Boolean).join("·");
     t.notes.push(`↪ 넘친 ${txt}가 ${nb.name}(으)로 옮겨 갔어요`); nb.notes.push(`↩ ${t.name}에서 ${txt}가 옮겨 왔어요`); });
+}
+// 한 계절 사이에 크게 바뀐 것을 눈에 띄게 알려 줘요
+function alertsFor(t) {
+  const p = t.prev, s = t.s; if (!p) return;
+  const A = [];
+  if (p.R && s.R === 0) A.push("😢 토끼가 모두 사라졌어요! 이제 여우는 먹을 것이 없어요.");
+  else if (p.R && s.R >= p.R * 1.5 && s.R - p.R >= 20) A.push(`🐇 토끼가 폭발적으로 늘었어요! (${p.R} → ${s.R}) 풀이 위험해요.`);
+  else if (p.R >= 20 && s.R <= p.R * .5) A.push(`🐇 토끼가 확 줄었어요! (${p.R} → ${s.R})`);
+  if (p.G >= 200 && s.G <= p.G * .5) A.push(`🌿 풀이 바닥나고 있어요! (${p.G} → ${s.G})`);
+  if (p.F && s.F === 0) A.push("😢 여우가 모두 사라졌어요! 토끼를 막을 동물이 없어요.");
+  else if (p.F >= 6 && s.F <= p.F * .6) A.push(`🦊 먹이가 모자라 여우가 굶주려요. (${p.F} → ${s.F})`);
+  else if (p.F && s.F >= p.F * 1.5 && s.F - p.F >= 4) A.push(`🦊 여우가 부쩍 늘었어요! (${p.F} → ${s.F})`);
+  t.alerts = A;
 }
 function scoreRound(s, act) {
   let p = 0, ok = 0;
@@ -287,7 +310,8 @@ function render() {
     <div class="field${t.act ? " chosen" : ""}" style="--c:${t.c}">
       <div class="fhead"><b>${esc(t.name)}</b>${t.last != null ? `<span class="delta" style="background:${t.last >= 0 ? "#DDF3E3" : "#FBE0DE"};color:${t.last >= 0 ? "var(--ok)" : "var(--no)"}">${t.last >= 0 ? "+" : ""}${t.last}</span>` : ""}<span class="pt">${t.score}<small>점</small></span></div>
       <div class="scene" aria-hidden="true">${sceneHtml(t)}</div>
-      <div class="nums">${["G", "R", "F"].map(k => `<div class="num"><div class="v" style="color:${SP[k].c}">${t.s[k]}</div><div class="k">${SP[k].ic} ${SP[k].k}</div>${meter(k, t.s[k])}</div>`).join("")}</div>
+      ${t.alerts && t.alerts.length ? `<div class="alerts">${t.alerts.map(esc).join("<br>")}</div>` : ""}
+      <div class="nums">${["G", "R", "F"].map(k => { const dv = t.prev ? t.s[k] - t.prev[k] : 0, big = t.prev && t.prev[k] && Math.abs(dv) >= Math.max(k === "G" ? 150 : k === "R" ? 20 : 4, t.prev[k] * .4); return `<div class="num${big ? " jolt" : ""}"><div class="v" style="color:${SP[k].c}">${t.s[k]}</div>${t.prev ? `<div class="dv ${dv > 0 ? "up" : dv < 0 ? "down" : ""}">${dv > 0 ? "▲ " + dv : dv < 0 ? "▼ " + (-dv) : "−"}</div>` : ""}<div class="k">${SP[k].ic} ${SP[k].k}</div>${meter(k, t.s[k])}</div>`; }).join("")}</div>
       ${t.hist.length > 1 ? chartSvg(t.hist) : ""}
       ${t.notes.length ? `<div class="notes">${t.notes.map(esc).join("<br>")}</div>` : ""}
       <div class="mission">🎯 <b>올해 미션</b> ${esc(MISSIONS.find(m => m.id === t.ms)?.t || "")} <small>(+3점)</small></div>
@@ -303,8 +327,10 @@ function go() {
     let id = t.act || "watch"; if ((t.hand[id] ?? 0) <= 0) id = "watch";
     const a = ACTS.find(x => x.id === id);
     if (id !== "watch") t.hand[id]--;
+    t.prev = { ...t.s };
     const s = { ...t.s };
     if (ev.kill) for (const k in ev.kill) s[k] = Math.round(s[k] * (1 - ev.kill[k]));
+    if (ev.add) for (const k in ev.add) s[k] += ev.add[k];
     a.f(s);
     const e2 = { ...ev }; if (a.mod?.rg) e2.rg = (ev.rg || 1) * a.mod.rg; if (a.mod?.cm) e2.cm = a.mod.cm;
     t.s = step(s, e2); t.used = id; t.notes = [];
@@ -317,6 +343,7 @@ function go() {
     t.yr.push({ s: { ...t.s }, act: t.used, all3 });
     if (yearEnd) { const m = MISSIONS.find(x => x.id === t.ms); if (m && m.ok(t.yr)) { t.last += 3; t.wins++; t.notes.push(`🎯 미션 성공! +3점 (${m.t})`); } else if (m) t.notes.push(`🎯 미션 실패 (${m.t})`); }
     t.score += t.last;
+    alertsFor(t);
     t.hist.push({ ...t.s });
     t.act = null;
     t.seed += 7;

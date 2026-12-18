@@ -182,7 +182,7 @@ const defName = i => setup.kind === "모둠" ? `${i + 1}모둠` : `${i + 1}번`;
 let G = null;
 
 /* 눈금 */
-$("ticks").innerHTML = Array.from({ length: 60 }, (_, i) => { const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 72 : 64; return `<line x1="${100 + Math.sin(a) * r1}" y1="${120 - Math.cos(a) * r1}" x2="${100 + Math.sin(a) * 77}" y2="${120 - Math.cos(a) * 77}" stroke="var(--ink)" stroke-width="${i % 5 ? 1.5 : 3}"/>`; }).join("");
+$("ticks").innerHTML = Array.from({ length: 60 }, (_, i) => { const a = i * 6 * Math.PI / 180, r1 = 72; return `<line x1="${100 + Math.sin(a) * r1}" y1="${120 - Math.cos(a) * r1}" x2="${100 + Math.sin(a) * 77}" y2="${120 - Math.cos(a) * 77}" stroke="var(--ink)" stroke-width="1.5"/>`; }).join("");
 
 let ac;
 function tone(f, d = .12, type = "sine") {

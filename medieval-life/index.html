@@ -524,6 +524,28 @@ LH.start({
     pattern: "radial-gradient(circle at 80% 0%,rgb(232 185 49 / .10),transparent 40%),repeating-linear-gradient(45deg,rgb(255 255 255 / .025) 0 2px,transparent 2px 10px),#1F2A3A" },
   certTitle: "교구 세례 명부", certNote: "기대수명과 확률은 중세 유럽 연구에서 나온 대략의 값이에요. 신분과 운, 어떻게 사느냐에 따라 삶이 달라져요.",
   eraOf, money: NY, ach: ACH, events: EV, bad: BAD, hist: HIST, badRate: .05, life: LIFE,
+  assets: [
+    { id: "land", i: "🌾", n: "밭 한 자락", price: S => S.year < 1350 ? 40 : 30, inc: () => 5, ok: S => S.cls !== "sf", note: "농노는 땅을 살 수 없어요" },
+    { id: "sheep", i: "🐑", n: "양 떼 (10마리)", price: () => 50, inc: () => 7, risk: .05, lost: "늑대가 내려와 양 떼를 잃었어요. 🐺", note: "양털을 팔아요" },
+    { id: "ox", i: "🐂", n: "황소", price: () => 60, inc: () => 6, risk: .04, lost: "황소가 병들어 죽었어요." },
+    { id: "horse", i: "🐎", n: "말", price: () => 80, inc: () => 3, risk: .03, lost: "말이 다리를 다쳐 더는 쓸 수 없게 되었어요." },
+    { id: "shop", i: "🏪", n: "도시의 가게", price: () => 150, inc: () => R(10, 28), ok: S => S.cls === "bg" || S.cls === "lo" },
+    { id: "ship", i: "🚢", n: "상선 지분", price: () => 200, inc: () => R(-25, 60), ok: S => S.year >= 1100 && S.cls !== "sf", note: "배가 무사히 돌아오면 큰돈!" }
+  ],
+  spend: [
+    { id: "cottage", i: "🛖", n: "새 오두막 짓기", group: "home", price: () => 35, yearly: { joy: 1 }, t: "튼튼한 새 오두막을 지었어요. 겨울바람이 덜 들어와요." },
+    { id: "stone", i: "🏠", n: "돌집으로 이사", group: "home", price: () => 200, yearly: { joy: 2, hp: 1 }, ok: S => S.cls !== "sf", t: "벽난로가 있는 돌집으로 이사했어요!" },
+    { id: "manor", i: "🏰", n: "저택으로 이사", group: "home", price: () => 700, yearly: { joy: 3, hp: 1, social: 1 }, ok: S => ["bg", "kn", "lo"].includes(S.cls), t: "넓은 저택으로 이사했어요. 하인들이 맞아 주었어요." },
+    { id: "tutor", i: "🎓", n: "가정교사 모시기", price: () => 30, eff: { smart: 7 }, cd: 2, ok: S => S.age < 20, t: "글을 아는 수도사를 모셔 읽고 쓰기를 배웠어요." },
+    { id: "book", i: "📖", n: "책 한 권 사기", price: S => S.year >= 1460 ? 12 : 70, eff: { smart: 8 }, cd: 2, t: "귀한 책 한 권을 사서 아껴 읽었어요." },
+    { id: "lute", i: "🪕", n: "악기 사기", price: () => 25, eff: { art: 6, joy: 3 }, cd: 6, t: "줄이 달린 악기를 사서 노래에 맞춰 연주했어요." },
+    { id: "cloth", i: "🧥", n: "고운 옷 맞추기", price: () => 25, eff: { joy: 4, social: 4 }, cd: 3, ok: S => S.age >= 12, t: "물들인 천으로 고운 옷을 맞췄어요." },
+    { id: "herb", i: "🌿", n: "약초상에게 약 사기", price: () => 10, eff: { hp: 6 }, cd: 1, t: "약초상에게 약을 사서 달여 먹었어요." },
+    { id: "feast", i: "🍖", n: "잔치 열기", price: () => 35, eff: { social: 9, joy: 5 }, cd: 5, ok: S => S.age >= 18, t: "이웃을 불러 고기와 빵으로 잔치를 열었어요." },
+    { id: "fair", i: "🎪", n: "큰 장터 구경", price: () => 15, eff: { joy: 7, social: 2 }, cd: 3, ok: S => S.age >= 8, t: "먼 도시의 큰 장터에 가서 신기한 물건과 광대를 구경했어요." },
+    { id: "journey", i: "🗺️", n: "먼 도시 여행", price: () => 60, eff: { joy: 11, smart: 3, hp: -3 }, cd: 8, ok: S => S.age >= 15 && S.age < 60 && S.cls !== "sf", t: "몇 달 동안 먼 도시를 여행하고 돌아왔어요. 세상이 넓다는 걸 알았어요." },
+    { id: "arms", i: "🛡️", n: "좋은 칼과 갑옷", price: () => 90, eff: { fit: 6, joy: 3 }, cd: 10, ok: S => ["kn", "lo"].includes(S.cls) && S.age >= 14, t: "대장장이에게 칼과 갑옷을 새로 맞췄어요." }
+  ],
   quiet: ["밭 갈고 씨 뿌리고 거두며 한 해가 지나갔어요.", "교회 종소리를 들으며 조용히 한 해를 보냈어요.", "별일 없이 계절이 바뀌었어요."],
   born, cert, acts, milestones, natural, mortality, deathCause, look, place, backdrop, sky: SKY,
   ground: pl => pl === "town" ? "#9A968C" : pl === "war" ? "#7A6A58" : pl === "plague" ? "#6E6A58" : pl === "sea" ? "#D9C79A" : "#6FA65E",

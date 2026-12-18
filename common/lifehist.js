@@ -181,6 +181,18 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .lmap i.exp{outline:2px solid var(--ink);outline-offset:-1px}
 .lmap i.now{outline:2px solid var(--acc);outline-offset:-1px}
 .hist{text-align:left}
+.assets .sec-t small{font-size:.95rem;color:var(--mute);font-weight:400}
+.alist{display:grid;gap:6px;text-align:left}
+.arow{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:var(--soft)}
+.arow .ai{font-size:1.5rem;text-align:center}
+.arow .an small{display:block;color:var(--mute);font-size:.82rem}
+.arow .ab{display:flex;gap:6px}
+.slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px}
+.sp{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:8px 10px;min-height:0;border-radius:12px;font-size:1rem}
+.sp small{color:var(--mute);font-size:.78rem;line-height:1.3}
+.sp.own{outline:2px solid var(--acc);outline-offset:-2px;opacity:1!important;filter:none!important}
+.sec-t.sub{margin-top:14px}
+.btn.mini{min-height:36px;padding:4px 12px;font-size:.95rem}
 .fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:8px;user-select:none}
 .fold>summary::-webkit-details-marker{display:none}
 .fold>summary::after{content:"접기 ▴";font-size:.8rem;font-weight:400;opacity:.6;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
@@ -257,6 +269,13 @@ function markup() {
     <div class="stats" id="stats"></div>
     <div class="fam" id="fam"></div>
   </div>
+  <div class="box assets" id="assetBox" hidden>
+    <div class="sec-t">자산 <small id="netT"></small></div>
+    <div class="alist" id="alist"></div>
+    <div class="note">자산은 해마다 수입을 내고, 팔면 산 값의 80%쯤 돌려받아요. 값은 시대와 운에 따라 바뀌어요.</div>
+    <div id="spendWrap"><div class="sec-t sub">돈 쓰기 <small>이사·물건·배움·여행</small></div>
+    <div class="slist" id="slist"></div></div>
+  </div>
   <div class="box">
     <div class="sec-t" id="actT">올해 무엇에 힘쓸까요?</div>
     <div class="acts" id="acts"></div>
@@ -293,7 +312,7 @@ function born(g) {
   S = {
     g, age: 0, m: 0, year: 0, cls: "", hp: R(50, 85), joy: R(50, 75), smart: R(10, 45), social: R(15, 50), fit: R(15, 50), art: R(10, 45),
     money: 0, kids: [], fam: [], partner: null, married: false, job: null, ach: [], log: [], once: {}, act: null, big: false,
-    joySum: 0, yrs: 0, joyHist: [], dead: false, cause: "", ill: false, evAt: -1, badAt: -1, flags: {}
+    assets: {}, spent: {}, perk: {}, joySum: 0, yrs: 0, joyHist: [], dead: false, cause: "", ill: false, evAt: -1, badAt: -1, flags: {}
   };
   S.year = R(cfg.years[0], cfg.years[1]);
   S.birthYear = S.year;
@@ -388,6 +407,84 @@ function yearly() {
     if (chance(mort(k))) { k.alive = false; fx({ joy: -14 }); log(`${k.g ? "딸" : "아들"} ${j(k.name, "이", "가")} ${k.age}세에 세상을 떠났어요. ${k.age < 6 ? "이 시대에는 어린아이가 병으로 떠나는 일이 아주 흔했어요." : ""}`, true, true); }
   }
   cfg.natural(S);
+  assetYear(); spendYear();
+}
+// ---------- 자산 ----------
+const AS = () => cfg.assets || [];
+const aCount = id => S.assets?.[id] || 0;
+function assetValue() { return AS().reduce((t, a) => t + aCount(a.id) * a.price(S), 0); }
+const netWorth = () => S.money + assetValue();
+function assetYear() {
+  if (!S.assets) S.assets = {};
+  let inc = 0;
+  for (const a of AS()) {
+    const n = aCount(a.id); if (!n) continue;
+    inc += Math.round((a.inc ? a.inc(S) : 0) * n);
+    if (a.risk && chance(a.risk)) { S.assets[a.id] = n - 1; log(a.lost || `${a.n} 하나를 잃었어요.`, true, true); }
+  }
+  if (inc) S.money += inc;
+}
+function buyAsset(id) {
+  const a = AS().find(x => x.id === id); if (!a) return;
+  const pr = a.price(S);
+  if (S.money < pr) { $("hint").textContent = `${a.n}${j(a.n, "을", "를").slice(a.n.length)} 사려면 ${cfg.money(pr)}이 필요해요.`; return; }
+  S.money -= pr; S.assets[id] = aCount(id) + 1; S.big = true;
+  log(`${a.i} ${a.n}${j(a.n, "을", "를").slice(a.n.length)} 샀어요. (${cfg.money(pr)})${a.buyNote ? " " + a.buyNote : ""}`, true);
+  render();
+}
+function sellAsset(id) {
+  const a = AS().find(x => x.id === id); if (!a || !aCount(id)) return;
+  const got = Math.round(a.price(S) * .8);
+  S.money += got; S.assets[id]--; S.big = true;
+  log(`${a.i} ${a.n}${j(a.n, "을", "를").slice(a.n.length)} 팔아 ${cfg.money(got)}${j(cfg.money(got), "을", "를").slice(cfg.money(got).length)} 받았어요.`, true);
+  render();
+}
+function renderAssets() {
+  const box = $("assetBox"); if ((!AS().length && !SP().length) || S.age < 12) { box.hidden = true; return; }
+  box.hidden = false; renderSpend();
+  const list = AS().filter(a => aCount(a.id) || !a.ok || a.ok(S));
+  $("netT").textContent = `· 순자산 ${cfg.money(netWorth())}`;
+  $("alist").innerHTML = list.map(a => {
+    const n = aCount(a.id), pr = a.price(S), inc = a.inc ? a.inc(S) : 0, canBuy = (!a.ok || a.ok(S)) && (!a.max || n < a.max);
+    return `<div class="arow"><span class="ai">${a.i}</span><span class="an"><b>${a.n}</b> ${n ? `× ${n}` : ""}<small>값 ${cfg.money(pr)}${inc ? ` · 해마다 ${inc > 0 ? "+" : ""}${cfg.money(inc)}` : ""}${a.note ? ` · ${a.note}` : ""}</small></span>
+      <span class="ab"><button class="btn mini" data-buy="${a.id}" ${canBuy && !busy ? "" : "disabled"}>사기</button><button class="btn mini alt" data-sell="${a.id}" ${n && !busy ? "" : "disabled"}>팔기</button></span></div>`;
+  }).join("");
+}
+
+// ---------- 돈 쓰기 ----------
+const SP = () => cfg.spend || [];
+function effText(e) { const nm = { hp: "건강", joy: "행복", smart: "지식", social: "관계", fit: "힘", art: "솜씨" }; return Object.entries(e || {}).filter(([k]) => nm[k]).map(([k, v]) => `${nm[k]} ${v > 0 ? "+" : ""}${v}`).join(" "); }
+function spendState(x) {
+  if (!S.spent) S.spent = {}; if (!S.perk) S.perk = {};
+  const last = S.spent[x.id], cd = x.cd ?? 1;
+  if (x.group && S.perk[x.group] === x.id) return "own";
+  if (x.once && last != null) return "done";
+  if (last != null && S.age - last < cd) return "wait";
+  return "ok";
+}
+function doSpend(id) {
+  const x = SP().find(v => v.id === id); if (!x || spendState(x) !== "ok") return;
+  const pr = x.price(S);
+  if (S.money < pr) { $("hint").textContent = `${x.n}에는 ${cfg.money(pr)}이 필요해요.`; return; }
+  S.money -= pr; S.spent[x.id] = S.age; S.big = true;
+  const e = typeof x.eff === "function" ? x.eff(S) : x.eff; if (e) fx(e);
+  if (x.group) S.perk[x.group] = x.id;
+  if (x.run) x.run(S);
+  log(`${x.i} ${typeof x.t === "function" ? x.t(S) : x.t} (${cfg.money(pr)})`, true);
+  render();
+}
+function spendYear() {
+  if (!S.perk) return;
+  for (const g in S.perk) { const x = SP().find(v => v.id === S.perk[g]); if (x?.yearly) fx(x.yearly); }
+}
+function renderSpend() {
+  const list = SP().filter(x => (!x.ok || x.ok(S)) || spendState(x) === "own");
+  $("spendWrap").hidden = !list.length;
+  $("slist").innerHTML = list.map(x => {
+    const st = spendState(x), pr = x.price(S), e = typeof x.eff === "function" ? x.eff(S) : x.eff;
+    const sub = st === "own" ? "지금 여기 살아요" : st === "done" ? "이미 했어요" : st === "wait" ? `${(x.cd ?? 1) - (S.age - S.spent[x.id])}년 뒤에 다시` : `${cfg.money(pr)} · ${x.yearly ? effText(x.yearly) + " /해" : effText(e)}`;
+    return `<button class="btn alt sp${st === "own" ? " own" : ""}" data-sp="${x.id}" ${st === "ok" && !busy && S.money >= pr ? "" : "disabled"} title="${x.d || ""}"><span>${x.i} ${x.n}</span><small>${sub}</small></button>`;
+  }).join("");
 }
 
 // ---------- 할 일 ----------
@@ -495,6 +592,7 @@ function render() {
     + (S.sibs ? `<span>형제자매 ${S.sibs}명</span>` : "")
     + (S.partner ? `<span class="${S.partner.alive ? "" : "gone"}">${cfg.spouseWord(S)} ${S.partner.name} ${S.partner.alive ? S.partner.age + "세" : "(떠남)"}</span>` : "")
     + S.kids.map(k => `<span class="${k.alive ? "" : "gone"}">${k.g ? "딸" : "아들"} ${k.name} ${k.alive ? k.age + "세" : "(떠남)"}</span>`).join("");
+  renderAssets();
   const acts = curActs();
   $("actT").textContent = S.age <= 2 ? "아기는 무엇을 하며 자랄까요?" : "올해 무엇에 힘쓸까요?";
   $("acts").innerHTML = acts.map(x => `<button class="btn act" data-a="${x.id}" aria-pressed="${S.act === x.id}"><span class="ic">${x.ic}</span><span>${x.t}</span><small>${x.sub}</small></button>`).join("");
@@ -529,7 +627,7 @@ function renderEnd() {
   $("endT").textContent = `${S.name}의 ${S.age}년 (${S.birthYear}~${S.year})`;
   $("endC").textContent = `${cfg.endTitle(S)} · ${S.cause}`;
   const avg = S.yrs ? Math.round(S.joySum / S.yrs) : 0;
-  $("sum").innerHTML = `<div>살았던 해<b>${S.age}년</b></div><div>평균 행복<b>${avg}</b></div><div>남긴 재산<b style="font-size:1.05rem;line-height:1.9">${cfg.money(S.money)}</b></div>`;
+  $("sum").innerHTML = `<div>살았던 해<b>${S.age}년</b></div><div>평균 행복<b>${avg}</b></div><div>${netWorth() < 0 ? "남은 빚" : "남긴 재산" + (AS().length ? " (자산 포함)" : "")}<b style="font-size:1.05rem;line-height:1.9">${cfg.money(netWorth())}</b></div>`;
   $("achs").innerHTML = S.ach.length ? S.ach.map(id => `<span>${cfg.ach[id][0]} ${cfg.ach[id][1]}</span>`).join("") : `<span>조용하고 평범한 삶</span>`;
   const ol = $("hist2");
   ol.innerHTML = S.log.map(e => `<li class="${e.big ? "big-ev" : ""} ${e.bad ? "bad" : ""} ${e.quiet ? "quiet" : ""} ${e.fact ? "fact" : ""}"><span class="a">${e.a}세<small>${e.y}</small></span><span class="t"></span></li>`).join("");
@@ -563,6 +661,8 @@ function start(c) {
   $("gBtns").onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; setup.g = +b.dataset.g; renderSetup(); };
   $("bornBtn").onclick = () => { born(setup.g); busy = false; running = false; renderCert(); show("certS"); window.scrollTo(0, 0); };
   $("againBtn").onclick = () => { S = null; renderSetup(); show("setup"); window.scrollTo(0, 0); };
+  $("slist").onclick = e => { const b = e.target.closest("[data-sp]"); if (b && !busy) doSpend(b.dataset.sp); };
+  $("alist").onclick = e => { const b = e.target.closest("button"); if (!b || busy) return; if (b.dataset.buy) buyAsset(b.dataset.buy); else if (b.dataset.sell) sellAsset(b.dataset.sell); };
   $("acts").onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; S.act = S.act === b.dataset.a ? null : b.dataset.a; render(); };
   $("life").onclick = e => {
     const b = e.target.closest("[data-l]"); if (!b || S.big || busy) return;

@@ -87,6 +87,18 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 
 /* 생애 이력 */
 .hist{text-align:left}
+.assets .sec-t small{font-size:.95rem;color:#6B7390;font-weight:400}
+.alist{display:grid;gap:6px;text-align:left}
+.arow{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:#F1F3F9}
+.arow .ai{font-size:1.5rem;text-align:center}
+.arow .an small{display:block;color:#6B7390;font-size:.82rem}
+.arow .ab{display:flex;gap:6px}
+.slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px}
+.sp{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:8px 10px;min-height:0;border-radius:12px;font-size:1rem}
+.sp small{color:var(--mute);font-size:.78rem;line-height:1.3}
+.sp.own{outline:2px solid var(--acc);outline-offset:-2px;opacity:1!important;filter:none!important}
+.sec-t.sub{margin-top:14px}
+.btn.mini{min-height:36px;padding:4px 12px;font-size:.95rem}
 .fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:8px;user-select:none}
 .fold>summary::-webkit-details-marker{display:none}
 .fold>summary::after{content:"접기 ▴";font-size:.8rem;font-weight:400;opacity:.6;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
@@ -194,6 +206,13 @@ dialog p{margin:6px 0 12px}
       <div class="chips" id="chips"></div>
       <div class="stats" id="stats"></div>
       <div class="fam" id="fam"></div>
+    </div>
+    <div class="box assets" id="assetBox" hidden>
+      <div id="assetPart"><div class="sec-t">자산 <small id="netT"></small></div>
+      <div class="alist" id="alist"></div>
+      <div class="lmap-k">예금은 안전하고, 주식은 오르내리고, 차는 해마다 값이 떨어져요. 팔면 지금 값을 받아요.</div></div>
+      <div class="sec-t sub">돈 쓰기 <small id="moneyT"></small></div>
+      <div class="slist" id="slist"></div>
     </div>
     <div class="box">
       <div class="sec-t" id="actT">올해 무엇에 힘쓸까요?</div>
@@ -384,7 +403,7 @@ function born(g) {
     hp: R(55, 88), joy: R(55, 78), smart: R(15, 50), social: R(15, 50), fit: R(15, 50), art: R(15, 50),
     region: reg[0], rtype: { c: "도시", i: "섬", r: "농촌", m: pick(["도시", "읍내"]) }[reg[2]], q, joyHist: [],
     m: 0, evAt: -1, badAt: -1, armyM: 0, loan: 0, money: 0, look: randLook(g), edu: { stage: null }, eduLv: 0, exam: 0, job: null, retired: false, pension: 0,
-    partner: null, married: false, kids: [], grand: 0, house: false, pet: null, trips: 0, vol: 0, friend: null,
+    partner: null, married: false, kids: [], grand: 0, house: false, assets: {}, spent: {}, perk: {}, stockP: 1000, shopP: 50000, houseV: 0, carV: 0, pet: null, trips: 0, vol: 0, friend: null,
     dream: null, ach: [], log: [], once: {}, act: null, big: false, joySum: 0, yrs: 0, dead: false, cause: ""
   };
   const tal = pick(Object.keys(TALENT));
@@ -603,7 +622,7 @@ function buyHouse() {
   const down = Math.round(pr * .3);
   if (S.money < down) { $("hint").textContent = `집값의 30%인 ${won(down)}은 모아야 나머지를 은행에서 빌릴 수 있어요. 지금 ${won(S.money)} 있어요.`; return; }
   const own = Math.min(S.money, pr);
-  S.big = true; S.money -= own; S.loan = pr - own; S.loanY = Math.max(1, Math.round(S.loan / 25)); S.house = true; fx({ joy: 10 }); give("house");
+  S.big = true; S.houseV = pr; S.money -= own; S.loan = pr - own; S.loanY = Math.max(1, Math.round(S.loan / 25)); S.house = true; fx({ joy: 10 }); give("house");
   log(S.loan ? `은행에서 ${won(S.loan)}을 빌려 우리 집을 마련했어요! 해마다 조금씩 갚아요. 🏠` : `드디어 우리 집을 마련했어요! 🏠`, true);
   render();
 }
@@ -774,6 +793,95 @@ function graduate() {
 }
 
 // ---------- 해가 바뀔 때 ----------
+// ---------- 자산 ----------
+const ASSETS = [
+  { id: "dep", i: "🏦", n: "정기 예금", buy: () => 1000, price: () => 1000, inc: () => R(20, 35), note: "1,000만 원씩 · 이자 2~3.5%" },
+  { id: "stock", i: "📈", n: "주식·펀드", buy: () => S.stockP, price: () => S.stockP, inc: () => R(0, 20), note: "값이 크게 오르내려요" },
+  { id: "car", i: "🚗", n: "자동차", buy: () => 3000, price: () => S.carV, inc: () => -150, max: 1, note: "해마다 유지비 150만 원" },
+  { id: "shopR", i: "🏬", n: "상가 (월세 받기)", buy: () => S.shopP, price: () => S.shopP, inc: () => Math.round(S.shopP * .04), ok: () => S.age >= 30, note: "월세가 들어와요" }
+];
+const aN = id => (S.assets || (S.assets = {}))[id] || 0;
+const netWorth = () => S.money + ASSETS.reduce((t, a) => t + aN(a.id) * a.price(), 0) + (S.house ? (S.houseV || housePrice()) - S.loan : 0);
+function assetYear() {
+  const dS = (Math.random() + Math.random() + Math.random() - 1.5) * .3 + .06, oldS = S.stockP;
+  S.stockP = Math.max(200, Math.round(S.stockP * (1 + dS)));
+  if (aN("stock") && Math.abs(S.stockP - oldS) / oldS >= .2) log(S.stockP > oldS ? `📈 주식값이 크게 올랐어요! (${won(oldS)} → ${won(S.stockP)})` : `📉 주식값이 크게 떨어졌어요… (${won(oldS)} → ${won(S.stockP)})`, true, S.stockP < oldS);
+  S.shopP = Math.round(S.shopP * (1 + R(-2, 5) / 100));
+  if (S.house) S.houseV = Math.round((S.houseV || housePrice()) * (1 + R(-4, 9) / 100));
+  if (aN("car")) S.carV = Math.round(S.carV * .88);
+  let inc = 0; for (const a of ASSETS) inc += aN(a.id) * a.inc(); S.money += inc;
+}
+// ---------- 돈 쓰기 ----------
+const SPEND = [
+  { id: "book", i: "📚", n: "책 사기", price: () => 3, eff: { smart: 4 }, cd: 1, t: "읽고 싶던 책을 사서 끝까지 읽었어요." },
+  { id: "ball", i: "⚽", n: "운동 용품", price: () => 5, eff: { fit: 4, joy: 1 }, cd: 2, t: "새 공과 운동화를 사서 신나게 뛰었어요." },
+  { id: "paint", i: "🎨", n: "그림 도구", price: () => 5, eff: { art: 4, joy: 1 }, cd: 2, t: "물감과 스케치북을 사서 그림을 그렸어요." },
+  { id: "game", i: "🎮", n: "게임기", price: () => 40, eff: { joy: 8, social: 2, smart: -1 }, cd: 6, ok: () => S.age >= 8, t: "갖고 싶던 게임기를 샀어요! 친구들과 같이 했어요." },
+  { id: "phone", i: "📱", n: "새 휴대폰", price: () => 100, eff: { joy: 5, social: 3 }, cd: 3, ok: () => S.age >= 12, t: "새 휴대폰으로 바꿨어요." },
+  { id: "academy", i: "🏫", n: "학원 다니기", price: () => 150, eff: { smart: 6, joy: -2 }, cd: 1, ok: () => S.age >= 9 && S.age <= 18, t: "한 해 동안 학원에 다니며 공부했어요." },
+  { id: "lang", i: "🗣️", n: "외국어 배우기", price: () => 200, eff: { smart: 4, social: 3 }, cd: 2, ok: () => S.age >= 19, t: "외국어 수업을 들어 간단한 대화를 할 수 있게 되었어요." },
+  { id: "cert", i: "📜", n: "자격증 공부", price: () => 300, eff: { smart: 7 }, cd: 2, ok: () => S.age >= 19 && S.age < 65, t: "학원비를 내고 공부해 자격증 시험에 붙었어요!" },
+  { id: "gym", i: "🏋️", n: "운동 회원권 1년", price: () => 60, eff: { fit: 6, hp: 3 }, cd: 1, ok: () => S.age >= 16, t: "운동 회원권을 끊고 꾸준히 다녔어요." },
+  { id: "check", i: "🩺", n: "건강 검진", price: () => 30, eff: { hp: 5 }, cd: 2, ok: () => S.age >= 30, t: "건강 검진을 받고 작은 병을 일찍 고쳤어요." },
+  { id: "near", i: "🚌", n: "국내 여행", price: () => 50, eff: { joy: 6, hp: 1 }, cd: 1, ok: () => S.age >= 14, t: "가까운 바닷가와 산으로 며칠 여행을 다녀왔어요." },
+  { id: "concert", i: "🎤", n: "공연 보기", price: () => 15, eff: { joy: 4, art: 2 }, cd: 1, ok: () => S.age >= 10, t: "좋아하는 가수의 공연을 보고 왔어요." },
+  { id: "furn", i: "🛋️", n: "가구·가전 바꾸기", price: () => 400, eff: { joy: 6 }, cd: 5, ok: () => S.age >= 25, t: "낡은 가구와 가전을 새것으로 바꿨어요. 집이 환해졌어요." },
+  { id: "parents", i: "🎁", n: "부모님께 효도 선물", price: () => 200, eff: { joy: 5, social: 4 }, cd: 3, ok: () => S.age >= 25 && S.age < 70, t: "부모님께 선물을 해 드렸어요. 무척 기뻐하셨어요." },
+  { id: "small", i: "🏢", n: "넓은 전셋집으로 이사", group: "home", price: () => 800, yearly: { joy: 1 }, ok: () => S.age >= 22 && !S.house, t: "더 넓은 전셋집으로 이사했어요. 이삿짐을 나르느라 힘들었지만 뿌듯해요." },
+  { id: "remodel", i: "🔨", n: "우리 집 꾸미기", group: "home", price: () => 2500, yearly: { joy: 2, hp: 1 }, ok: () => S.house, t: "우리 집을 새로 고치고 예쁘게 꾸몄어요!" },
+  { id: "donate", i: "💝", n: "기부하기", price: () => 100, eff: { joy: 5, social: 2 }, cd: 1, ok: () => S.age >= 20, t: "어려운 이웃을 위해 기부했어요. 마음이 따뜻해졌어요." }
+];
+const effText = e => Object.entries(e || {}).map(([k, v]) => `${(STATS.find(x => x[0] === k) || [0, k])[1]} ${v > 0 ? "+" : ""}${v}`).join(" ");
+function spendState(x) {
+  if (!S.spent) S.spent = {}; if (!S.perk) S.perk = {};
+  const last = S.spent[x.id];
+  if (x.group && S.perk[x.group] === x.id) return "own";
+  if (last != null && S.age - last < (x.cd ?? 1)) return "wait";
+  return "ok";
+}
+function doSpend(id) {
+  const x = SPEND.find(v => v.id === id); if (!x || spendState(x) !== "ok") return;
+  const pr = x.price(); if (S.money < pr) { $("hint").textContent = `${x.n}에는 ${won(pr)}이 필요해요.`; return; }
+  S.money -= pr; S.spent[x.id] = S.age; S.big = true; if (x.eff) fx(x.eff); if (x.group) S.perk[x.group] = x.id;
+  log(`${x.i} ${x.t} (${won(pr)})`, true); render();
+}
+function spendYear() {
+  if (S.perk?.home === "small" && S.house) delete S.perk.home;
+  for (const g in S.perk || {}) { const x = SPEND.find(v => v.id === S.perk[g]); if (x?.yearly) fx(x.yearly); }
+}
+function renderSpend() {
+  $("moneyT").textContent = `· 가진 돈 ${won(S.money)}`;
+  $("slist").innerHTML = SPEND.filter(x => !x.ok || x.ok() || spendState(x) === "own").map(x => {
+    const st = spendState(x), pr = x.price();
+    const sub = st === "own" ? "지금 여기 살아요" : st === "wait" ? `${(x.cd ?? 1) - (S.age - S.spent[x.id])}년 뒤에 다시` : `${won(pr)} · ${x.yearly ? effText(x.yearly) + " /해" : effText(x.eff)}`;
+    return `<button class="btn alt sp${st === "own" ? " own" : ""}" data-sp="${x.id}" ${st === "ok" && !busy && S.money >= pr ? "" : "disabled"}><span>${x.i} ${x.n}</span><small>${sub}</small></button>`;
+  }).join("");
+}
+function renderAssets() {
+  const box = $("assetBox"); if (S.age < 7) { box.hidden = true; return; }
+  box.hidden = false; renderSpend();
+  $("assetPart").hidden = S.age < 19; if (S.age < 19) return;
+  $("netT").textContent = `· 순자산 ${won(netWorth())}`;
+  const rows = ASSETS.filter(a => aN(a.id) || !a.ok || a.ok()).map(a => {
+    const n = aN(a.id), can = (!a.ok || a.ok()) && (!a.max || n < a.max) && !busy;
+    return `<div class="arow"><span class="ai">${a.i}</span><span class="an"><b>${a.n}</b> ${n ? `× ${n}` : ""}<small>${n ? `지금 값 ${won(a.price())} · ` : ""}사는 값 ${won(a.buy())} · ${a.note}</small></span><span class="ab"><button class="btn mini" data-buy="${a.id}" ${can ? "" : "disabled"}>사기</button><button class="btn mini alt" data-sell="${a.id}" ${n && !busy ? "" : "disabled"}>팔기</button></span></div>`;
+  });
+  if (S.house) rows.unshift(`<div class="arow"><span class="ai">🏠</span><span class="an"><b>우리 집</b><small>집값 ${won(S.houseV || housePrice())}${S.loan > 0 ? ` · 남은 대출 ${won(S.loan)}` : ""}</small></span><span class="ab"><button class="btn mini alt" data-sell="house" ${busy ? "disabled" : ""}>팔기</button></span></div>`);
+  $("alist").innerHTML = rows.join("");
+}
+function tradeAsset(id, buy) {
+  if (id === "house") { const got = (S.houseV || housePrice()) - S.loan; S.money += got; S.loan = 0; S.house = false; S.houseV = 0; log(`🏠 집을 팔고 대출을 갚아 ${won(got)}이 남았어요.`, true); render(); return; }
+  const a = ASSETS.find(x => x.id === id); if (!a) return;
+  if (buy) {
+    const pr = a.buy(); if (S.money < pr) { $("hint").textContent = `${a.n}을(를) 사려면 ${won(pr)}이 필요해요.`; return; }
+    S.money -= pr; S.assets[id] = aN(id) + 1; if (id === "car") { S.carV = pr; fx({ joy: 5 }); }
+    log(`${a.i} ${a.n}을(를) 샀어요. (${won(pr)})`, true);
+  } else {
+    if (!aN(id)) return; const got = a.price(); S.money += got; S.assets[id]--;
+    log(`${a.i} ${a.n}을(를) 팔아 ${won(got)}을 받았어요.`, true);
+  }
+  render();
+}
 function natural() {
   const a = S.age;
   if (a > 40 && chance(.5)) fx({ hp: -1 });
@@ -805,6 +913,8 @@ function natural() {
     if (S.loan === 0) log("집 대출을 모두 갚았어요! 🎉", true);
   }
   S.money += inc - cost;
+  if (a >= 19) assetYear();
+  spendYear();
   if (a >= 19 && S.money < 0) { fx({ joy: -3 }); if (!S.once.debt) { S.once.debt = 1; log("돈이 모자라 빚이 생겼어요. 아껴 쓰고 일을 찾아야 해요. 💸"); } }
   else delete S.once.debt;
   if (S.money >= 100000) give("rich");
@@ -1115,6 +1225,7 @@ function render() {
   $("fam").innerHTML = (S.fam || []).map(f => `<span class="${f.alive ? "" : "gone"}">${f.rel} ${f.alive ? f.age + "세" : "(떠나심)"}${f.job && f.alive ? " · " + f.job : ""}</span>`).join("")
     + (S.siblings ? `<span>형제 ${S.siblings}명 (${S.cert ? S.cert.order : ""})</span>` : "");
   $("stats").innerHTML = STATS.map(([k, n]) => `<div class="stat"><label>${n} <b>${S[k]}</b></label><div class="bar"><i style="width:${S[k]}%;background:var(--${k})"></i></div></div>`).join("");
+  renderAssets();
   const acts = curActs();
   $("actT").textContent = S.age <= 2 ? "아기는 무엇을 하며 자랄까요?" : "올해 무엇에 힘쓸까요?";
   $("acts").innerHTML = acts.map(x => `<button class="btn act" data-a="${x.id}" aria-pressed="${S.act === x.id}"><span class="ic">${x.ic}</span><span>${x.t}</span><small>${x.sub}</small></button>`).join("");
@@ -1132,6 +1243,8 @@ function render() {
   lastLogN = S.log.length;
   }
 }
+$("slist").onclick = e => { const b = e.target.closest("[data-sp]"); if (b && !busy) doSpend(b.dataset.sp); };
+$("alist").onclick = e => { const b = e.target.closest("button"); if (!b || busy) return; if (b.dataset.buy) tradeAsset(b.dataset.buy, true); else if (b.dataset.sell) tradeAsset(b.dataset.sell, false); };
 $("acts").onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; S.act = S.act === b.dataset.a ? null : b.dataset.a; render(); };
 $("life").onclick = e => {
   const b = e.target.closest("[data-l]"); if (!b || S.big || busy) return;
@@ -1205,7 +1318,7 @@ function renderEnd(sc) {
   lmap($("lmap2"));
   $("endT").textContent = `${S.name}의 ${S.age}년`;
   $("endC").textContent = `${title()} · ${S.cause}`;
-  $("sum").innerHTML = `<div>인생 점수<b>${sc ?? score()}</b></div><div>평균 행복<b>${S.yrs ? Math.round(S.joySum / S.yrs) : 0}</b></div><div>${S.money < 0 ? "남은 빚" : "남긴 돈"}<b style="font-size:1.05rem;line-height:1.9">${won(S.money)}</b></div>`;
+  $("sum").innerHTML = `<div>인생 점수<b>${sc ?? score()}</b></div><div>평균 행복<b>${S.yrs ? Math.round(S.joySum / S.yrs) : 0}</b></div><div>${netWorth() < 0 ? "남은 빚" : "남긴 재산 (자산 포함)"}<b style="font-size:1.05rem;line-height:1.9">${won(netWorth())}</b></div>`;
   $("achs").innerHTML = S.ach.length ? S.ach.map(id => `<span>${ACH[id][0]} ${ACH[id][1]}</span>`).join("") : `<span>조용하고 평범한 삶</span>`;
   const ol = $("hist2");
   ol.innerHTML = S.log.map(e => `<li class="${e.big ? "big-ev" : ""} ${e.bad ? "bad" : ""} ${e.quiet ? "quiet" : ""} ${e.fact ? "fact" : ""}"><span class="a">${e.a}세</span><span class="t"></span></li>`).join("");

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>몇 초 맞히기</title>
-<meta name="claude:search" content="목표 시간을 정하고 시계를 출발시킨 뒤, 1~6모둠이나 개인이 각자 자기 버튼(또는 키보드 키)을 눌러 목표 초에 가장 가깝게 멈추는 시간 감각 게임입니다. 누른 순간의 시간이 바로 뜨고, 목표와의 차이로 가장 근접한 모둠을 가립니다. 큰 빨간 스톱워치가 가운데 있는 교실용 대결 화면입니다.">
+<meta name="claude:search" content="목표 시간을 정하고 시계를 출발시킨 뒤, 1~6모둠이나 개인이 각자 자기 버튼(또는 키보드 키)을 눌러 목표 초에 가장 가깝게 멈추는 시간 감각 게임입니다. 한 모둠씩 차례로 하거나 다 같이 동시에 할 수 있습니다. 누른 순간의 시간이 바로 뜨고, 목표와의 차이로 가장 근접한 모둠을 가립니다. 큰 빨간 스톱워치가 가운데 있는 교실용 대결 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -68,6 +68,8 @@ button:disabled{opacity:.4;cursor:default}
 .pl .hit:disabled{opacity:1;background:var(--soft);color:var(--ink);cursor:default}
 .pl .time{font-family:Jua,sans-serif;font-size:30px;font-variant-numeric:tabular-nums;line-height:1.1}
 .pl .diff{font-size:15px;color:var(--muted)}
+.pl.now{border-color:var(--c);box-shadow:0 6px 18px color-mix(in oklab,var(--c) 30%,transparent)}
+.pl.wait .hit{background:var(--soft);color:var(--muted)}
 .pl.win{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in oklab,var(--acc) 45%,transparent)}
 .pl .medal{position:absolute;top:-12px;right:-8px;background:var(--acc);color:#3a2b00;font-family:Jua,sans-serif;border-radius:999px;padding:2px 10px;font-size:16px}
 .pl .tot{font-size:14px;color:var(--muted)}
@@ -109,6 +111,8 @@ button:disabled{opacity:.4;cursor:default}
       <div class="row" id="nBtns"></div>
       <div class="lab">이름과 누를 키</div>
       <div class="names" id="names"></div>
+      <div class="lab">진행 방식</div>
+      <div class="row" id="mBtns"></div>
       <div class="lab">목표 시간</div>
       <div class="row" id="tBtns"></div>
       <div class="lab">시계 보이기</div>
@@ -121,9 +125,10 @@ button:disabled{opacity:.4;cursor:default}
       <div class="lab">이렇게 해요</div>
       <ol>
         <li>화면에 <b>목표 시간</b>(예: 10초)이 나와요.</li>
-        <li><b>시작</b>(스페이스 바)을 누르면 시계가 함께 출발해요. 보통 3초 뒤에는 시계가 가려져요.</li>
-        <li>목표 시간이 됐다고 생각할 때 <b>자기 버튼</b>을 눌러요. 화면을 눌러도 되고 키보드 키를 눌러도 돼요.</li>
-        <li>누른 순간의 시간이 바로 떠요. 모두 누르면 <b>목표에 가장 가까운</b> 사람이 그 판의 1등!</li>
+        <li><b>한 모둠씩 차례로</b>: 차례인 모둠이 <b>시작</b>(스페이스 바)을 누르고, 목표 시간이 됐다 싶을 때 <b>멈춤</b>(스페이스 바)을 눌러요. 다음 모둠도 같은 목표로 도전해요.</li>
+        <li><b>다 같이 동시에</b>: 시계가 한 번 출발하면 모두 <b>자기 버튼</b>(화면이나 키보드 키)을 눌러요.</li>
+        <li>보통 3초 뒤에는 시계가 가려져요. 누른 순간의 시간이 바로 떠요.</li>
+        <li>모두 끝나면 <b>목표에 가장 가까운</b> 쪽이 그 판의 1등!</li>
         <li>여러 판의 차이를 모두 더해, 합이 가장 작은 쪽이 최종 우승이에요.</li>
       </ol>
       <p class="tip">속으로 “하나, 둘, 셋…” 박자를 세면 도움이 돼요. 1초는 0.01초가 100개 모인 시간이에요.</p>
@@ -143,7 +148,7 @@ button:disabled{opacity:.4;cursor:default}
           <circle cx="100" cy="120" r="80" fill="var(--panel)"/>
           <g id="ticks"></g>
           <g id="hand"><line x1="100" y1="120" x2="100" y2="54" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="120" r="8" fill="var(--red)"/></g>
-          <g id="cover" hidden><circle cx="100" cy="120" r="80" fill="var(--ink)"/><text x="100" y="146" text-anchor="middle" font-family="Jua" font-size="80" fill="var(--panel)">?</text></g>
+          <g id="cover" style="display:none"><circle cx="100" cy="120" r="80" fill="var(--ink)"/><text x="100" y="146" text-anchor="middle" font-family="Jua" font-size="80" fill="var(--panel)">?</text></g>
         </svg>
         <div class="digital" id="digital">0.00초</div>
         <div class="state" id="state"></div>
@@ -177,7 +182,7 @@ const COLORS = ["#e2453a", "#2b7fd9", "#1d9a56", "#8f55d6", "#d88a08", "#d6418a"
 const KEYS = ["A", "S", "D", "J", "K", "L"];
 const fmt = s => s.toFixed(2) + "초";
 
-let setup = { kind: "모둠", n: 4, names: [], target: 0, vis: 3, rounds: 3 };
+let setup = { mode: "turn", kind: "모둠", n: 4, names: [], target: 0, vis: 3, rounds: 3 };
 const defName = i => setup.kind === "모둠" ? `${i + 1}모둠` : `${i + 1}번`;
 let G = null;
 
@@ -196,6 +201,7 @@ function opt(id, list, key) {
 function renderSetup() {
   opt("kindBtns", [["모둠", "모둠 대결"], ["개인", "개인 대결"]], "kind");
   opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자 연습" : `${n}${setup.kind === "모둠" ? "모둠" : "명"}`]), "n");
+  opt("mBtns", [["turn", setup.kind === "모둠" ? "한 모둠씩 차례로" : "한 명씩 차례로"], ["all", "다 같이 동시에"]], "mode");
   opt("tBtns", [[0, "무작위"], [3, "3초"], [5, "5초"], [10, "10초"], [15, "15초"], [20, "20초"], [30, "30초"]], "target");
   opt("vBtns", [[99, "계속 보임"], [3, "3초 뒤 가림"], [0, "처음부터 가림"]], "vis");
   opt("rBtns", [[1, "1판"], [3, "3판"], [5, "5판"], [10, "10판"]], "rounds");
@@ -217,21 +223,30 @@ function startGame() {
 }
 
 const now = () => (performance.now() - G.t0) / 1000;
+const turnMode = () => setup.mode === "turn" && G.pl.length > 1;
+const cur = () => G.pl.findIndex(p => p.t == null);
+function afterPress() {
+  if (G.pl.every(x => x.t != null)) return finishRound();
+  if (turnMode()) G.phase = "ready";
+  render();
+}
 
 function go() {
   if (!G) return;
+  if (G.phase === "run" && turnMode()) return press(cur());
   if (G.phase === "ready") {
-    G.phase = "run"; G.t0 = performance.now(); G.pl.forEach(p => p.t = null);
+    G.phase = "run"; G.t0 = performance.now();
+    if (!turnMode()) G.pl.forEach(p => p.t = null);
     tone(880, .15); render(); loop();
   } else if (G.phase === "done") nextRound();
 }
 function press(i) {
   if (!G || G.phase !== "run") return;
   const p = G.pl[i];
-  if (!p || p.t != null) return;
+  if (!p || p.t != null || (turnMode() && i !== cur())) return;
   p.t = Math.round(now() * 100) / 100;
   tone(500 + i * 90, .1);
-  if (G.pl.every(x => x.t != null)) finishRound(); else render();
+  afterPress();
 }
 function finishRound() {
   G.phase = "done";
@@ -257,34 +272,40 @@ function loop() {
   if (!G || G.phase !== "run") return;
   const t = now();
   drawClock(t);
-  if (t > G.target * 2) return finishRound();
+  if (t > G.target * 2) {
+    if (!turnMode()) return finishRound();
+    G.pl[cur()].t = G.target * 2; tone(200, .3, "square");
+    return afterPress();
+  }
   requestAnimationFrame(loop);
 }
 function drawClock(t) {
   const hidden = G.phase === "run" && t >= setup.vis;
   $("hand").setAttribute("transform", `rotate(${(t % 60) * 6} 100 120)`);
-  $("cover").hidden = !hidden;
+  $("cover").style.display = hidden ? "" : "none";
   $("digital").textContent = hidden ? "?.??초" : fmt(t);
 }
 
 function render() {
-  const run = G.phase === "run", done = G.phase === "done";
+  const run = G.phase === "run", done = G.phase === "done", turn = turnMode(), ci = cur(), cp = G.pl[ci];
   $("roundLbl").textContent = `${G.round} / ${setup.rounds}판`;
   $("targetLbl").textContent = `${G.target}초`;
-  $("goBtn").hidden = G.phase !== "ready";
+  $("goBtn").hidden = !(G.phase === "ready" || (run && turn));
+  $("goBtn").textContent = run ? "멈춤! (스페이스)" : turn && cp ? `${cp.name} 시작 (스페이스)` : "시작 (스페이스)";
+  $("goBtn").style.background = $("goBtn").style.borderColor = turn && cp && !done ? cp.c : "";
   $("nextBtn").hidden = !done;
   $("nextBtn").textContent = G.round >= setup.rounds ? "최종 결과 →" : "다음 판 →";
-  $("state").textContent = G.phase === "ready" ? `준비되면 시작! ${setup.vis === 99 ? "" : setup.vis ? `시계는 ${setup.vis}초 뒤에 가려져요.` : "시계는 처음부터 가려져요."}` : run ? `${G.target}초가 됐다 싶으면 자기 버튼을 눌러요!` : "이번 판 결과";
+  $("state").textContent = G.phase === "ready" ? `${turn && cp ? cp.name + " 차례예요. " : ""}준비되면 시작! ${setup.vis === 99 ? "" : setup.vis ? `시계는 ${setup.vis}초 뒤에 가려져요.` : "시계는 처음부터 가려져요."}` : run ? (turn ? `${cp.name}: ${G.target}초가 됐다 싶으면 멈춤!` : `${G.target}초가 됐다 싶으면 자기 버튼을 눌러요!`) : "이번 판 결과";
   if (!run) drawClock(done ? Math.max(...G.pl.map(p => Math.min(p.t, G.target * 2))) : 0);
-  if (done) { $("cover").hidden = true; $("digital").textContent = `목표 ${fmt(G.target)}`; }
+  if (done) { $("cover").style.display = "none"; $("digital").textContent = `목표 ${fmt(G.target)}`; }
   $("players").innerHTML = G.pl.map((p, i) => {
-    const got = p.t != null;
-    const body = done ? `<span class="time">${p.t >= G.target * 2 ? "안 누름" : fmt(p.t)}</span>`
-      : got ? `<span class="time">${fmt(p.t)}</span>`
+    const got = p.t != null, mine = !turn || i === ci;
+    const body = got ? `<span class="time">${p.t >= G.target * 2 ? "안 누름" : fmt(p.t)}</span>`
+      : turn ? (mine ? `<span>${run ? "멈춤" : "차례"}</span><small>${p.key} 키 또는 스페이스</small>` : `<span>기다려요</span>`)
       : `<span>누르기</span><small>${p.key} 키</small>`;
-    return `<div class="pl${done && p.win ? " win" : ""}" style="--c:${p.c}">${done && p.win ? '<span class="medal">1등</span>' : ""}
+    return `<div class="pl${done && p.win ? " win" : ""}${turn && !done && i === ci ? " now" : ""}${turn && !got && !mine ? " wait" : ""}" style="--c:${p.c}">${done && p.win ? '<span class="medal">1등</span>' : ""}
       <h3>${esc(p.name)}</h3>
-      <button class="hit" data-i="${i}" ${run && !got ? "" : "disabled"}>${body}</button>
+      <button class="hit" data-i="${i}" ${run && !got && mine ? "" : "disabled"}>${body}</button>
       ${done ? `<span class="diff">목표와 ${fmt(p.d)} 차이 (${p.t < G.target ? "빨리" : p.t > G.target ? "늦게" : "딱 맞게"} 누름)</span>` : ""}
       <span class="tot">차이 합 ${fmt(p.total)} · 1등 ${p.wins}번</span></div>`;
   }).join("");
@@ -303,7 +324,7 @@ function render() {
 $("players").onclick = e => { const b = e.target.closest("button.hit"); if (b) press(+b.dataset.i); };
 addEventListener("keydown", e => {
   if (!G || $("play").hidden || e.target.tagName === "INPUT" || e.repeat) return;
-  if (e.code === "Space") { e.preventDefault(); if (G.phase !== "run") go(); return; }
+  if (e.code === "Space") { e.preventDefault(); if (G.phase !== "run" || turnMode()) go(); return; }
   const i = KEYS.indexOf(e.key.toUpperCase());
   if (i >= 0 && i < G.pl.length) { e.preventDefault(); press(i); }
 });
@@ -316,7 +337,7 @@ $("newBtn").onclick = () => { G = null; show("setup"); renderSetup(); };
 
 window.claude?.hot?.snapshot?.(() => ({ setup, G: G && { ...G, phase: G.phase === "run" ? "ready" : G.phase } }));
 function boot(d) {
-  if (d && d.setup) setup = d.setup;
+  if (d && d.setup) { setup = d.setup; setup.mode ??= "turn"; }
   renderSetup();
   if (d && d.G && d.G.phase !== "end") { G = d.G; show("play"); render(); } else show("setup");
 }

@@ -93,7 +93,7 @@ const DAYS = [
   { name: "금요일", h: 300, mood: "라벤더" },
   { name: "토요일", h: 200, mood: "아쿠아" },
 ];
-// 게임 목록. 새 게임을 만들면 여기에 한 줄 추가한다. cat: 수학 / 국어·낱말 / 사회 / 놀이·기억력
+// 게임 목록. 새 게임을 만들면 여기에 한 줄 추가한다. cat: 수학 / 국어·낱말 / 사회 / 과학 / 영어 / 놀이·기억력
 // url: 이 사이트 안의 게임 폴더 (로그인 없이 열림)
 const GAMES = [
   { cat: "수학", title: "구구단 게임", icon: "×", desc: "무제한 생존 또는 10·15·20문제 구구단 퀴즈", url: "gugudan/" },
@@ -110,6 +110,7 @@ const GAMES = [
   { cat: "놀이·기억력", title: "카드 짝 맞추기", icon: "▦", desc: "곱셈·덧셈·반대말·영어 낱말 짝을 찾는 모둠 기억력 게임", url: "memory/" },
   { cat: "수학", title: "숫자 빙고", icon: "#", desc: "계산 문제의 답을 내 빙고판에서 찾아 칠하는 모둠 빙고", url: "bingo/" },
   { cat: "국어·낱말", title: "문장 순서 맞추기", icon: "가나", desc: "뒤섞인 낱말 카드를 바른 순서로 놓아 문장을 만드는 모둠 게임", url: "sentence/" },
+  { cat: "놀이·기억력", title: "교실 방탈출", icon: "🔐", desc: "문제를 풀어 얻은 숫자로 자물쇠 4개를 여는 반 전체 협동 탈출 게임", url: "escape/" },
 ];
 
 const today = new Date().getDay();
@@ -132,7 +133,7 @@ DAYS.forEach((d, i) => {
 applyDay(today);
 
 // 갈래별로 접었다 펼 수 있다. 펼친 갈래는 이 브라우저에 기억한다.
-const ORDER = ["수학", "국어·낱말", "사회", "놀이·기억력", "기타"];
+const ORDER = ["수학", "국어·낱말", "사회", "과학", "영어", "놀이·기억력", "기타"];
 let opened = [];
 try { opened = JSON.parse(localStorage.getItem("hub-open") || "[]"); } catch (e) {}
 const saveOpen = () => { try { localStorage.setItem("hub-open", JSON.stringify(opened)); } catch (e) {} };

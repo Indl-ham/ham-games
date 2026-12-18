@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>교실 방탈출</title>
+<meta name="claude:search" content="반 전체가 힘을 모아 방 네 개의 자물쇠를 풀고 탈출하는 협동 게임입니다. 방마다 계산, 숨은 그림 세기, 수 규칙, 시계, 초성 암호, 상식 문제 세 개를 풀어 숫자를 얻고, 모양 순서대로 자물쇠 번호를 맞춥니다. 저·중·고학년 단계, 제한 시간, 힌트 세 번, 틀린 번호는 30초 감점, 학년별 최고 기록이 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#eeeaf8,#15122a);
+  --panel:light-dark(#ffffff,#221d3d);
+  --soft:light-dark(#f3f0fc,#2b2550);
+  --ink:light-dark(#241d45,#ece8ff);
+  --muted:light-dark(#625a86,#b3abd8);
+  --line:light-dark(#d9d2f2,#3b3366);
+  --main:#6a4fd1;--acc:#ffb22e;--ok:#1f9d57;--no:#e2453a;
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button,.jua{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
+main{max-width:1000px;margin:0 auto;padding:72px 16px 48px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{margin:0;font-size:clamp(30px,5vw,42px);line-height:1.05;flex:1}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--main)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--main);border-color:var(--main);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:24px;padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{font-family:Jua,sans-serif;font-size:20px;margin:14px 0 8px}
+.lab:first-child{margin-top:0}
+#setup{display:grid;gap:16px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:780px){#setup{grid-template-columns:minmax(0,1fr)}}
+.rules ol{margin:0;padding-left:22px}.rules li{margin:6px 0}
+.best{margin-top:14px;color:var(--muted)}
+
+.hud{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.hud .box{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:6px 14px;font-family:Jua,sans-serif;font-size:20px}
+#clock.low{color:var(--no);border-color:var(--no);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.rooms{display:flex;gap:6px;flex:1;justify-content:flex-end}
+.rooms span{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--soft);border:2px solid var(--line);font-size:20px}
+.rooms span.on{border-color:var(--main)}
+.rooms span.done{background:var(--ok);border-color:var(--ok)}
+.roomTitle{text-align:center;margin-bottom:12px}
+.roomTitle h2{margin:0;font-size:clamp(26px,4.5vw,36px)}
+.roomTitle p{margin:2px 0 0;color:var(--muted)}
+.puz{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:860px){.puz{grid-template-columns:minmax(0,1fr)}}
+.pz{background:var(--panel);border:3px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pz.solved{border-color:var(--ok)}
+.pz .hd{display:flex;align-items:center;gap:8px;font-family:Jua,sans-serif;font-size:19px}
+.pz .sym{font-size:28px;line-height:1}
+.pz .q{font-size:18px;flex:1}
+.pz .q .big{font-family:Jua,sans-serif;font-size:28px;display:block;text-align:center;margin:6px 0}
+.pz .ans{display:flex;gap:8px}
+.pz input{width:70px;font:26px Jua,sans-serif;text-align:center;border:2px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);padding:4px}
+.pz .msg{min-height:24px;font-size:16px;color:var(--muted)}
+.pz .msg.no{color:var(--no)}
+.pz .got{font-family:Jua,sans-serif;font-size:22px;color:var(--ok);text-align:center}
+.pz .hintTxt{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;font-size:24px;text-align:center;background:var(--soft);border-radius:12px;padding:6px}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.lock{margin-top:16px;text-align:center}
+.lock .order{font-size:20px;margin-bottom:10px}
+.lock .order b{font-size:30px;margin:0 4px;vertical-align:middle}
+.dials{display:flex;gap:12px;justify-content:center;margin-bottom:12px}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial button{min-height:40px;width:64px;padding:0;font-size:20px}
+.dial .d{width:64px;height:76px;border-radius:14px;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:44px Jua,sans-serif}
+.dial .s{font-size:24px}
+#lockMsg{min-height:28px;font-family:Jua,sans-serif;font-size:20px}
+#lockMsg.no{color:var(--no)}#lockMsg.ok{color:var(--ok)}
+#end{text-align:center}
+#end h2{font-size:clamp(36px,7vw,56px);margin:4px 0;line-height:1.1}
+#end .big{font-family:Jua,sans-serif;font-size:26px}
+.door{font-size:80px;line-height:1}
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>교실 방탈출</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="panel">
+      <div class="lab">학년</div><div class="row" id="lvBtns"></div>
+      <div class="lab">제한 시간</div><div class="row" id="tBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">탈출 시작</button></div>
+      <div class="best" id="best"></div>
+    </div>
+    <div class="panel rules">
+      <div class="lab">이렇게 해요</div>
+      <ol>
+        <li>방은 모두 <b>4개</b>예요. 방마다 <b>문제 3개</b>가 있어요.</li>
+        <li>문제를 풀면 <b>숫자 하나</b>와 <b>모양</b>(▲ ● ■ ★ ◆ ♥)을 얻어요.</li>
+        <li>자물쇠에 적힌 <b>모양 순서대로</b> 숫자를 맞추면 문이 열려요.</li>
+        <li>자물쇠 번호를 틀리면 <b>30초</b>가 줄어요. 힌트는 모두 <b>3번</b>!</li>
+        <li>시간 안에 네 번째 문을 열면 탈출 성공!</li>
+      </ol>
+      <p style="color:var(--muted);margin:10px 0 0">반 전체나 한 모둠이 함께 풀어요. 화면을 칠판에 띄우고 의견을 모아 보세요.</p>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="hud">
+      <div class="box" id="clock">10:00</div>
+      <div class="box" id="hintBox">힌트 3</div>
+      <div class="rooms" id="rooms"></div>
+    </div>
+    <div class="roomTitle"><h2 id="rTitle"></h2><p id="rSub"></p></div>
+    <div class="puz" id="puz"></div>
+    <div class="panel lock" id="lock">
+      <div class="order" id="order"></div>
+      <div class="dials" id="dials"></div>
+      <button class="main" id="tryBtn" style="font-size:22px;padding:10px 30px">🔓 자물쇠 열기</button>
+      <div id="lockMsg"></div>
+    </div>
+  </section>
+
+  <section id="end" class="panel" hidden>
+    <div class="door" id="endIcon"></div>
+    <h2 id="endTitle"></h2>
+    <div class="big" id="endSub"></div>
+    <p id="endNote" style="color:var(--muted)"></p>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button class="main" id="againBtn">새 방으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const LV = ["저학년", "중학년", "고학년"];
+const ROOMS = [
+  { icon: "🏫", name: "어두운 교실", sub: "칠판 아래에 낡은 자물쇠가 걸려 있어요." },
+  { icon: "📚", name: "먼지 쌓인 도서관", sub: "책장 사이에 쪽지가 끼워져 있어요." },
+  { icon: "🔬", name: "수상한 과학실", sub: "실험대 서랍이 잠겨 있어요." },
+  { icon: "🚪", name: "마지막 문", sub: "이 문만 열면 밖으로 나갈 수 있어요!" },
+];
+const SYMS = ["▲", "●", "■", "★", "◆", "♥"];
+const SYMC = { "▲": "#e2453a", "●": "#2b7fd9", "■": "#1d9a56", "★": "#d88a08", "◆": "#8f55d6", "♥": "#d6418a" };
+
+/* ---------- 문제 만들기: 모두 답이 한 자리 숫자(0~9) ---------- */
+const FACTS = [
+  [0, "거미의 다리는 몇 개일까요?", 8, "곤충보다 2개 더 많아요."],
+  [0, "곤충의 다리는 몇 개일까요?", 6, "개미, 나비, 벌의 다리를 떠올려 보세요."],
+  [0, "무지개는 몇 가지 색일까요?", 7, "빨주노초파남보!"],
+  [0, "일주일은 며칠일까요?", 7, "월화수목금토일"],
+  [0, "오각형의 꼭짓점은 몇 개일까요?", 5, "'오'는 5예요."],
+  [0, "삼각형의 변은 몇 개일까요?", 3, "'삼'은 3이에요."],
+  [0, "한 손의 손가락은 몇 개일까요?", 5, "손을 펴서 세어 보세요."],
+  [0, "주사위에서 1의 뒷면 눈은 몇일까요?", 6, "주사위 마주 보는 두 면의 합은 7이에요."],
+  [0, "육각형의 변은 몇 개일까요?", 6, "벌집 모양이에요."],
+  [1, "사계절은 모두 몇 개일까요?", 4, "봄, 여름, 가을, 겨울"],
+  [1, "태양계 행성 중 지구는 태양에서 몇 번째일까요?", 3, "수성, 금성, 그다음!"],
+  [1, "우리나라 국기 태극기의 괘는 몇 개일까요?", 4, "건곤감리"],
+  [1, "팔각형의 꼭짓점은 몇 개일까요?", 8, "문어 다리 수와 같아요."],
+  [1, "훈민정음을 만든 임금은 조선의 몇 번째 임금일까요?", 4, "세종대왕은 4대 임금이에요."],
+  [1, "곤충의 몸은 몇 부분으로 나뉠까요?", 3, "머리, 가슴, 배"],
+  [2, "태양계 행성은 모두 몇 개일까요?", 8, "수금지화목토천해"],
+  [2, "물이 어는 온도는 섭씨 몇 도일까요?", 0, "얼음이 되는 온도예요."],
+  [2, "정육면체의 면은 몇 개일까요?", 6, "주사위를 떠올려 보세요."],
+  [2, "정육면체의 꼭짓점은 몇 개일까요?", 8, "위에 4개, 아래에 4개"],
+  [2, "삼각형 세 각의 합은 180도예요. 180의 십의 자리 숫자는?", 8, "1 / 8 / 0"],
+];
+
+function genCalc(lv) {
+  const a = R(0, 9);
+  if (lv === 0) { const x = R(a, a + 9), y = x - a, z = R(1, 9); return { q: `<span class="big">${x + z} − ${z} − ${y} = ?</span>`, a, hint: `${x + z} − ${z} = ${x}, 그다음 ${x} − ${y}` }; }
+  if (lv === 1) { const m = R(3, 9), n = R(2, 9), p = m * n; return { q: `<span class="big">${m} × ${n} − ${p - a} = ?</span>`, a, hint: `${m} × ${n} = ${p}` }; }
+  let d, k, e, f;
+  do { d = R(3, 9); k = R(2, 9); e = R(1, 9); f = k + e - a; } while (f < 1);
+  return { q: `<span class="big">${d * k} ÷ ${d} + ${e} − ${f} = ?</span>`, a, hint: `${d * k} ÷ ${d} = ${k}` };
+}
+function genCount(lv) {
+  const sets = [["🍎", "🍐", "🍊"], ["🐱", "🐶", "🐰", "🐻"], ["⭐", "🌙", "☀️", "☁️", "⚡"]][lv];
+  const target = sets[0], n = R(3, 9), cells = 30;
+  const arr = Array(n).fill(target);
+  while (arr.length < cells) arr.push(pick(sets.slice(1)));
+  shuffle(arr);
+  return { q: `${target}은(는) 모두 몇 개일까요?<div class="grid">${arr.join("")}</div>`, a: n, hint: "한 줄씩 손가락으로 짚으며 세어 보세요." };
+}
+function genSeq(lv) {
+  if (lv === 0) { const k = R(1, 2), nxt = R(4 * k + 1, 9), s = nxt - 4 * k; const t = [s, s + k, s + 2 * k, s + 3 * k]; return { q: `다음에 올 수는?<span class="big">${t.join(", ")}, □</span>`, a: nxt, hint: `${k}씩 커져요.` }; }
+  if (lv === 1) { const k = R(3, 9), s = R(1, 20); const t = [0, 1, 2, 3].map(i => s + i * k), nx = s + 4 * k; return { q: `□에 올 수의 <b>일의 자리 숫자</b>는?<span class="big">${t.join(", ")}, □</span>`, a: nx % 10, hint: `${k}씩 커져요. □ = ${t[3]} + ${k}` }; }
+  const r = pick([2, 3]), s = R(1, 3); const t = [0, 1, 2, 3].map(i => s * r ** i), nx = s * r ** 4;
+  return { q: `□에 올 수의 <b>일의 자리 숫자</b>는?<span class="big">${t.join(", ")}, □</span>`, a: nx % 10, hint: `앞의 수에 ${r}을(를) 곱해요.` };
+}
+function clockSvg(h, m) {
+  const ha = ((h % 12) + m / 60) * 30, ma = m * 6;
+  const hand = (ang, len, w) => { const r = (ang - 90) * Math.PI / 180; return `<line x1="50" y1="50" x2="${50 + len * Math.cos(r)}" y2="${50 + len * Math.sin(r)}" stroke="currentColor" stroke-width="${w}" stroke-linecap="round"/>`; };
+  let nums = ""; for (let i = 1; i <= 12; i++) { const r = (i * 30 - 90) * Math.PI / 180; nums += `<text x="${50 + 38 * Math.cos(r)}" y="${54 + 38 * Math.sin(r)}" font-size="10" text-anchor="middle" fill="currentColor">${i}</text>`; }
+  return `<svg viewBox="0 0 100 100" width="130" height="130" style="display:block;margin:4px auto"><circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-width="3"/>${nums}${hand(ha, 24, 4)}${hand(ma, 34, 2.5)}<circle cx="50" cy="50" r="3" fill="currentColor"/></svg>`;
+}
+function genClock(lv) {
+  if (lv === 0) { const h = R(1, 9); return { q: `시계는 몇 시를 가리킬까요?${clockSvg(h, 0)}`, a: h, hint: "짧은바늘이 '시', 긴바늘이 12에 있으면 '정각'이에요." }; }
+  if (lv === 1) { const h = R(1, 6), add = R(1, 3); return { q: `지금 시각에서 <b>${add}시간 뒤</b>는 몇 시일까요?${clockSvg(h, 30)}`, a: h + add, hint: `지금은 ${h}시 30분이에요. 30분은 그대로!` }; }
+  const h = R(1, 7), m = pick([10, 20, 40, 50]), addm = 60 - m + pick([0, 60]);
+  const t = h * 60 + m + addm, nh = Math.floor(t / 60);
+  return { q: `지금 시각에서 <b>${addm}분 뒤</b>는 몇 시 정각일까요?${clockSvg(h, m)}`, a: nh % 10, hint: `지금은 ${h}시 ${m}분이에요.` };
+}
+const JA = ["ㄱ", "ㄴ", "ㄷ", "ㄹ", "ㅁ", "ㅂ", "ㅅ", "ㅇ", "ㅈ"];
+function genCipher(lv) {
+  const table = `<div style="font-size:15px;color:var(--muted);text-align:center">ㄱ=1 ㄴ=2 ㄷ=3 ㄹ=4 ㅁ=5 ㅂ=6 ㅅ=7 ㅇ=8 ㅈ=9</div>`;
+  if (lv === 0) { const a = R(1, 9); return { q: `암호표를 보고 숫자로 바꿔요.<span class="big">${JA[a - 1]}</span>${table}`, a, hint: "ㄱ부터 차례로 1, 2, 3…" }; }
+  if (lv === 1) { const x = R(1, 8), y = R(1, 9 - x); return { q: `암호를 풀어 계산해요.<span class="big">${JA[x - 1]} + ${JA[y - 1]}</span>${table}`, a: x + y, hint: `${JA[x - 1]}=${x}` }; }
+  const x = R(2, 9), y = R(2, 9);
+  return { q: `암호를 풀어 곱한 값의 <b>일의 자리 숫자</b>는?<span class="big">${JA[x - 1]} × ${JA[y - 1]}</span>${table}`, a: (x * y) % 10, hint: `${JA[x - 1]}=${x}, ${JA[y - 1]}=${y}` };
+}
+function genFact(lv) {
+  const pool = FACTS.filter(f => f[0] <= lv && f[0] >= lv - 1);
+  const f = pick(pool);
+  return { q: f[1], a: f[2], hint: f[3] };
+}
+const GENS = [genCalc, genCount, genSeq, genClock, genCipher, genFact];
+
+/* ---------- 상태 ---------- */
+let setup = { lv: 0, min: 15 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .08; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+const bestKey = () => "escape-best-" + setup.lv;
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+function opt(id, list, key) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[key] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[key] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("lvBtns", LV.map((l, i) => [i, l + (i === 0 ? " (1~2)" : i === 1 ? " (3~4)" : " (5~6)")]), "lv");
+  opt("tBtns", [[10, "10분"], [15, "15분"], [20, "20분"], [30, "30분"]], "min");
+  let b = null; try { b = JSON.parse(localStorage.getItem(bestKey()) || "null"); } catch (e) {}
+  $("best").textContent = b ? `🏆 ${LV[setup.lv]} 최고 기록: ${fmt(b.used)} 만에 탈출 (${b.date})` : `${LV[setup.lv]} 기록이 아직 없어요.`;
+}
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function makeRoom() {
+  const types = shuffle(GENS.map((_, i) => i)).slice(0, 3);
+  const syms = shuffle([...SYMS]).slice(0, 3);
+  const ps = types.map((t, i) => ({ ...GENS[t](setup.lv), sym: syms[i], solved: false, hintShown: false, tries: 0 }));
+  ps.forEach(p => { p.a = ((p.a % 10) + 10) % 10; });
+  return { ps, order: shuffle([0, 1, 2]), dial: [0, 0, 0] };
+}
+function startGame() {
+  G = { room: 0, rooms: [makeRoom()], hints: 3, total: setup.min * 60, endAt: Date.now() + setup.min * 60 * 1000, penalty: 0, wrongLocks: 0 };
+  show("play"); render(); tick();
+}
+const left = () => Math.max(0, (G.endAt - Date.now()) / 1000);
+let timer = null;
+function tick() {
+  clearTimeout(timer);
+  if (!G || G.done) return;
+  const s = left();
+  $("clock").textContent = "⏳ " + fmt(Math.ceil(s));
+  $("clock").classList.toggle("low", s <= 60);
+  if (s <= 0) return finish(false);
+  timer = setTimeout(tick, 250);
+}
+const room = () => G.rooms[G.room];
+
+function render() {
+  const r = room(), info = ROOMS[G.room];
+  const typed = {}; document.querySelectorAll("#puz input").forEach(x => typed[x.dataset.i] = x.value);
+  $("rooms").innerHTML = ROOMS.map((x, i) => `<span class="${i < G.room ? "done" : i === G.room ? "on" : ""}" title="${x.name}">${i < G.room ? "🔓" : x.icon}</span>`).join("");
+  $("hintBox").textContent = `💡 힌트 ${G.hints}`;
+  $("rTitle").textContent = `${info.icon} 방 ${G.room + 1}. ${info.name}`;
+  $("rSub").textContent = info.sub;
+  $("puz").innerHTML = r.ps.map((p, i) => `
+    <div class="pz${p.solved ? " solved" : ""}" id="pz${i}">
+      <div class="hd"><span class="sym" style="color:${SYMC[p.sym]}">${p.sym}</span>문제 ${i + 1}</div>
+      <div class="q">${p.q}</div>
+      ${p.hintShown ? `<div class="hintTxt">💡 ${esc(p.hint)}</div>` : ""}
+      ${p.solved ? `<div class="got"><span style="color:${SYMC[p.sym]}">${p.sym}</span> = ${p.a}</div>` : `
+      <div class="ans"><input inputmode="numeric" maxlength="1" data-i="${i}" aria-label="문제 ${i + 1} 답 (숫자 하나)"><button class="main" data-chk="${i}">확인</button><button data-hint="${i}" ${G.hints && !p.hintShown ? "" : "disabled"} aria-label="힌트 보기">💡</button></div>
+      <div class="msg" id="msg${i}">숫자 하나를 써요.</div>`}
+    </div>`).join("");
+  document.querySelectorAll("#puz input").forEach(x => { if (typed[x.dataset.i]) x.value = typed[x.dataset.i]; });
+  renderLock();
+}
+function renderLock() {
+  const r = room();
+  $("order").innerHTML = "자물쇠 순서: " + r.order.map(i => `<b style="color:${SYMC[r.ps[i].sym]}">${r.ps[i].sym}</b>`).join(" → ");
+  $("dials").innerHTML = r.order.map((pi, k) => `<div class="dial"><span class="s" style="color:${SYMC[r.ps[pi].sym]}">${r.ps[pi].sym}</span><button data-up="${k}" aria-label="${k + 1}번째 숫자 올리기">▲</button><div class="d">${r.dial[k]}</div><button data-dn="${k}" aria-label="${k + 1}번째 숫자 내리기">▼</button></div>`).join("");
+}
+function checkPuz(i) {
+  const r = room(), p = r.ps[i], inp = document.querySelector(`input[data-i="${i}"]`);
+  const v = inp.value.trim();
+  if (!/^\d$/.test(v)) { $("msg" + i).textContent = "숫자 하나만 써요."; return; }
+  if (+v === p.a) { p.solved = true; tone(660); setTimeout(() => tone(880), 90); render(); const nx = document.querySelector(".pz:not(.solved) input"); nx && nx.focus(); }
+  else { p.tries++; tone(200, .25, "square"); const el = $("pz" + i); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); $("msg" + i).textContent = "다시 생각해 봐요!"; $("msg" + i).className = "msg no"; inp.select(); }
+}
+function useHint(i) { const p = room().ps[i]; if (!G.hints || p.hintShown) return; p.hintShown = true; G.hints--; render(); }
+function tryLock() {
+  const r = room(), code = r.order.map(i => r.ps[i].a);
+  if (code.every((d, k) => d === r.dial[k])) {
+    tone(523); setTimeout(() => tone(659), 120); setTimeout(() => tone(784), 240);
+    $("lockMsg").textContent = "철컥! 문이 열렸어요!"; $("lockMsg").className = "ok";
+    setTimeout(() => {
+      if (G.room === ROOMS.length - 1) return finish(true);
+      G.room++; G.rooms.push(makeRoom()); $("lockMsg").textContent = ""; render(); scrollTo({ top: 0, behavior: "smooth" });
+    }, 900);
+  } else {
+    G.endAt -= 30000; G.wrongLocks++; tone(150, .4, "sawtooth");
+    $("lockMsg").textContent = "덜컹… 번호가 틀렸어요! −30초"; $("lockMsg").className = "no";
+    const el = $("lock"); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); tick();
+  }
+}
+function finish(win) {
+  clearTimeout(timer); G.done = true;
+  const used = G.total - left();
+  $("endIcon").textContent = win ? "🎉" : "⌛";
+  $("endTitle").textContent = win ? "탈출 성공!" : "시간 초과…";
+  $("endSub").textContent = win ? `${fmt(used)} 만에 탈출했어요` : `방 ${G.room}개를 열었어요`;
+  let note = `틀린 자물쇠 ${G.wrongLocks}번 · 남은 힌트 ${G.hints}개`;
+  if (win) {
+    let b = null; try { b = JSON.parse(localStorage.getItem(bestKey()) || "null"); } catch (e) {}
+    if (!b || used < b.used) { note += " · 🏆 새 최고 기록!"; try { localStorage.setItem(bestKey(), JSON.stringify({ used, date: new Date().toLocaleDateString("ko-KR") })); } catch (e) {} }
+  }
+  $("endNote").textContent = note;
+  show("end");
+}
+
+$("puz").addEventListener("click", e => {
+  const c = e.target.closest("[data-chk]"); if (c) return checkPuz(+c.dataset.chk);
+  const h = e.target.closest("[data-hint]"); if (h) return useHint(+h.dataset.hint);
+});
+$("puz").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.i != null) checkPuz(+e.target.dataset.i); });
+$("dials").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return; const r = room();
+  if (b.dataset.up != null) r.dial[+b.dataset.up] = (r.dial[+b.dataset.up] + 1) % 10;
+  if (b.dataset.dn != null) r.dial[+b.dataset.dn] = (r.dial[+b.dataset.dn] + 9) % 10;
+  tone(900, .03); renderLock();
+};
+$("tryBtn").onclick = tryLock;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("탈출을 그만할까요?")) { clearTimeout(timer); G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G: G && { ...G, remain: left() } }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; G.endAt = Date.now() + d.G.remain * 1000; show("play"); render(); tick(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>

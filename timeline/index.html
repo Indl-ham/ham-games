@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>역사 연표 줄 세우기</title>
+<meta name="claude:search" content="우리나라 역사 사건 카드를 연표의 알맞은 자리에 끼워 넣는 모둠 사회 게임입니다. 고조선부터 오늘날까지 사건 카드가 한 장씩 나오고, 모둠은 연표에서 이 사건이 들어갈 틈을 고릅니다. 맞으면 1점이고, 틀려도 카드는 바른 자리에 놓여 연도가 드러납니다. 쉬움 단계는 시대 이름을 보여 줍니다. 단청 색의 연표 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Song+Myung&family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+<style>
+/* 단청 색 연표. 연표 줄이 주인공이고, 카드는 나무 패처럼 단정하게 */
+:root{
+  color-scheme:light;
+  --bg:#E4EEEA;--panel:#FAFCFB;--ink:#22302C;--muted:#55665F;--line:#C5D6CF;
+  --red:#B5392C;--teal:#2C7A6E;--gold:#E0A72E;--acc:#E0A72E;
+  --ok:#2E8B57;--no:#C23A30;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:700 18px/1.55 "Gowun Batang",serif;word-break:keep-all;overflow-x:clip;
+  background:
+    repeating-linear-gradient(90deg,var(--red) 0 22px,var(--gold) 22px 30px,var(--teal) 30px 52px,#fff 52px 56px) top/100% 10px no-repeat,
+    var(--bg)}
+h1,h2{font-family:"Song Myung",serif;font-weight:400}
+button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+main{max-width:1180px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
+button:hover:not(:disabled){border-color:var(--teal)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--teal);border-color:var(--teal);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(34px,5.6vw,50px);line-height:1.05}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:16px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}
+.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:inherit;color:var(--ink);width:100%;padding:6px 0}
+.rules h2{margin:0 0 6px;font-size:30px}
+.rules ol{margin:0;padding-left:22px}.rules li{margin:6px 0}
+.eras{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.era{font-family:Jua,sans-serif;font-weight:400;font-size:15px;padding:2px 10px;border-radius:999px;color:#fff}
+
+/* 놀이 */
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:16px}
+.tm{border-radius:12px;padding:6px 10px;text-align:center;background:var(--panel);border:3px solid var(--line)}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font:400 17px Jua,sans-serif;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
+.draw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin-bottom:22px}
+@media(max-width:700px){.draw{grid-template-columns:minmax(0,1fr)}}
+.who{font-family:Jua,sans-serif;font-size:22px}
+.who small{display:block;font-family:"Gowun Batang",serif;font-size:17px;color:var(--muted)}
+.fb{font-size:20px;text-align:right}
+.fb b{font-family:Jua,sans-serif;font-weight:400;font-size:26px;display:block}
+.fb .ok{color:var(--ok)}.fb .no{color:var(--no)}
+
+.card{position:relative;width:168px;flex:none;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:12px 12px 10px;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}
+.card .ic{font-size:34px;line-height:1.1}
+.card .t{font-size:18px;line-height:1.3}
+.card .yr{font-family:Jua,sans-serif;font-size:22px;color:var(--red)}
+.card .era{position:absolute;top:-11px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.card.big{width:min(300px,100%);padding:20px 18px 16px;border:3px solid var(--gold);box-shadow:0 10px 24px rgb(34 48 44 / .15)}
+.card.big .ic{font-size:52px}
+.card.big .t{font-size:24px}
+.card .d{font-size:16px;color:var(--muted);font-family:"Gowun Batang",serif}
+.card.new{border-color:var(--ok);box-shadow:0 0 0 4px rgb(46 139 87 / .2)}
+.card.bad{border-color:var(--no);box-shadow:0 0 0 4px rgb(194 58 48 / .2)}
+
+/* 연표 줄 */
+.line{position:relative;display:flex;flex-wrap:wrap;align-items:stretch;gap:14px 0;padding:6px 0}
+.slot{width:44px;flex:none;display:flex;align-items:center;justify-content:center;position:relative}
+.slot::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;background:var(--ink);opacity:.25}
+.slot button{position:relative;width:38px;height:58px;min-height:0;padding:0;border-radius:10px;font-size:22px;border:2px dashed var(--teal);background:#fff;color:var(--teal)}
+.slot button:hover{background:var(--teal);color:#fff;border-style:solid}
+.slot.end::before{display:none}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(40px,7vw,58px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:16px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>역사 연표 줄 세우기</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">단계</div><div class="row" id="lvBtns"></div>
+      <div class="lab">모둠마다 카드 몇 장?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">연표 펼치기</button></div>
+    </div>
+    <div class="box rules">
+      <h2>어느 틈에 들어갈까?</h2>
+      <ol>
+        <li>연표에는 연도가 적힌 카드가 몇 장 놓여 있어요.</li>
+        <li>차례가 되면 새 사건 카드 한 장이 나와요. 연도는 숨겨져 있어요.</li>
+        <li>이 사건이 일어난 때에 맞는 틈(＋)을 골라요.</li>
+        <li>맞으면 1점! 틀려도 카드는 바른 자리에 놓이고 연도가 드러나요.</li>
+        <li>연표가 길어질수록 어려워져요.</li>
+      </ol>
+      <div class="eras" id="eraLegend"></div>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="draw">
+      <div class="who" id="who"></div>
+      <div id="cur" style="display:flex;justify-content:center"></div>
+      <div class="fb" id="fb"></div>
+    </div>
+    <div class="box"><div class="line" id="line"></div></div>
+    <div class="row" style="justify-content:center;margin-top:16px"><button class="main" id="nextBtn" hidden style="font-size:20px">다음</button></div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">역사 박사</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#B5392C", "#2F6FDB", "#C98A00", "#7A4FD0", "#16856A", "#D6418A"];
+const ERAS = { 고조선: "#8A6A3B", 삼국: "#B5392C", "남북국": "#D9792B", 고려: "#2C7A6E", 조선: "#3F5FA8", 근대: "#7A4FD0", 현대: "#22302C" };
+/* 연도는 서기(음수는 기원전). 같은 해 사건은 한 판에 같이 나오지 않게 한다 */
+const EV = [
+  [-2333, "고조선", "🏔️", "고조선 건국", "단군왕검이 세웠다고 전해져요"],
+  [-57, "삼국", "🌅", "신라 건국", "박혁거세가 세웠다고 전해져요"],
+  [-37, "삼국", "🏹", "고구려 건국", "주몽이 세웠다고 전해져요"],
+  [-18, "삼국", "🏯", "백제 건국", "온조가 세웠다고 전해져요"],
+  [391, "삼국", "🐎", "광개토대왕 즉위", "고구려 땅을 크게 넓힌 왕"],
+  [612, "삼국", "🌊", "살수 대첩", "을지문덕이 수나라 군대를 물리침"],
+  [676, "삼국", "🤝", "신라의 삼국 통일", "당나라 군대를 몰아내고 통일을 이룸"],
+  [698, "남북국", "⛰️", "발해 건국", "대조영이 고구려를 잇는 나라를 세움"],
+  [751, "남북국", "🛕", "불국사·석굴암 짓기 시작", "신라 김대성이 짓기 시작함"],
+  [918, "고려", "👑", "고려 건국", "왕건이 고려를 세움"],
+  [1019, "고려", "⚔️", "귀주 대첩", "강감찬이 거란군을 크게 물리침"],
+  [1251, "고려", "📜", "팔만대장경 완성", "몽골의 침입을 막고자 새긴 목판"],
+  [1377, "고려", "📖", "직지 인쇄", "지금 남아 있는 가장 오래된 금속 활자 책"],
+  [1392, "조선", "🏛️", "조선 건국", "이성계가 조선을 세움"],
+  [1441, "조선", "🌧️", "측우기 제작", "비의 양을 재는 기구"],
+  [1446, "조선", "ㄱ", "훈민정음 반포", "세종대왕이 만든 글자를 널리 알림"],
+  [1592, "조선", "🐢", "임진왜란", "이순신이 거북선으로 활약함"],
+  [1636, "조선", "❄️", "병자호란", "청나라가 쳐들어옴"],
+  [1796, "조선", "🧱", "수원 화성 완공", "정조가 쌓은 성, 정약용의 거중기"],
+  [1876, "근대", "⚓", "강화도 조약", "일본과 맺은 불평등한 조약"],
+  [1894, "근대", "🌾", "동학 농민 운동", "전봉준과 농민들이 일어섬"],
+  [1919, "근대", "🇰🇷", "3·1 운동", "온 겨레가 독립 만세를 외침"],
+  [1920, "근대", "🌲", "청산리 대첩", "김좌진의 독립군이 크게 이김"],
+  [1945, "현대", "🎉", "광복", "일제로부터 나라를 되찾음"],
+  [1948, "현대", "🏛️", "대한민국 정부 수립", "8월 15일 정부를 세움"],
+  [1950, "현대", "🕊️", "6·25 전쟁", "북한의 남침으로 전쟁이 시작됨"],
+  [1960, "현대", "✊", "4·19 혁명", "학생과 시민이 부정 선거에 맞섬"],
+  [1980, "현대", "🕯️", "5·18 민주화 운동", "광주 시민들이 민주주의를 지킴"],
+  [1988, "현대", "🏅", "서울 올림픽", "서울에서 하계 올림픽이 열림"],
+  [2002, "현대", "⚽", "한일 월드컵", "우리나라와 일본이 함께 연 월드컵"],
+].map(([y, era, ic, t, d], id) => ({ id, y, era, ic, t, d }));
+const yrText = y => y < 0 ? `기원전 ${-y}년` : `${y}년`;
+
+let setup = { n: 4, names: [], lv: 0, per: 3 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("lvBtns", [[0, "쉬움 (시대 보여 주기)"], [1, "어려움 (시대 숨기기)"]], "lv");
+  opt("qBtns", [[2, "2장"], [3, "3장"], [4, "4장"]], "per");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (i + 1) + "모둠")}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+  $("eraLegend").innerHTML = Object.entries(ERAS).map(([k, c]) => `<span class="era" style="background:${c}">${k}</span>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  const total = setup.n * setup.per;
+  // 같은 해가 겹치지 않는 카드로 덱을 만든다
+  const deck = shuffle([...EV]);
+  // 처음 연표에는 멀리 떨어진 카드 3장: 이른 때, 중간, 늦은 때
+  const early = deck.find(e => e.y < 700), mid = deck.find(e => e.y >= 900 && e.y < 1700), late = deck.find(e => e.y >= 1850);
+  const placed = [early, mid, late].sort((a, b) => a.y - b.y);
+  const rest = deck.filter(e => !placed.includes(e)).slice(0, total);
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], score: 0 })),
+        placed: placed.map(e => e.id), deck: rest.map(e => e.id), k: 0, total: Math.min(total, rest.length), res: null };
+  show("play"); render();
+}
+const ev = id => EV[id];
+const team = () => G.tm[G.k % G.tm.length];
+const cur = () => ev(G.deck[G.k]);
+
+function cardHtml(e, { big = false, hideYear = false, cls = "" } = {}) {
+  const showEra = !hideYear || setup.lv === 0;
+  return `<div class="card${big ? " big" : ""} ${cls}">${showEra ? `<span class="era" style="background:${ERAS[e.era]}">${e.era}</span>` : ""}<div class="ic" aria-hidden="true">${e.ic}</div><div class="t">${esc(e.t)}</div>${big ? `<div class="d">${esc(e.d)}</div>` : ""}<div class="yr">${hideYear ? "?" : yrText(e.y)}</div></div>`;
+}
+function render() {
+  const t = team();
+  $("teams").innerHTML = G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("");
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span> 차례<small>${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째 카드</small>`;
+  const e = cur();
+  $("cur").innerHTML = G.res ? "" : cardHtml(e, { big: true, hideYear: true });
+  let h = "";
+  const pl = G.placed.map(ev);
+  for (let i = 0; i <= pl.length; i++) {
+    if (!G.res) h += `<div class="slot${i === 0 || i === pl.length ? " end" : ""}"><button data-slot="${i}" aria-label="${i === 0 ? "맨 앞" : i === pl.length ? "맨 뒤" : `${pl[i - 1].t}와 ${pl[i].t} 사이`}에 놓기">＋</button></div>`;
+    else if (i > 0 && i < pl.length) h += `<div class="slot"></div>`;
+    if (i < pl.length) h += cardHtml(pl[i], { cls: G.res && pl[i].id === G.res.id ? (G.res.ok ? "new" : "bad") : "" });
+  }
+  $("line").innerHTML = h;
+  if (!G.res) { $("fb").innerHTML = ""; $("nextBtn").hidden = true; return; }
+  $("fb").innerHTML = G.res.ok ? `<b class="ok">맞았어요! +1</b>${esc(ev(G.res.id).t)}: ${yrText(ev(G.res.id).y)}` : `<b class="no">아쉬워요</b>${esc(ev(G.res.id).t)}: ${yrText(ev(G.res.id).y)}<br>바른 자리에 놓았어요.`;
+  $("nextBtn").hidden = false;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : `다음: ${G.tm[(G.k + 1) % G.tm.length].name}`;
+}
+function place(slot) {
+  if (G.res) return;
+  const e = cur(), pl = G.placed.map(ev);
+  const lo = slot > 0 ? pl[slot - 1].y : -Infinity, hi = slot < pl.length ? pl[slot].y : Infinity;
+  const ok = e.y >= lo && e.y <= hi;
+  if (ok) { team().score++; tone(660); setTimeout(() => tone(880), 90); } else tone(180, .3, "square");
+  G.placed.push(e.id); G.placed.sort((a, b) => ev(a).y - ev(b).y);
+  G.res = { ok, id: e.id };
+  render(); $("nextBtn").focus();
+}
+function next() { G.k++; G.res = null; if (G.k >= G.total) return finish(); render(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="jua" style="font-size:22px">${t.score} / ${setup.per}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+
+$("line").addEventListener("click", e => { const b = e.target.closest("button[data-slot]"); if (b) place(+b.dataset.slot); });
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

@@ -142,6 +142,7 @@ button:disabled{opacity:.35;cursor:default}
   <section id="setup">
     <div class="door">
       <div class="lab">학년</div><div class="row" id="lvBtns"></div>
+      <div class="lab">난이도</div><div class="row" id="dBtns"></div>
       <div class="lab">제한 시간</div><div class="row" id="tBtns"></div>
       <button class="main" id="startBtn">탈출 시작</button>
       <div class="best" id="best"></div>
@@ -153,7 +154,8 @@ button:disabled{opacity:.35;cursor:default}
         <li>쪽지 문제를 풀면 숫자 하나와 모양 하나를 얻어요.</li>
         <li>자물쇠에 적힌 모양 순서대로 숫자를 맞춰요.</li>
         <li>번호가 틀리면 30초가 줄어요.</li>
-        <li>힌트는 저학년 3번, 중학년 2번, 고학년 1번 쓸 수 있어요.</li>
+        <li>학년에 맞춰 문제가 나오고, 난이도(하·중·상)를 올리면 같은 학년 안에서도 문제가 한 단계씩 어려워져요.</li>
+        <li>힌트는 난이도 하 3번, 중 2번, 상 1번 쓸 수 있어요.</li>
       </ol>
       <p>반 전체나 한 모둠이 함께 풀어요. 칠판에 화면을 띄우고 의견을 모아 보세요.</p>
     </div>
@@ -238,50 +240,60 @@ const FACTS = [
   [2, "정오각형 다섯 변의 길이가 모두 1 cm일 때 둘레는 몇 cm?", 5, "1 cm × 5"],
 ];
 
-function genCalc(lv) {
+// lv = 학년(0 저·1 중·2 고), d = 난이도(0 하·1 중·2 상). 같은 학년 안에서도 d가 오를수록 단계가 실제로 어려워져요.
+const tierPick = (T, lv, d) => pick(T[lv][d]);
+function genCalc(lv, d) {
   const a = R(0, 9);
-  if (lv === 0) { const p = R(12, 35), q = R(5, 19), r = p + q - a; return { q: `<span class="big">${p} + ${q} − ${r} = ?</span>`, a, hint: `${p} + ${q} = ${p + q}` }; }
-  if (lv === 1) {
-    for (let t = 0; t < 200; t++) { const m = R(4, 9), n = R(4, 9), d = m * n - a, xs = []; for (let x = 2; x <= 9; x++) if (d % x === 0 && d / x >= 2 && d / x <= 9 && x !== m && x !== n) xs.push(x); if (xs.length) { const x = pick(xs), y = d / x; return { q: `<span class="big">${m} × ${n} − ${x} × ${y} = ?</span>`, a, hint: `곱셈부터! ${m} × ${n} = ${m * n}, ${x} × ${y} = ${d}` }; } }
-    const m = R(3, 9), n = R(2, 9), p = m * n; return { q: `<span class="big">${m} × ${n} − ${p - a} = ?</span>`, a, hint: `${m} × ${n} = ${p}` };
+  const k = tierPick([[[0], [1], [2]], [[3], [4], [5]], [[6], [7], [8]]], lv, d);
+  if (k === 0) { const x = R(0, a); return { q: `<span class="big">${x} + ${a - x} = ?</span>`, a, hint: `${x}에서 ${a - x}만큼 이어서 세어요.` }; }
+  if (k === 1) { const p = R(12, 35), q = R(5, 19), r = p + q - a; return { q: `<span class="big">${p} + ${q} − ${r} = ?</span>`, a, hint: `${p} + ${q} = ${p + q}` }; }
+  if (k === 2) { const p = R(25, 60), q = R(15, 39), s2 = R(10, 30), r = p + q + s2 - a; return { q: `<span class="big">${p} + ${q} + ${s2} − ${r} = ?</span>`, a, hint: `앞에서부터 차례로: ${p} + ${q} = ${p + q}` }; }
+  if (k === 3) { const m = R(3, 9), n = R(2, 9), pr = m * n; if (pr - a < 0) return genCalc(lv, d); return { q: `<span class="big">${m} × ${n} − ${pr - a} = ?</span>`, a, hint: `${m} × ${n} = ${pr}` }; }
+  if (k === 4) {
+    for (let t = 0; t < 200; t++) { const m = R(4, 9), n = R(4, 9), dd = m * n - a, xs = []; for (let x = 2; x <= 9; x++) if (dd % x === 0 && dd / x >= 2 && dd / x <= 9 && x !== m && x !== n) xs.push(x); if (xs.length) { const x = pick(xs), y = dd / x; return { q: `<span class="big">${m} × ${n} − ${x} × ${y} = ?</span>`, a, hint: `곱셈부터! ${m} × ${n} = ${m * n}, ${x} × ${y} = ${dd}` }; } }
+    return genCalc(1, 0);
   }
-  // 상: 곱셈·나눗셈 먼저 하는 혼합 계산
-  const d = R(3, 9), k = R(4, 12), c = R(2, 6), bq = R(2, 9), B = c * bq, A = d * k - bq + a;
-  return { q: `<span class="big">${A} + ${B} ÷ ${c} − ${d} × ${k} = ?</span>`, a, hint: `곱셈·나눗셈 먼저: ${d} × ${k} = ${d * k}, ${B} ÷ ${c} = ${bq}` };
+  if (k === 5) { const c = R(3, 9), B = R(10, 40), A = a * c + B; return { q: `<span class="big">(${A} − ${B}) ÷ ${c} = ?</span>`, a, hint: `괄호 먼저! ${A} − ${B} = ${A - B}` }; }
+  if (k === 6) { const c = R(2, 6), bq = R(2, 9), B = c * bq, dd = R(2, 9), A = dd + a - bq; if (A < 1) return genCalc(lv, d); return { q: `<span class="big">${A} + ${B} ÷ ${c} − ${dd} = ?</span>`, a, hint: `나눗셈 먼저: ${B} ÷ ${c} = ${bq}` }; }
+  if (k === 7) { const dd = R(3, 9), kk = R(4, 12), c = R(2, 6), bq = R(2, 9), B = c * bq, A = dd * kk - bq + a; return { q: `<span class="big">${A} + ${B} ÷ ${c} − ${dd} × ${kk} = ?</span>`, a, hint: `곱셈·나눗셈 먼저: ${dd} × ${kk} = ${dd * kk}, ${B} ÷ ${c} = ${bq}` }; }
+  // 8: 괄호 + 혼합 계산
+  const c = R(3, 8), dd = R(2, 6), kk = R(2, 7), inner = (a + dd * kk) * c, B = R(11, 49), A = inner - B;
+  return { q: `<span class="big">(${A} + ${B}) ÷ ${c} − ${dd} × ${kk} = ?</span>`, a, hint: `괄호 → 나눗셈·곱셈 → 뺄셈. (${A} + ${B}) = ${inner}` };
 }
-function genCount(lv) {
-  const sets = [["🍎", "🍐", "🍊", "🍑"], ["🐱", "🐶", "🐰", "🐻", "🦊"], ["⭐", "🌟", "✨", "🌙", "☀️", "☁️"]][lv];
-  const cells = [36, 42, 48][lv];
-  if (lv === 0) {
-    const target = sets[0], n = R(4, 9), arr = Array(n).fill(target);
+function genCount(lv, d) {
+  // 학년이 오를수록 세는 방법(한 가지 → 두 가지 합 → 차)이, 난이도가 오를수록 칸 수와 헷갈림이 커져요
+  const mode = Math.min(2, Math.floor((lv * 2 + d) / 2));
+  const SETS = [[["🍎", "🚗", "🐟", "⚽"], ["🍎", "🍐", "🍊", "🍑"], ["🍎", "🍅", "🍒", "🍓"]], [["🐱", "🌳", "🚲", "🎈", "📘"], ["🐱", "🐶", "🐰", "🐻", "🦊"], ["🐱", "🐯", "🦁", "🐶", "🐺"]], [["⭐", "🍀", "🔔", "🎁", "🧩"], ["⭐", "🌟", "✨", "🌙", "☀️", "☁️"], ["⭐", "🌟", "✨", "💫", "🌠"]]];
+  const sets = SETS[lv][d], cells = 24 + lv * 8 + d * 10;
+  const grid = arr => `<div class="grid">${arr.map(x => `<span>${x}</span>`).join("")}</div>`;
+  if (mode === 0) {
+    const target = sets[0], n = R(3 + d, 9), arr = Array(n).fill(target);
     while (arr.length < cells) arr.push(pick(sets.slice(1)));
     shuffle(arr);
-    return { q: `${target}은(는) 모두 몇 개일까요?<div class="grid">${arr.map(x => `<span>${x}</span>`).join("")}</div>`, a: n, hint: "한 줄씩 손가락으로 짚으며 세어 보세요." };
+    return { q: `${target}은(는) 모두 몇 개일까요?${grid(arr)}`, a: n, hint: "한 줄씩 손가락으로 짚으며 세어 보세요." };
   }
-  if (lv === 1) {
+  if (mode === 1) {
     const n1 = R(2, 6), n2 = R(2, 9 - n1), arr = [...Array(n1).fill(sets[0]), ...Array(n2).fill(sets[1])];
     while (arr.length < cells) arr.push(pick(sets.slice(2)));
     shuffle(arr);
-    return { q: `${sets[0]}와 ${sets[1]}를 합하면 모두 몇 마리일까요?<div class="grid">${arr.map(x => `<span>${x}</span>`).join("")}</div>`, a: n1 + n2, hint: `${sets[0]}부터 세고, ${sets[1]}를 이어서 세어 보세요.` };
+    return { q: `${sets[0]}와 ${sets[1]}를 합하면 모두 몇 개일까요?${grid(arr)}`, a: n1 + n2, hint: `${sets[0]}부터 세고, ${sets[1]}를 이어서 세어 보세요.` };
   }
-  const n2 = R(4, 10), n1 = n2 + R(1, 8), arr = [...Array(n1).fill(sets[0]), ...Array(n2).fill(sets[1])];
+  const n2 = R(4, 6 + d * 3), n1 = n2 + R(1, 8), arr = [...Array(n1).fill(sets[0]), ...Array(n2).fill(sets[1])];
   while (arr.length < cells) arr.push(pick(sets.slice(2)));
   shuffle(arr);
-  return { q: `${sets[0]}은(는) ${sets[1]}보다 몇 개 더 많을까요?<div class="grid">${arr.map(x => `<span>${x}</span>`).join("")}</div>`, a: n1 - n2, hint: `비슷하게 생긴 별을 잘 구별해요. 둘을 따로 세어 빼요.` };
+  return { q: `${sets[0]}은(는) ${sets[1]}보다 몇 개 더 많을까요?${grid(arr)}`, a: n1 - n2, hint: `비슷하게 생긴 것을 잘 구별해요. 둘을 따로 세어 빼요.` };
 }
-function genSeq(lv) {
-  if (lv === 0) {
-    if (Math.random() < .5) { const k = R(2, 3), nxt = R(0, 9), s = nxt + 4 * k; const t = [s, s - k, s - 2 * k, s - 3 * k]; return { q: `다음에 올 수는?<span class="big">${t.join(", ")}, □</span>`, a: nxt, hint: `${k}씩 작아져요.` }; }
-    const k = R(2, 3), s = R(1, 12); const t = [0, 1, 2, 3].map(i => s + i * k), nx = s + 4 * k; return { q: `□에 올 수의 <b>일의 자리 숫자</b>는?<span class="big">${t.join(", ")}, □</span>`, a: nx % 10, hint: `${k}씩 커져요.` };
-  }
-  if (lv === 1) {
-    // 두 수를 번갈아 더하는 규칙
-    const p = R(2, 6), q = R(3, 9), s = R(1, 15), t = [s]; for (let i = 0; i < 4; i++) t.push(t[i] + (i % 2 ? q : p));
-    const nx = t[4] + p; return { q: `□에 올 수의 <b>일의 자리 숫자</b>는?<span class="big">${t.join(", ")}, □</span>`, a: nx % 10, hint: `+${p}, +${q}가 번갈아 나와요.` };
-  }
-  if (Math.random() < .5) { const s = R(1, 9), st = R(1, 3), t = [s]; for (let i = 0; i < 4; i++) t.push(t[i] + st + i); const nx = t[4] + st + 4; return { q: `□에 올 수의 <b>일의 자리 숫자</b>는?<span class="big">${t.join(", ")}, □</span>`, a: nx % 10, hint: `더하는 수가 1씩 커져요: +${st}, +${st + 1}, +${st + 2}…` }; }
-  const r = pick([2, 3]), add = pick([1, -1]), s = R(1, 3), t = [s]; for (let i = 0; i < 3; i++) t.push(t[i] * r + add); const nx = t[3] * r + add;
-  return { q: `□에 올 수의 <b>일의 자리 숫자</b>는?<span class="big">${t.join(", ")}, □</span>`, a: ((nx % 10) + 10) % 10, hint: `앞의 수에 ${r}을(를) 곱하고 ${add > 0 ? "1을 더해요" : "1을 빼요"}.` };
+function genSeq(lv, d) {
+  const k = tierPick([[[0], [1], [1, 2]], [[1, 2], [2, 3], [3, 4]], [[3], [4], [5]]], lv, d);
+  const ask = (t, a, hint, unit = true) => ({ q: `${unit ? "□에 올 수의 <b>일의 자리 숫자</b>는?" : "다음에 올 수는?"}<span class="big">${t.join(", ")}, □</span>`, a: ((a % 10) + 10) % 10, hint });
+  if (k === 0) { const st = R(1, 2), nx = R(5, 9), t = [0, 1, 2, 3].map(i => nx - (4 - i) * st); if (t[0] < 0) return genSeq(lv, d); return ask(t, nx, `${st}씩 커져요.`, false); }
+  if (k === 1) { if (Math.random() < .5) { const st = R(2, 5), nxt = R(0, 9), s0 = nxt + 4 * st; return ask([s0, s0 - st, s0 - 2 * st, s0 - 3 * st], nxt, `${st}씩 작아져요.`, false); } const st = R(2, 5), s0 = R(1, 15); return ask([0, 1, 2, 3].map(i => s0 + i * st), s0 + 4 * st, `${st}씩 커져요.`); }
+  if (k === 2) { const p = R(2, 6), q = R(3, 9), s0 = R(1, 15), t = [s0]; for (let i = 0; i < 4; i++) t.push(t[i] + (i % 2 ? q : p)); return ask(t, t[4] + p, `+${p}, +${q}가 번갈아 나와요.`); }
+  if (k === 3) { const s0 = R(1, 9), st = R(1, 3), t = [s0]; for (let i = 0; i < 4; i++) t.push(t[i] + st + i); return ask(t, t[4] + st + 4, `더하는 수가 1씩 커져요: +${st}, +${st + 1}, +${st + 2}…`); }
+  if (k === 4) { const r = pick([2, 3]), add = pick([1, -1]), s0 = add < 0 ? R(2, 4) : R(1, 3), t = [s0]; for (let i = 0; i < 3; i++) t.push(t[i] * r + add); return ask(t, t[3] * r + add, `앞의 수에 ${r}을(를) 곱하고 ${add > 0 ? "1을 더해요" : "1을 빼요"}.`); }
+  // 5: 두 수열이 한 칸씩 번갈아 섞임 (홀수 번째는 ×2, 짝수 번째는 −3)
+  const a0 = R(1, 4), b0 = R(30, 60), t = [a0, b0, a0 * 2, b0 - 3, a0 * 4, b0 - 6];
+  return ask(t, a0 * 8, `두 줄이 섞여 있어요. 1·3·5번째만 보면 ×2씩, 2·4·6번째만 보면 −3씩!`);
 }
 function clockSvg(h, m) {
   const ha = ((h % 12) + m / 60) * 30, ma = m * 6;
@@ -289,38 +301,47 @@ function clockSvg(h, m) {
   let nums = ""; for (let i = 1; i <= 12; i++) { const r = (i * 30 - 90) * Math.PI / 180; nums += `<text x="${50 + 38 * Math.cos(r)}" y="${54 + 38 * Math.sin(r)}" font-size="10" text-anchor="middle" fill="currentColor">${i}</text>`; }
   return `<svg viewBox="0 0 100 100" width="130" height="130" style="display:block;margin:4px auto"><circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-width="3"/>${nums}${hand(ha, 24, 4)}${hand(ma, 34, 2.5)}<circle cx="50" cy="50" r="3" fill="currentColor"/></svg>`;
 }
-function genClock(lv) {
-  if (lv === 0) { const h = R(1, 9), half = Math.random() < .5; return { q: `시계는 몇 시${half ? " 30분" : ""}일까요? <b>시</b>를 숫자로 넣어요.${clockSvg(h, half ? 30 : 0)}`, a: h, hint: half ? "30분일 때 짧은바늘은 두 숫자 사이에 있어요. 지나온 숫자가 '시'예요." : "짧은바늘이 '시', 긴바늘이 12에 있으면 '정각'이에요." }; }
-  if (lv === 1) { const h = R(1, 5), m = pick([15, 45]), addh = R(1, 3), addm = 60 - m, nh = h + addh + 1; return { q: `지금 시각에서 <b>${addh}시간 ${addm}분 뒤</b>는 몇 시 정각일까요?${clockSvg(h, m)}`, a: nh % 10, hint: `지금은 ${h}시 ${m}분이에요. ${addm}분 뒤면 정각!` }; }
-  const h = R(1, 7), m = pick([5, 25, 35, 55]), addm = 60 - m + pick([0, 60, 120]);
-  const t = h * 60 + m + addm, nh = Math.floor(t / 60) % 12 || 12;
-  return { q: `지금 시각에서 <b>${addm}분 뒤</b>는 몇 시 정각일까요? (12시면 2)${clockSvg(h, m)}`, a: nh % 10, hint: `지금은 ${h}시 ${m}분이에요. 60분 = 1시간` };
+function genClock(lv, d) {
+  const k = tierPick([[[0], [0, 1], [1, 2]], [[2], [3], [3, 4]], [[3], [4], [5]]], lv, d);
+  if (k === 0) { const h = R(1, 9); return { q: `시계는 몇 시일까요? 숫자로 넣어요.${clockSvg(h, 0)}`, a: h, hint: "짧은바늘이 '시', 긴바늘이 12에 있으면 '정각'이에요." }; }
+  if (k === 1) { const h = R(1, 9); return { q: `시계는 몇 시 30분일까요? <b>시</b>를 숫자로 넣어요.${clockSvg(h, 30)}`, a: h, hint: "30분일 때 짧은바늘은 두 숫자 사이에 있어요. 지나온 숫자가 '시'예요." }; }
+  if (k === 2) { const h = R(1, 9), m = pick([5, 10, 15, 20, 40, 45, 50]); return { q: `시계가 가리키는 시각은 몇 시 몇 분일까요? <b>분</b>의 십의 자리 숫자를 넣어요.${clockSvg(h, m)}`, a: Math.floor(m / 10), hint: `긴바늘이 숫자 1칸 갈 때마다 5분이에요.` }; }
+  if (k === 3) { const h = R(1, 5), m = pick([15, 45]), addh = R(1, 3), addm = 60 - m, nh = h + addh + 1; return { q: `지금 시각에서 <b>${addh}시간 ${addm}분 뒤</b>는 몇 시 정각일까요?${clockSvg(h, m)}`, a: nh % 10, hint: `지금은 ${h}시 ${m}분이에요. ${addm}분 뒤면 정각!` }; }
+  if (k === 4) { const h = R(1, 7), m = pick([5, 25, 35, 55]), addm = 60 - m + pick([0, 60, 120]); const t = h * 60 + m + addm, nh = Math.floor(t / 60) % 12 || 12; return { q: `지금 시각에서 <b>${addm}분 뒤</b>는 몇 시 정각일까요? (12시면 2)${clockSvg(h, m)}`, a: nh % 10, hint: `지금은 ${h}시 ${m}분이에요. 60분 = 1시간` }; }
+  // 5: 거꾸로 거슬러 가기
+  const h = R(3, 11), m = pick([10, 20, 40, 50]), back = pick([95, 125, 155, 185]);
+  let t = h * 60 + m - back; t = ((t % 720) + 720) % 720; const bh = Math.floor(t / 60) || 12, bm = t % 60;
+  return { q: `지금 시각에서 <b>${back}분 전</b>은 몇 시 몇 분이었을까요? <b>분</b>의 십의 자리 숫자를 넣어요.${clockSvg(h, m)}`, a: Math.floor(bm / 10), hint: `지금은 ${h}시 ${m}분. ${back}분 = ${Math.floor(back / 60)}시간 ${back % 60}분이에요. (답: ${bh}시 ?분)` };
 }
 const JA = ["ㄱ", "ㄴ", "ㄷ", "ㄹ", "ㅁ", "ㅂ", "ㅅ", "ㅇ", "ㅈ"];
-function genCipher(lv) {
-  const tbl = sh => `<div style="font:15px Jua,sans-serif;color:#6a6577;text-align:center">${JA.map((j, i) => `${j}=${i + 1 + sh}`).join(" ")}</div>`;
-  if (lv === 0) { const x = R(1, 8), y = R(1, 9 - x); return { q: `암호를 풀어 계산해요.<span class="big">${JA[x - 1]} + ${JA[y - 1]}</span>${tbl(0)}`, a: x + y, hint: `${JA[x - 1]}=${x}` }; }
-  if (lv === 1) {
-    let x, y, z; do { x = R(2, 9); y = R(2, 5); z = R(1, 9); } while (x * y - z < 0 || x * y - z > 9);
-    return { q: `암호를 풀어 계산해요.<span class="big">${JA[x - 1]} × ${JA[y - 1]} − ${JA[z - 1]}</span>${tbl(0)}`, a: x * y - z, hint: `곱셈 먼저! ${JA[x - 1]}=${x}, ${JA[y - 1]}=${y}` };
-  }
-  // 상: 한 칸씩 밀린 암호표, 계산 결과의 일의 자리
-  const sh = R(1, 3), x = R(1, 9), y = R(1, 9), z = R(1, 9), vx = x + sh, vy = y + sh, vz = z + sh;
-  return { q: `암호표가 밀렸어요! 계산한 값의 <b>일의 자리 숫자</b>는?<span class="big">${JA[x - 1]} × ${JA[y - 1]} + ${JA[z - 1]}</span>${tbl(sh)}`, a: (vx * vy + vz) % 10, hint: `${JA[x - 1]}=${vx}, ${JA[y - 1]}=${vy}, ${JA[z - 1]}=${vz}` };
+function genCipher(lv, d) {
+  const tbl = (sh, rev) => `<div style="font:15px Jua,sans-serif;color:#6a6577;text-align:center">${JA.map((j, i) => `${j}=${rev ? 9 - i : i + 1 + sh}`).join(" ")}</div>`;
+  const k = tierPick([[[0], [1], [2]], [[1], [3], [4]], [[4], [5], [6]]], lv, d);
+  if (k === 0) { const x = R(1, 8), y = R(1, 9 - x); return { q: `암호를 풀어 계산해요.<span class="big">${JA[x - 1]} + ${JA[y - 1]}</span>${tbl(0)}`, a: x + y, hint: `${JA[x - 1]}=${x}` }; }
+  if (k === 1) { let x, y, z; do { x = R(1, 9); y = R(1, 9); z = R(1, 9); } while (x + y - z < 0 || x + y - z > 9); return { q: `암호를 풀어 계산해요.<span class="big">${JA[x - 1]} + ${JA[y - 1]} − ${JA[z - 1]}</span>${tbl(0)}`, a: x + y - z, hint: `${JA[x - 1]}=${x}, ${JA[y - 1]}=${y}` }; }
+  if (k === 2) { const sh = 1, x = R(1, 4), y = R(1, 9 - x - 2 * sh) || 1; return { q: `암호표가 한 칸 밀렸어요!<span class="big">${JA[x - 1]} + ${JA[y - 1]}</span>${tbl(sh)}`, a: (x + y + 2 * sh) % 10, hint: `표를 잘 봐요: ${JA[x - 1]}=${x + sh}` }; }
+  if (k === 3) { let x, y, z; do { x = R(2, 9); y = R(2, 5); z = R(1, 9); } while (x * y - z < 0 || x * y - z > 9); return { q: `암호를 풀어 계산해요.<span class="big">${JA[x - 1]} × ${JA[y - 1]} − ${JA[z - 1]}</span>${tbl(0)}`, a: x * y - z, hint: `곱셈 먼저! ${JA[x - 1]}=${x}, ${JA[y - 1]}=${y}` }; }
+  if (k === 4) { const sh = R(1, 3), x = R(1, 9), y = R(1, 9), vx = x + sh, vy = y + sh; return { q: `암호표가 밀렸어요! 계산한 값의 <b>일의 자리 숫자</b>는?<span class="big">${JA[x - 1]} + ${JA[y - 1]} × 2</span>${tbl(sh)}`, a: (vx + vy * 2) % 10, hint: `${JA[x - 1]}=${vx}, ${JA[y - 1]}=${vy}. 곱셈 먼저!` }; }
+  if (k === 5) { const sh = R(1, 3), x = R(1, 9), y = R(1, 9), z = R(1, 9), vx = x + sh, vy = y + sh, vz = z + sh; return { q: `암호표가 밀렸어요! 계산한 값의 <b>일의 자리 숫자</b>는?<span class="big">${JA[x - 1]} × ${JA[y - 1]} + ${JA[z - 1]}</span>${tbl(sh)}`, a: (vx * vy + vz) % 10, hint: `${JA[x - 1]}=${vx}, ${JA[y - 1]}=${vy}, ${JA[z - 1]}=${vz}` }; }
+  // 6: 거꾸로 된 암호표 + 혼합 계산
+  const x = R(1, 9), y = R(1, 9), z = R(1, 9), vx = 10 - x, vy = 10 - y, vz = 10 - z;
+  return { q: `암호표가 거꾸로 뒤집혔어요! 계산한 값의 <b>일의 자리 숫자</b>는?<span class="big">${JA[x - 1]} × ${JA[y - 1]} − ${JA[z - 1]}</span>${tbl(0, true)}`, a: (((vx * vy - vz) % 10) + 10) % 10, hint: `${JA[x - 1]}=${vx}, ${JA[y - 1]}=${vy}, ${JA[z - 1]}=${vz}` };
 }
-function genFact(lv) {
-  const pool = FACTS.filter(f => f[0] === lv);
+function genFact(lv, d) {
+  const want = Math.max(0, Math.min(2, lv + d - 1));
+  const pool = FACTS.filter(f => f[0] === want);
   const f = pick(pool);
   return { q: f[1], a: f[2], hint: f[3] };
 }
 const GENS = [genCalc, genCount, genSeq, genClock, genCipher, genFact];
 
 /* ---------- 상태 ---------- */
-let setup = { lv: 0, min: 15 };
+let setup = { lv: 0, d: 1, min: 15 };
+const DF = ["하", "중", "상"];
 let G = null;
 let ac;
 function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .08; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
-const bestKey = () => "escape-best-" + setup.lv;
+const bestKey = () => "escape-best-" + setup.lv + "-" + (setup.d ?? 1);
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 function opt(id, list, key) {
@@ -329,21 +350,23 @@ function opt(id, list, key) {
 }
 function renderSetup() {
   opt("lvBtns", LV.map((l, i) => [i, l + (i === 0 ? " (1~2)" : i === 1 ? " (3~4)" : " (5~6)")]), "lv");
+  setup.d ??= 1;
+  opt("dBtns", DF.map((l, i) => [i, l + [" (차근차근)", " (보통)", " (도전!)"][i]]), "d");
   opt("tBtns", [[10, "10분"], [15, "15분"], [20, "20분"], [30, "30분"]], "min");
   let b = null; try { b = JSON.parse(localStorage.getItem(bestKey()) || "null"); } catch (e) {}
-  $("best").textContent = b ? `🏆 ${LV[setup.lv]} 최고 기록: ${fmt(b.used)} 만에 탈출 (${b.date})` : `${LV[setup.lv]} 기록이 아직 없어요.`;
+  $("best").textContent = b ? `🏆 ${LV[setup.lv]}·${DF[setup.d]} 최고 기록: ${fmt(b.used)} 만에 탈출 (${b.date})` : `${LV[setup.lv]}·${DF[setup.d]} 기록이 아직 없어요.`;
 }
 function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
 
 function makeRoom() {
   const types = shuffle(GENS.map((_, i) => i)).slice(0, 3);
   const syms = shuffle([...SYMS]).slice(0, 3);
-  const ps = types.map((t, i) => ({ ...GENS[t](setup.lv), sym: syms[i], solved: false, hintShown: false, tries: 0 }));
+  const ps = types.map((t, i) => ({ ...GENS[t](setup.lv, setup.d ?? 1), sym: syms[i], solved: false, hintShown: false, tries: 0 }));
   ps.forEach(p => { p.a = ((p.a % 10) + 10) % 10; });
   return { ps, order: shuffle([0, 1, 2]), dial: [0, 0, 0] };
 }
 function startGame() {
-  G = { room: 0, rooms: [makeRoom()], hints: [3, 2, 1][setup.lv], total: setup.min * 60, endAt: Date.now() + setup.min * 60 * 1000, penalty: 0, wrongLocks: 0 };
+  G = { room: 0, rooms: [makeRoom()], hints: [3, 2, 1][setup.d ?? 1], total: setup.min * 60, endAt: Date.now() + setup.min * 60 * 1000, penalty: 0, wrongLocks: 0 };
   show("play"); render(); tick();
 }
 const left = () => Math.max(0, (G.endAt - Date.now()) / 1000);

@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>삼국·고려 위인 인생 시뮬레이터</title>
+<meta name="claude:search" content="삼국 시대부터 고려 말까지(300~1350년 사이 무작위) 태어나 살아 보는 역사 인생 시뮬레이션. 열에 네 번쯤은 광개토대왕·김유신·선덕여왕·원효·장보고·왕건·서희·강감찬·문익점·최무선 같은 위인으로 태어나 실제 있었던 일을 그 해에 겪고, 보통 사람으로 태어나도 위인들을 만납니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yeon+Sung&family=Gowun+Batang&display=swap" rel="stylesheet">
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main id="app"></main>
+<script src="../common/lifehist.js"></script>
+<script>
+{
+const { R, pick, chance, clamp, wpick, j, fx, log, give, ask, addKid, alive } = LH;
+const NY = n => `${n < 0 ? "-" : ""}${Math.abs(Math.round(n)).toLocaleString()}필`;
+const ro = (w, a, b) => j(w, a, b).slice(w.length); // 조사만
+
+// ---------- 시대와 나라 ----------
+const ERAS = [[300, "삼국 시대"], [676, "남북국 시대"], [892, "후삼국 시대"], [936, "고려"], [1170, "고려 무신 정권"], [1270, "원 간섭기 고려"], [1392, "조선"]];
+const eraOf = y => { let n = ERAS[0][1]; for (const [s, t] of ERAS) if (y >= s) n = t; return n; };
+// 태어난 나라가 해에 따라 어떻게 바뀌는지
+function kingdomNow(S) {
+  const o = S.origin, y = S.year;
+  if (y >= 1392) return "조선";
+  if (y >= 936) return "고려";
+  if (o === "고려") return "고려";
+  if (o === "태봉") return y >= 918 ? "고려" : "태봉";
+  if (o === "후백제") return "후백제";
+  if (o === "발해") return y >= 926 ? "고려" : "발해";
+  if (o === "가야") return y >= 562 ? "신라" : "가야";
+  if (o === "백제") return y >= 660 ? "신라" : "백제";
+  if (o === "고구려") return y >= 698 ? "발해" : y >= 668 ? "고구려 유민" : "고구려";
+  return y >= 935 ? "고려" : "신라";
+}
+function originFor(y) {
+  if (y < 562) return wpick(["고구려", "백제", "신라", "가야"], [35, 30, 25, 10]);
+  if (y < 660) return wpick(["고구려", "백제", "신라"], [38, 30, 32]);
+  if (y < 698) return "신라";
+  if (y < 892) return wpick(["신라", "발해"], [75, 25]);
+  if (y < 936) return wpick(["신라", "후백제", y >= 918 ? "고려" : "태봉"], [40, 30, 30]);
+  return "고려";
+}
+const PLACES = {
+  고구려: ["평양 근처 마을", "압록강 가 마을", "요동 성 아래 마을", "국내성 마을"], 백제: ["한강 가 마을", "웅진 마을", "사비 마을", "영산강 가 마을"],
+  신라: ["서라벌", "낙동강 가 마을", "동해 바닷가 마을", "소백산 아래 마을"], 가야: ["김해 바닷가 마을", "고령 마을"], 발해: ["상경 근처 마을", "송화강 가 마을"],
+  태봉: ["철원 마을"], 후백제: ["완산주(전주) 마을"], 고려: ["개경", "벽란도 항구 마을", "남경 근처 마을", "강화도 마을", "경주 마을", "전주 마을", "서경(평양) 마을"]
+};
+
+// ---------- 신분·이름 ----------
+const clsName = (S, cls = S.cls) => cls === "gw" ? (S.origin === "신라" && S.year < 935 ? (S.flags.golpum || "진골") : kingdomNow(S) === "고려" ? "문벌 귀족" : "귀족") : cls === "pm" ? "평민" : "노비";
+const SUR = { 고구려: ["고", "을", "연", "명림"], 백제: ["부여", "사", "해", "진", "목"], 신라: ["김", "박", "석", "설", "최"], 가야: ["김", "허"], 발해: ["대", "고", "이"], 고려: ["김", "이", "박", "최", "정", "강", "윤", "한", "조", "서"], 후백제: ["견", "박", "김"], 태봉: ["김", "이", "박"] };
+const NM = {
+  0: { hi: ["문수", "유신", "흠순", "도윤", "현종", "인보", "정세", "보장", "충신", "승노"], lo: ["돌개", "검둥", "마루", "솔뫼", "바위", "쇠돌", "둥치", "노루", "개미", "바우"] },
+  1: { hi: ["보희", "문희", "지소", "화정", "윤덕", "선화", "은월", "예원"], lo: ["아기", "달래", "꽃님", "버들", "별님", "고운", "가시", "물결", "솔이"] }
+};
+const nameFor = (g, cls, org) => (cls === "cm" ? "" : pick(SUR[org] || SUR.고려)) + pick(NM[g][cls === "gw" ? "hi" : "lo"]);
+const PJ = { gw: ["나라의 관리", "땅을 가진 귀족", "장수"], pm: ["농사꾼", "어부", "대장장이", "장사꾼", "옹기장이"], cm: ["주인집 머슴"] };
+const PJM = { gw: ["살림을 맡은 안주인"], pm: ["길쌈", "농사일", "누에치기"], cm: ["주인집 부엌일"] };
+const PERS = [["씩씩한", { fit: 6 }], ["차분한", { smart: 6 }], ["호기심 많은", { smart: 3, art: 3 }], ["다정한", { social: 6 }], ["고집 센", { fit: 3, smart: 2 }], ["잘 웃는", { joy: 8 }], ["부지런한", { fit: 3, smart: 3 }], ["손재주 좋은", { art: 7 }]];
+const KIDN = { 0: ["돌쇠", "바우", "솔이", "마루", "검둥이", "튼튼이"], 1: ["아기", "달님", "꽃분", "고운이", "버들", "봄이"] };
+
+// ---------- 생김새 ----------
+const COL = ["#C9343C", "#2F4F8F", "#2F7D6B", "#D99A2B", "#6A3F8C"];
+function look(S, p) {
+  const g = p.g, age = p.age ?? S.age, cls = p.cls || S.cls, sk = p.skin ?? 1;
+  const hi = cls === "gw", married = p === S ? S.married : (p.married ?? age >= 17);
+  const L = { skin: sk, hc: "#1E1612", g, shoe: "#3A2E26" };
+  const job = p === S && S.job ? S.job.id : null;
+  if (g === 0) {
+    L.top = hi ? COL[sk % 5] : "#D9CFB8"; L.bottom = hi ? "#EDE8DA" : "#C8BEA8"; L.belt = hi ? "#E8B931" : "#6B4E2E";
+    L.hair = age >= 15 ? "topknot" : "braid";
+    if (hi && age >= 15) { L.hat = "cap"; L.hatc = "#2B2B2B"; L.robe = true; }
+    if (!hi && age >= 20) { L.hat = "pae"; }
+    if (job === "soldier") { L.hat = "helm"; L.top = "#8C6E4A"; }
+    if (job === "monk") { L.hair = "tonsure"; L.hat = "none"; L.top = "#8A8A84"; L.robe = true; L.belt = "#C2566A"; }
+    if (job === "hwarang") { L.hat = "cap"; L.hatc = "#C9343C"; L.top = "#F4F1E8"; L.belt = "#C9343C"; }
+  } else {
+    L.dress = true; L.shortTop = false; L.top = hi ? COL[(sk + 1) % 5] : "#E3D9C2"; L.bottom = hi ? COL[(sk + 3) % 5] : "#C8C0AE"; L.belt = hi ? "#E8B931" : "#8C6E4A";
+    L.hair = married && age >= 15 ? "bun" : "braid";
+    if (job === "monk") { L.hair = "tonsure"; L.top = L.bottom = "#8A8A84"; }
+  }
+  if (p === S && S.fig && S.fig.crown && S.year >= S.fig.crown) { L.hat = "crown"; L.robe = true; L.top = g ? "#C9343C" : "#6A3F8C"; L.belt = "#E8B931"; }
+  return L;
+}
+
+// ---------- 직업 ----------
+const JOBS = [
+  { id: "farm", n: "농사꾼", i: "🌾", pay: 14, cls: ["pm"], g: [0, 1], req: {}, pl: "field" },
+  { id: "fisher", n: "어부", i: "🎣", pay: 16, cls: ["pm"], g: [0], req: { fit: 40 }, pl: "sea" },
+  { id: "weave", n: "베 짜는 사람", i: "🧵", pay: 12, cls: ["pm", "cm"], g: [1], req: {}, pl: "home" },
+  { id: "silk", n: "누에치기·비단 짜기", i: "🐛", pay: 18, cls: ["pm"], g: [1], req: { art: 45 }, pl: "home" },
+  { id: "smith", n: "대장장이", i: "⚒️", pay: 22, cls: ["pm"], g: [0], req: { fit: 50 }, pl: "market" },
+  { id: "potter", n: "옹기장이", i: "🏺", pay: 18, cls: ["pm"], g: [0], req: { art: 40 }, pl: "market", y: [0, 1099] },
+  { id: "celadon", n: "청자 장인", i: "🏺", pay: 40, cls: ["pm"], g: [0], req: { art: 60 }, pl: "market", y: [1100, 1400] },
+  { id: "merchant", n: "장사꾼", i: "🏮", pay: 30, cls: ["pm"], g: [0, 1], req: { social: 45, money: 60 }, pl: "market", vol: 1 },
+  { id: "trader", n: "무역선 상인", i: "⛵", pay: 70, cls: ["pm", "gw"], g: [0], req: { social: 55, money: 150 }, pl: "sea", vol: 1, y: [828, 1400] },
+  { id: "medic", n: "의원", i: "🌿", pay: 40, cls: ["pm", "gw"], g: [0], req: { smart: 60 }, pl: "market" },
+  { id: "soldier", n: "군사", i: "🛡️", pay: 18, cls: ["pm", "gw"], g: [0], req: { fit: 45 }, pl: "war", mil: 1 },
+  { id: "monk", n: "스님", i: "📿", pay: 6, cls: ["gw", "pm", "cm"], g: [0, 1], req: {}, pl: "temple", vow: 1 },
+  { id: "official", n: "관리", i: "🏯", pay: 60, cls: ["gw"], g: [0], req: { smart: 55 }, pl: "office", off: 1 }
+];
+const JOB = Object.fromEntries(JOBS.map(x => [x.id, x]));
+const RANKS = ["말단 관리", "중간 관리", "높은 관리", "재상"], MRANKS = ["군사", "대장", "장군", "대장군"];
+const jobName = S => { if (!S.job) return ""; const jb = JOB[S.job.id]; if (jb.off) return RANKS[S.job.rank || 0]; if (jb.mil) return MRANKS[S.job.rank || 0]; return jb.n; };
+function jobOk(S, jb) {
+  if (jb.y && (S.year < jb.y[0] || S.year > jb.y[1])) return false;
+  if (!jb.g.includes(S.g)) return false;
+  if (!jb.cls.includes(S.cls)) return false;
+  if (jb.vow && S.married) return false;
+  if (jb.off) return false; // 관리는 과거나 집안으로만
+  return true;
+}
+function meets(S, jb) {
+  for (const k of ["smart", "fit", "art", "social"]) if (jb.req[k] && S[k] < jb.req[k]) return false;
+  if (jb.req.money && S.money < jb.req.money) return false;
+  return true;
+}
+const reqText = jb => { const o = []; const N = { smart: "지식", fit: "힘", art: "솜씨", social: "관계" }; for (const k in N) if (jb.req[k]) o.push(`${N[k]} ${jb.req[k]}`); if (jb.req.money) o.push(`밑천 ${NY(jb.req.money)}`); return o.join(", ") || "누구나"; };
+
+// ---------- 업적 ----------
+const ACH = {
+  dol: ["🎂", "돌 넘기기"], hwarang: ["🌸", "화랑 되기"], study: ["📜", "글 배우기"], gwageo: ["🎓", "과거 급제"], jangwon: ["🥇", "장원 급제"], high: ["🏯", "재상 오르기"],
+  general: ["⚔️", "장군 되기"], monk: ["📿", "출가"], marry: ["🎎", "혼인"], parent: ["👶", "부모 되기"], grand: ["🧸", "손주 보기"], freed: ["🕊️", "노비에서 벗어나기"],
+  war: ["🛡️", "나라 지키기"], tripitaka: ["📚", "대장경 새기기"], cotton: ["☁️", "무명옷 입기"], rich: ["💰", "베 천 필 모으기"], firstJob: ["🧰", "첫 일자리"],
+  sixty: ["🎉", "환갑"], wiin: ["⭐", "위인으로 태어나기"], meet: ["🤝", "위인 만나기"], meet3: ["🌟", "위인 세 명 만나기"]
+};
+function met(S, id) { give("meet"); S.flags.met = (S.flags.met || 0) + 1; if (S.flags.met >= 3) give("meet3"); }
+
+// ---------- 할 일 ----------
+const A = (id, ic, t, sub, f) => ({ id, ic, t, sub, f });
+const herb = S => () => { fx({ hp: R(3, 7), money: -6 }); if (S.ill && chance(.4)) { S.ill = false; return "약초를 달여 먹고 병이 나았어요."; } };
+function acts(S) {
+  const a = S.age, g = S.g;
+  if (a <= 2) return [A("milk", "🍼", "젖 먹고 쑥쑥", "건강", () => fx({ hp: 3 })), A("babble", "🗣️", "옹알이", "지식·관계", () => fx({ smart: 2, social: 2 })), A("nap", "💤", "쿨쿨 낮잠", "건강·행복", () => fx({ hp: 2, joy: 3 }))];
+  if (a <= 7) return [A("yard", "🐓", "마당에서 뛰놀기", "힘·행복", () => fx({ fit: 3, joy: 3 })), A("tale", "👵", "옛이야기 듣기", "지식·행복", () => fx({ smart: 3, joy: 2 })), A("errand", "🧺", "심부름", "관계·힘", () => fx({ social: 3, fit: 1 })), A("mud", "🪨", "흙인형 빚기", "솜씨", () => fx({ art: 3, joy: 2 }))];
+  const L = [];
+  if (a <= 14) {
+    if (S.cls === "gw") L.push(A("hanja", "📜", "한문 공부", "지식", () => { fx({ smart: 4, joy: -1 }); if (S.smart >= 40) give("study"); }));
+    else L.push(A("temple", "🛕", "절에서 스님께 글 배우기", "지식", () => { fx({ smart: 3 }); if (S.smart >= 45) give("study"); }));
+    if (g === 0) L.push(A("bow", "🏹", "활쏘기·말타기", "힘", () => fx({ fit: 4 })));
+    if (g === 1) L.push(A("weave", "🧵", "베 짜기 배우기", "솜씨", () => fx({ art: 4 })));
+    L.push(A("help", "🌾", S.cls === "cm" ? "주인집 일" : "집안일 돕기", "힘·관계", () => fx({ fit: 2, social: 2, hp: -1 })));
+    L.push(A("play", "🪀", g ? "그네뛰기·공기" : "격구 흉내·씨름", "관계·행복", () => fx({ social: 3, joy: 4 })));
+    return L;
+  }
+  if (a >= 60) return [A("grand", "🧸", "손주 돌보기", "행복", () => fx({ joy: S.flags.grand ? 6 : 3 })), A("story", "📖", "옛이야기 들려주기", "관계·행복", () => fx({ social: 3, joy: 3 })), A("herb", "🌿", "약초 달여 먹기 (6필)", "건강", herb(S)), A("pray", "🛕", "절에 가서 빌기", "행복", () => fx({ joy: 4 })), A("rest", "🍵", "편히 쉬기", "행복", () => fx({ joy: 4, hp: 1 }))];
+  if (S.job) L.push(A("work", "💪", "맡은 일 열심히", JOB[S.job.id].off || JOB[S.job.id].mil ? "승진 기회" : "돈·솜씨", () => workHard(S)));
+  if (!S.job && S.cls !== "gw") L.push(A("farm", "🌾", "농사짓기", "힘·곡식", () => { fx({ fit: 2, hp: -1 }); S.money += S.cls === "cm" ? 2 : 6; }));
+  if (g === 1) L.push(A("weave", "🧵", "베 짜기", "솜씨·돈", () => { fx({ art: 3 }); S.money += 5; }));
+  L.push(A("study", "📖", "글공부", "지식", () => fx({ smart: 3 })));
+  if (g === 0) L.push(A("arms", "🏹", "무예 수련", "힘", () => fx({ fit: 4 })));
+  L.push(A("fest", "🔥", S.year < 936 ? "제천 행사·축제 (5필)" : "팔관회·연등회 구경 (5필)", "행복·관계", () => fx({ joy: 4, social: 2, money: -5 })));
+  L.push(A("help2", "🤝", "이웃 돕기", "관계", () => fx({ social: 4, joy: 2 })));
+  L.push(A("herb", "🌿", "약초 달여 먹기 (6필)", "건강", herb(S)));
+  L.push(A("art", "🎶", "노래·춤·그림", "솜씨·행복", () => fx({ art: 3, joy: 2 })));
+  L.push(A("rest", "🍵", "푹 쉬기", "건강·행복", () => fx({ hp: 3, joy: 3 })));
+  return L;
+}
+function workHard(S) {
+  fx({ hp: -1 });
+  const jb = JOB[S.job.id];
+  if (jb.off || jb.mil) {
+    const r = S.job.rank || 0;
+    if (r < 3 && chance(.12 + (jb.mil ? S.fit : S.smart) / 600)) {
+      S.job.rank = r + 1; S.job.pay = jb.mil ? 18 + 30 * (r + 1) : 60 + 45 * (r + 1);
+      if (jb.off && r + 1 === 3) give("high"); if (jb.mil && r + 1 >= 2) give("general");
+      return { t: `공을 인정받아 ${jobName(S)}${ro(jobName(S), "이", "가")} 되었어요! 📈`, big: true };
+    }
+    return;
+  }
+  fx({ art: 1, social: 1 }); S.money += Math.round(jb.pay * .15);
+}
+
+// ---------- 큰 결정 ----------
+const LIFE = [
+  { id: "job", t: S => S.job ? "🧰 다른 일 찾기" : "🧰 일거리 찾기", ok: S => S.age >= 15 && S.age < 65 && S.cls !== "cm" && !(S.job && (JOB[S.job.id].vow || JOB[S.job.id].off)) && !S.fig, go: jobDlg },
+  { id: "gwageo", t: () => "🎓 과거 시험 보기", ok: S => S.g === 0 && S.year >= 958 && S.cls !== "cm" && S.age >= 15 && S.age <= 55 && !(S.job && JOB[S.job.id].off) && !S.fig, go: gwageoDlg },
+  { id: "post", t: () => "🏯 집안 힘으로 벼슬 얻기", ok: S => S.g === 0 && S.cls === "gw" && S.age >= 18 && S.age <= 50 && !(S.job && JOB[S.job.id].off) && !S.fig, go: S => { S.big = true; if (S.year >= 958 && !chance(.45)) return "음서(집안 덕에 벼슬 얻기)를 부탁했지만 자리가 없었어요."; S.job = { id: "official", rank: 0, pay: 60, years: 0 }; give("firstJob"); log("집안의 힘으로 나라의 관리가 되었어요. 🏯", true); } },
+  { id: "army", t: () => "🛡️ 군대에 들어가기", ok: S => S.g === 0 && S.age >= 16 && S.age <= 45 && S.cls !== "cm" && !(S.job && JOB[S.job.id].mil) && !S.fig, go: S => { S.big = true; S.job = { id: "soldier", rank: 0, pay: 18, years: 0 }; fx({ fit: 3 }); log("창과 방패를 받고 군사가 되었어요. 🛡️", true); } },
+  { id: "monk", t: () => "📿 출가하기", ok: S => !S.married && S.age >= 12 && !(S.job && JOB[S.job.id].vow) && !S.fig, go: S => { ask({ t: "출가", p: "머리를 깎고 절에 들어가 스님이 되어요. 이 시대에는 불교가 나라의 큰 종교였어요.", ch: [{ t: "절에 들어간다", f: S => { S.big = true; S.job = { id: "monk", pay: 6, years: 0 }; if (S.cls === "cm") S.cls = "pm"; give("monk"); fx({ smart: 5, joy: 4 }); return { t: "머리를 깎고 스님이 되었어요. 📿", big: true }; } }, { t: "아직은 아니에요", f: () => null }] }); } },
+  { id: "free", t: () => "🕊️ 몸값 내고 양인 되기 (150필)", ok: S => S.cls === "cm" && S.age >= 15, go: S => { if (S.money < 150) return `150필이 필요해요. 지금 ${NY(S.money)} 있어요.`; S.big = true; S.money -= 150; S.cls = "pm"; give("freed"); fx({ joy: 15 }); log("모은 베로 몸값을 치르고 양인이 되었어요! 🕊️", true); } },
+  { id: "marry", t: () => "🎎 혼인 자리 알아보기", ok: S => !S.married && S.age >= 15 && S.age <= 45 && !(S.job && JOB[S.job.id].vow) && !S.fig, go: S => { S.big = true; matchDlg(S, true); } }
+];
+function gwageoDlg(S) {
+  S.big = true;
+  const p = clamp(Math.round((S.smart - 55) * 1.5 + 15), 3, 70);
+  ask({ t: "과거 시험", p: "958년 광종 때 쌍기의 건의로 시작된 과거로, 글 솜씨와 학문을 시험해 관리를 뽑아요.", ch: [
+    { t: "응시한다", sub: `합격할 가능성 약 ${p}%`, f: S => {
+      if (chance(p / 100)) { const top = chance(.08); S.job = { id: "official", rank: top ? 1 : 0, pay: top ? 105 : 60, years: 0 }; give("gwageo"); if (top) give("jangwon"); fx({ joy: 14 }); return { t: top ? "과거에 장원 급제했어요! 🥇" : "과거에 급제해 관리가 되었어요! 🎓", big: true }; }
+      fx({ joy: -5 }); return "과거에 떨어졌어요. 다시 책을 펼쳐요.";
+    } }, { t: "다음에", f: () => null }] });
+}
+function jobDlg(S) {
+  const list = JOBS.filter(jb => !jb.vow && !jb.mil && jobOk(S, jb) && (!S.job || S.job.id !== jb.id)).map(jb => ({ jb, ok: meets(S, jb) })).sort((a, b) => b.ok - a.ok);
+  if (!list.length) return "지금 할 수 있는 새 일이 없어요.";
+  ask({ t: "어떤 일을 할까요?", p: `${S.year}년, ${kingdomNow(S)}의 ${clsName(S)}${ro(clsName(S), "으로", "로")} 할 수 있는 일이에요.`, ch: [...list.map(({ jb, ok }) => ({
+    t: `${jb.i} ${jb.n} · 한 해 ${NY(jb.pay)}${jb.vol ? " 쯤" : ""}`, sub: `조건: ${reqText(jb)}`, dis: !ok,
+    f: S => { S.big = true; if (!chance(.75)) { fx({ joy: -2 }); return `${jb.n} 일을 알아봤지만 이번엔 구하지 못했어요.`; } if (jb.req.money) S.money -= jb.req.money; S.job = { id: jb.id, pay: jb.pay, years: 0 }; give("firstJob"); fx({ joy: 5 }); return { t: `${jb.i} ${jb.n} 일을 시작했어요.`, big: true }; }
+  })), { t: "다음에 할래요", f: () => null }] });
+}
+function matchDlg(S, self) {
+  const pg = 1 - S.g, pcls = S.cls === "cm" ? (chance(.7) ? "cm" : "pm") : S.cls;
+  const pAge = S.g ? S.age + R(0, 6) : Math.max(14, S.age - R(0, 5));
+  const nm = nameFor(pg, pcls, S.origin);
+  ask({ t: self ? "혼처를 알아봤어요" : "혼인 이야기가 들어왔어요", p: `${nm} (${pAge}세, ${clsName(S, pcls)} 집안)과(와)의 혼인 이야기예요.${S.year < 1000 ? " 이 시대에는 신랑이 신부 집에서 한동안 사는 풍습(서옥제·처가살이)도 있었어요." : " 고려에서는 혼인한 뒤 처가에서 사는 일이 흔했고, 딸도 아들처럼 재산을 나눠 받았어요."}`, ch: [
+    { t: "혼인한다", sub: "잔치 비용 15필", f: S => {
+      S.married = true; S.partner = { name: nm, age: pAge, g: pg, cls: pcls, years: 0, alive: true, skin: R(0, 4) };
+      S.partner.look = look(S, { g: pg, age: 30, cls: pcls, married: true, skin: S.partner.skin });
+      fx({ joy: 10, money: -15 }); give("marry");
+      return { t: `${nm}${ro(nm, "과", "와")} 혼인했어요. 🎎`, big: true };
+    } },
+    { t: "아직 아니에요", f: () => "혼인을 조금 미루기로 했어요." }] });
+}
+
+// ---------- 해마다 생기는 일 ----------
+const K = (...ks) => S => ks.includes(kingdomNow(S));
+const EV = [
+  // 위인 만나기 (이 시뮬은 위인 위주라 자주 만나요)
+  { a: [5, 70], w: 2, y: [391, 412], o: "m_gt", c: S => !S.fig && K("고구려")(S), f: S => { met(S); fx({ joy: 6 }); return "⭐ 말을 탄 광개토대왕의 군대가 마을 앞을 지나갔어요. 사람들이 ‘영락대왕 만세!’를 외쳤어요. 🐎"; } },
+  { a: [10, 50], w: 2, y: [609, 620], o: "m_kys", c: S => !S.fig && K("신라")(S), f: S => { met(S); fx({ social: 4 }); return "⭐ 산에서 수련하는 화랑 무리를 만났어요. 앞장선 젊은이가 김유신이래요. 🌸"; } },
+  { a: [5, 80], w: 2, y: [661, 686], o: "m_wh", c: S => !S.fig && K("신라")(S), f: S => { met(S); fx({ joy: 6, smart: 2 }); return "⭐ 장터에서 표주박을 두드리며 춤추고 노래하는 스님을 봤어요. 원효 대사래요. ‘누구나 부처님 이름만 불러도 돼요!’ 🎶"; } },
+  { a: [12, 60], w: 2, y: [828, 846], o: "m_jbg", c: S => !S.fig && K("신라")(S), q: "⭐ 청해진의 장보고가 무역선에 탈 사람을 모은대요.", ch: [
+    { t: "배를 탄다", dis: S => S.g === 1, sub: "남자만", f: S => { met(S); fx({ money: 60, fit: 3, social: 5 }); return "⭐ 장보고의 무역선을 타고 당나라와 일본을 오가며 장사했어요! ⛵"; } },
+    { t: "구경만 한다", f: S => { met(S); return "⭐ 청해진 항구에서 장보고를 멀리서 봤어요. 바다를 지키는 해상왕이래요."; } }] },
+  { a: [8, 70], w: 2, y: [885, 900], o: "m_cc", c: S => !S.fig && K("신라")(S), f: S => { met(S); fx({ smart: 5 }); return "⭐ 당나라에서 이름을 떨치고 돌아온 최치원이 쓴 글을 읽었어요. 글이 물 흐르듯 했어요. ✒️"; } },
+  { a: [12, 70], w: 2, y: [918, 943], o: "m_wg", c: S => !S.fig && K("고려", "태봉")(S), f: S => { met(S); fx({ joy: 5 }); return "⭐ 왕건 임금이 지방을 돌며 백성의 세금을 줄여 주겠다고 했어요. 👑"; } },
+  { a: [12, 70], w: 2, y: [1019, 1019], o: "m_kgc", c: S => !S.fig && K("고려")(S), f: S => { met(S); fx({ joy: 8 }); return "⭐ 귀주에서 크게 이기고 돌아오는 강감찬 장군에게 꽃을 던졌어요. 임금님이 직접 마중 나왔대요. 💐"; } },
+  { a: [15, 70], w: 3, y: [1236, 1251], o: "m_tp", c: S => !S.fig && K("고려")(S), q: "몽골을 물리치길 바라며 나무판에 불경을 새기는 일(대장경)에 일손을 구해요.", ch: [
+    { t: "판을 새긴다", f: S => { give("tripitaka"); fx({ art: 6, joy: 5 }); return "한 글자 새길 때마다 절을 하며 대장경판을 새겼어요. 8만 장이 넘는 판이래요! 📚"; } },
+    { t: "다음에", f: () => "대장경 새기는 소리를 들으며 지나갔어요." }] },
+  { a: [5, 80], w: 3, y: [1367, 1400], o: "m_cot", c: S => !S.fig && K("고려", "조선")(S), f: S => { give("cotton"); met(S); fx({ hp: 6, joy: 6 }); return "⭐ 문익점이 원나라에서 가져온 목화씨가 퍼져, 생전 처음 따뜻한 무명옷을 입었어요! ☁️"; } },
+  { a: [12, 70], w: 2, y: [1377, 1389], o: "m_cms", c: S => !S.fig && K("고려")(S), f: S => { met(S); fx({ smart: 4 }); return "⭐ 최무선이 화약을 만드는 화통도감에서 ‘펑!’ 하는 소리가 났어요. 화약 무기를 시험한대요. 💥"; } },
+  { a: [12, 70], w: 1, y: [1360, 1391], o: "m_jmj", c: S => !S.fig && K("고려")(S), f: S => { met(S); fx({ smart: 4 }); return "⭐ 성균관에서 정몽주의 강의를 들었어요. 풀이가 귀에 쏙쏙 들어왔어요."; } },
+  // 보통의 날들
+  { a: [3, 14], w: 2, f: S => { fx({ joy: 4 }); return S.year < 936 ? pick(["가을걷이 뒤 하늘에 제사 지내는 큰 축제에서 밤새 노래하고 춤췄어요. 🔥", "설날에 웃어른께 절하고 떡을 먹었어요.", "단오에 그네를 높이 탔어요."]) : pick(["연등회 날 밤, 온 마을에 등불이 켜졌어요. 🏮", "팔관회에서 외국 상인들이 바친 선물을 구경했어요.", "단오에 그네를 높이 탔어요."]); } },
+  { a: [4, 14], w: 1, q: "산에 호랑이가 나타났다는 소문이에요.", ch: [
+    { t: "어른들과 다닌다", f: () => { fx({ social: 2 }); return "호랑이 소문에 어른들 곁에 꼭 붙어 다녔어요. 🐯"; } },
+    { t: "혼자 산에 간다", f: () => { if (chance(.1)) { fx({ hp: -12 }); return { t: "산에서 호랑이 울음을 듣고 도망치다 크게 다쳤어요.", bad: true }; } fx({ fit: 3 }); return "산에서 머루와 다래를 한 바구니 따 왔어요!"; } }] },
+  { a: [14, 18], w: 3, o: "hw", c: S => S.g === 0 && S.cls === "gw" && K("신라")(S) && S.year >= 540 && S.year <= 700 && !S.fig, q: "화랑이 되어 낭도들과 함께 산천을 다니며 몸과 마음을 닦지 않겠느냐는 권유를 받았어요.", ch: [
+    { t: "화랑이 된다", f: S => { give("hwarang"); fx({ fit: 6, social: 6, art: 3 }); return { t: "화랑이 되었어요! 세속오계를 마음에 새기고 명산을 누볐어요. 🌸", big: true }; } },
+    { t: "집에서 공부한다", f: () => { fx({ smart: 4 }); return "집에서 글공부에 힘썼어요."; } }] },
+  { a: [15, 60], w: 1.5, c: S => !S.job || S.job.id === "farm", f: S => { const g = chance(.6); S.money += g ? 10 : -6; fx({ joy: g ? 5 : -4 }); return g ? "풍년이에요! 곳간에 곡식이 가득해요. 🌾" : "가뭄이 들어 곡식이 말라 버렸어요."; } },
+  { a: [15, 70], w: 1, c: S => S.job && JOB[S.job.id].vol, f: S => { const g = chance(.55); S.money += g ? 40 : -25; fx({ joy: g ? 6 : -5 }); return g ? "물건이 잘 팔려 베를 넉넉히 벌었어요! 🏮" : "물건을 실은 배가 풍랑을 만나 손해를 봤어요."; } },
+  { a: [15, 70], w: 1, c: S => S.year >= 1100 && K("고려")(S), f: () => { fx({ art: 3, joy: 3 }); return "비취색 고려청자를 처음 봤어요. 하늘빛처럼 맑았어요. 🏺"; } },
+  { a: [15, 70], w: 1, c: S => S.year >= 960 && K("고려")(S), f: () => { fx({ smart: 2, joy: 3 }); return "벽란도 항구에 아라비아 상인이 왔대요. ‘코리아’라는 이름이 여기서 퍼졌대요."; } }
+];
+const BAD = [
+  { a: [0, 15], f: S => { S.ill = true; fx({ hp: -18 }); S.flags.cause = "열병"; return "높은 열이 나는 병에 걸렸어요. 🤒"; } },
+  { a: [5, 90], f: S => { S.ill = true; fx({ hp: -15 }); S.flags.cause = "돌림병"; return "마을에 돌림병이 돌아 앓아누웠어요."; } },
+  { a: [5, 90], f: () => { fx({ hp: -6, money: -10, joy: -6 }); return "큰물이 져서 논밭이 잠겼어요. 🌊"; } },
+  { a: [5, 90], f: () => { fx({ money: -12, joy: -6 }); return "집에 불이 나서 살림을 잃었어요. 🔥"; } },
+  { a: [10, 80], f: () => { fx({ hp: -12 }); return "나무를 하다 산에서 굴러떨어져 다쳤어요."; } },
+  { a: [15, 80], c: S => S.money > 20, f: S => { const m = Math.max(10, Math.round(S.money * .3)); fx({ money: -m, joy: -6 }); return `도적 떼를 만나 ${NY(m)}를 빼앗겼어요.`; } },
+  { a: [15, 80], c: S => S.cls !== "gw", f: () => { fx({ money: -10, joy: -4 }); return "나라에 바칠 곡식과 베, 그리고 성 쌓는 일까지 하느라 힘들었어요."; } }
+];
+
+// ---------- 실제 역사 사건 ----------
+const H = (id, y, f, extra = {}) => ({ id, y: Array.isArray(y) ? y : [y, y], f, ...extra });
+const warQ = (id, y, title, q, ok, win, flee, extra = {}) => ({ id, y: [y, y], title, q, c: S => ok(S) && S.age >= 10, ...extra, ch: [
+  { t: "나가 싸운다", dis: S => S.g === 1 || S.age < 15 || S.age > 55, sub: "남자 15~55세", f: S => { S.flags.war = y; give("war"); fx({ fit: 4, hp: -8, joy: 4 }); return { t: win, big: true }; } },
+  { t: "가족을 지킨다", f: S => { S.flags.war = y; fx({ joy: -6, hp: -3 }); return { t: flee, big: true, bad: true }; } }] });
+const HIST = [
+  H("goguryeo372", 372, () => "고구려 소수림왕이 불교를 받아들이고, 나라의 학교인 태학을 세웠어요.", { c: K("고구려") }),
+  H("baekjeBud", 384, () => "백제에 바다 건너 불교가 들어왔어요.", { c: K("백제") }),
+  H("pyeongyang", 427, () => ({ t: "장수왕이 서울을 평양으로 옮겼어요.", big: true }), { c: K("고구려") }),
+  warQ("hanseong", 475, "한성 함락", "고구려 장수왕의 군대가 백제 서울 한성을 에워쌌어요!", K("백제"), "성을 지키며 싸웠지만 한성이 무너졌어요. 백제는 서울을 웅진(공주)으로 옮겼어요.", "가족과 함께 남쪽 웅진으로 피란했어요."),
+  H("ichadon", 527, () => ({ t: "이차돈이 목숨을 바쳐 불교를 믿게 해 달라고 했어요. 그 뒤 신라가 불교를 받아들였어요.", big: true }), { c: K("신라") }),
+  H("sabi", 538, () => "성왕이 서울을 사비(부여)로 옮기고 나라 이름을 ‘남부여’라고도 했어요.", { c: K("백제") }),
+  H("hangang", 553, () => ({ t: "신라 진흥왕이 한강 유역을 차지했어요. 바다 건너 중국과 바로 오갈 수 있게 되었어요.", big: true }), { c: K("신라", "백제") }),
+  H("daegaya", 562, () => ({ t: "대가야가 신라에 무너졌어요. 이제 신라 사람이 되었어요.", big: true, bad: true }), { c: S => S.origin === "가야" }),
+  warQ("salsu", 612, "살수 대첩", "수나라 백만 대군이 쳐들어왔어요! 을지문덕 장군이 군사를 모아요.", K("고구려"), "을지문덕 장군을 따라 살수(청천강)에서 수나라 군대를 크게 무찔렀어요! 30만 명 가운데 겨우 2,700명만 돌아갔대요.", "성 안으로 곡식을 옮기고 들판을 비워 적이 먹을 것을 못 찾게 했어요(청야 전술)."),
+  warQ("ansi", 645, "안시성 싸움", "당 태종이 이끄는 군대가 안시성을 에워쌌어요!", K("고구려"), "88일 동안 성을 지켜 당나라 군대를 물리쳤어요! 🏯", "성 안에서 돌을 나르고 밥을 지으며 버텼어요. 결국 당나라 군대가 물러갔어요."),
+  H("cheomseong", 647, () => "선덕여왕 때 하늘을 살피는 첨성대가 세워졌다고 전해져요. 🔭", { c: K("신라") }),
+  warQ("hwangsan", 660, "황산벌 싸움", "신라와 당나라 군대가 백제로 쳐들어왔어요. 계백 장군이 결사대 5천을 모아요.", K("백제"), "계백 장군과 함께 황산벌에서 네 번이나 이겼지만, 끝내 백제는 무너지고 말았어요.", "사비성이 무너져 백제가 망했어요. 많은 사람이 흩어졌어요.", { y: [660, 660] }),
+  H("baekjeFall", 660, () => ({ t: "백제가 신라·당 연합군에 무너졌어요.", big: true }), { c: K("신라") }),
+  H("goguryeoFall", 668, S => ({ t: "고구려가 신라·당 연합군에 무너졌어요.", big: true, bad: K("고구려 유민")(S) }), { c: S => S.age >= 5 }),
+  H("unify", 676, () => ({ t: "신라가 기벌포에서 당나라 수군을 물리치고 삼국 통일을 이루었어요! 🎊", big: true }), { c: K("신라") }),
+  H("balhae", 698, () => ({ t: "고구려 사람 대조영이 동모산에서 발해를 세웠어요. ‘우리는 고구려를 잇는다!’", big: true }), { c: S => K("발해")(S) || S.age >= 8 }),
+  H("bulguk", 751, () => "서라벌에 불국사와 석굴암을 짓기 시작했어요. 🛕", { c: K("신라") }),
+  H("cheonghae", 828, () => "장보고가 완도에 청해진을 세워 바다 도적을 몰아냈어요. ⛵", { c: K("신라") }),
+  H("hubaekje", 900, () => "견훤이 완산주에서 후백제를 세웠어요. 후삼국 시대가 열렸어요.", { c: S => S.age >= 8 }),
+  H("hugoguryeo", 901, () => "궁예가 후고구려(태봉)를 세웠어요.", { c: S => S.age >= 8 }),
+  H("goryeo", 918, () => ({ t: "왕건이 고려를 세웠어요. ‘고구려를 잇는다’는 뜻이에요. 👑", big: true }), { c: S => S.age >= 5 }),
+  H("balhaeFall", 926, S => ({ t: "발해가 거란에 무너졌어요. 많은 발해 사람이 고려로 왔고, 고려는 이들을 반겨 맞았어요.", big: true, bad: K("발해")(S) })),
+  H("unify936", 936, () => ({ t: "고려가 후백제를 물리치고 후삼국을 하나로 합쳤어요! 🎊", big: true })),
+  H("gwageo958", 958, () => "광종이 과거 제도를 시작했어요. 이제 시험으로 관리를 뽑아요.", { c: S => K("고려")(S) && S.age >= 8 }),
+  H("seohui", 993, () => ({ t: "거란 80만 대군이 쳐들어왔지만, 서희가 말로 담판을 지어 싸우지 않고 강동 6주까지 얻었어요! 🗣️", big: true }), { c: K("고려") }),
+  warQ("gwiju", 1019, "귀주 대첩", "거란 10만 대군이 또 쳐들어왔어요! 강감찬 장군이 군사를 모아요.", K("고려"), "강감찬 장군을 따라 귀주에서 거란군을 크게 무찔렀어요! 살아 돌아간 적이 수천 명뿐이었대요. 🎊", "흥화진 강물을 소가죽으로 막았다가 터뜨렸다는 소문을 들으며 마을을 지켰어요."),
+  H("cheolli", 1044, () => "압록강 어귀부터 동해안까지 천리장성이 완성되었어요. 🧱", { c: K("고려") }),
+  H("yungwan", 1107, () => "윤관이 별무반을 이끌고 여진을 물리치고 동북 9성을 쌓았어요.", { c: K("고려") }),
+  H("samguksagi", 1145, () => "김부식이 임금의 명으로 『삼국사기』를 펴냈어요. 📖", { c: K("고려") }),
+  H("musin", 1170, () => ({ t: "차별받던 무신들이 들고일어나 나라의 권력을 잡았어요(무신 정변).", big: true }), { c: K("고려") }),
+  H("manjeok", 1198, S => ({ t: "개경의 노비 만적이 ‘왕후장상의 씨가 따로 있느냐!’며 신분 해방을 꾀했어요.", big: true }), { c: K("고려") }),
+  warQ("mongol", 1231, "몽골 침입", "몽골 기마병이 압록강을 건너 쳐들어왔어요!", K("고려"), "귀주성에서 박서 장군과 함께 몽골군을 막아 냈어요! 🛡️", "산성과 섬으로 피란을 떠났어요.", { y: [1231, 1231] }),
+  H("ganghwa", 1232, () => "고려 조정이 몽골을 피해 강화도로 서울을 옮겼어요.", { c: K("고려") }),
+  H("cheoin", 1232, () => "처인성에서 승려 김윤후가 몽골 장수 살리타를 활로 쏘아 쓰러뜨렸어요!", { c: K("고려") }),
+  H("tripitaka", 1251, () => ({ t: "16년에 걸쳐 새긴 팔만대장경이 완성되었어요. 지금도 해인사에 있어요. 📚", big: true }), { c: K("고려") }),
+  H("sambyeolcho", 1270, () => "조정이 개경으로 돌아가자, 삼별초는 끝까지 몽골에 맞서 진도와 제주도로 옮겨 싸웠어요.", { c: K("고려") }),
+  H("jikji", 1377, () => ({ t: "청주 흥덕사에서 금속 활자로 『직지』를 찍었어요. 지금 남아 있는 금속 활자 책 가운데 가장 오래되었어요! 📖", big: true }), { c: K("고려") }),
+  H("jinpo", 1380, () => ({ t: "최무선의 화포로 진포에 몰려온 왜구의 배 500척을 불태웠어요! 💥", big: true }), { c: K("고려") }),
+  H("wihwa", 1388, () => "이성계가 요동 정벌 길에 위화도에서 군대를 돌렸어요.", { c: K("고려") }),
+  H("joseon", 1392, () => ({ t: "이성계가 새 나라 조선을 세웠어요. 고려가 끝났어요.", big: true })),
+  H("hunmin", 1446, () => "세종 임금이 훈민정음을 반포했어요. ㄱㄴㄷ")
+];
+
+// ---------- 위인 ----------
+// approx: 태어난 해·떠난 해가 정확히 알려지지 않아 대략으로 둔 위인
+const FIG = [
+  { name: "담덕", g: 0, by: 374, dy: 412, cls: "gw", org: "고구려", kind: "국내성", home: "왕궁", who: "광개토대왕", crown: 391, fam: ["고국양왕", "왕비"],
+    role: [[0, "왕자"], [386, "태자"], [391, "고구려 왕"]], cause: "젊은 나이에 세상을 떠났어요. 아들 장수왕이 아버지의 업적을 새긴 커다란 광개토대왕릉비를 세웠어요.",
+    ev: [[386, "태자가 되었어요.", { social: 4 }], [391, "열여덟 살에 왕이 되었어요. ‘영락’이라는 고구려만의 연호를 썼어요. 👑", { joy: 10 }], [396, "백제를 쳐서 58개 성을 얻었어요. ⚔️", { fit: 6 }],
+      [400, "신라 내물왕의 부탁을 받고 군사 5만을 보내 신라에 쳐들어온 왜를 물리쳤어요.", { social: 8 }], [410, "동부여까지 다스리게 되어 고구려가 가장 넓어지기 시작했어요. 🗺️", { joy: 8 }]] },
+  { name: "을지문덕", g: 0, by: 560, dy: 618, cls: "gw", org: "고구려", kind: "평양 근처 마을", home: "기와집", who: "을지문덕 장군", approx: 1, skip: ["salsu"],
+    role: [[590, "장수"], [612, "대장군"]], cause: "언제, 어떻게 세상을 떠났는지는 기록이 없어요. 살수 대첩의 이름만 영원히 남았어요.",
+    ev: [[575, "글과 무예를 함께 닦았어요. 꾀가 많다는 소문이 났어요.", { smart: 6, fit: 4 }], [612, "수나라 백만 대군이 쳐들어오자, 일부러 지는 척 적을 깊이 끌어들였어요.", { smart: 6 }],
+      [612, "수나라 장수 우중문에게 ‘공이 이미 높으니 그만 돌아가라’는 시를 보낸 뒤, 살수에서 적을 크게 무찔렀어요! (살수 대첩)", { joy: 15 }, "war"]] },
+  { name: "평강", g: 1, by: 560, dy: 600, cls: "gw", org: "고구려", kind: "평양", home: "왕궁", who: "평강 공주", approx: 1, fam: ["평원왕", "왕비"], sp: ["온달", 576, 590],
+    role: [[0, "공주"], [576, "온달의 아내"]], cause: "『삼국사기』에 전해지는 이야기의 주인공이에요. 언제 세상을 떠났는지는 알려지지 않았어요.",
+    ev: [[566, "울보 공주에게 임금님이 ‘자꾸 울면 바보 온달에게 시집보낸다’고 놀렸어요. 😢", { joy: -2 }], [576, "다른 귀족과 혼인하라는 말을 거절하고 궁을 나와 온달을 찾아가 혼인했어요. 💍", { joy: 8 }, "marry"],
+      [577, "궁에서 가져온 패물로 말을 사서 온달에게 말타기와 활쏘기를 가르쳤어요. 🐎", { smart: 4 }], [580, "사냥 대회에서 온달이 1등을 해 임금님이 사위로 인정했어요!", { joy: 10 }],
+      [590, "온달이 신라에 빼앗긴 땅을 되찾으러 나갔다가 아단성에서 세상을 떠났어요.", { joy: -15 }]] },
+  { name: "덕만", g: 1, by: 595, dy: 647, cls: "gw", org: "신라", kind: "서라벌", home: "왕궁", who: "선덕여왕", crown: 632, approx: 1, fam: ["진평왕", "마야 부인"], golpum: "성골",
+    role: [[0, "공주"], [632, "신라 왕"]], cause: "신라 첫 여왕은 나라를 지키다 세상을 떠났어요. 그녀가 세운 첨성대는 지금도 경주에 있어요.",
+    ev: [[605, "당나라에서 온 모란 그림을 보고 ‘나비가 없으니 향기가 없는 꽃’이라고 맞혔다고 전해져요. 🌸", { smart: 6 }], [632, "신라의 첫 여왕이 되었어요! 👑", { joy: 12 }],
+      [634, "분황사를 지었어요.", { art: 4 }], [645, "자장 스님의 말에 따라 황룡사 9층 목탑을 세웠어요. 이웃 나라를 막아 내자는 바람을 담았어요. 🛕", { social: 6 }]] },
+  { name: "김유신", g: 0, by: 595, dy: 673, cls: "gw", org: "신라", kind: "만노군(진천)", home: "기와집", who: "김유신 장군", golpum: "진골",
+    role: [[609, "화랑"], [629, "장수"], [660, "대장군"], [668, "태대각간"]], cause: "삼국 통일을 거의 다 이룬 뒤 눈을 감았어요. 훗날 ‘흥무대왕’이라는 칭호까지 받았어요.",
+    ev: [[609, "열다섯 살에 화랑이 되어 ‘용화향도’를 이끌었어요. 🌸", { fit: 6, social: 6 }, "hwarang"], [611, "홀로 산속 굴에 들어가 나라를 지킬 힘을 달라고 기도했어요.", { fit: 4 }],
+      [629, "낭비성 싸움에서 홀로 적진에 뛰어들어 이겼어요. ⚔️", { fit: 8 }, "war"], [660, "황산벌에서 계백의 결사대를 물리치고 백제를 무너뜨렸어요.", { joy: 6 }],
+      [668, "당나라와 함께 고구려를 무너뜨렸어요. 신라에서 가장 높은 벼슬 ‘태대각간’을 받았어요.", { social: 10 }]] },
+  { name: "원효", g: 0, by: 617, dy: 686, cls: "gw", org: "신라", kind: "압량(경산)", home: "기와집", who: "원효 대사", golpum: "6두품",
+    role: [[632, "스님"]], job: [632, "monk"], cause: "분황사에서 조용히 눈을 감았어요. 그가 쓴 책들은 중국과 일본에서도 읽혔어요.",
+    ev: [[632, "머리를 깎고 스님이 되었어요. 📿", { smart: 6 }, "monk"], [661, "당나라로 공부하러 가다 밤에 마신 물이 해골 물이었음을 알고 크게 깨달았어요. ‘모든 것은 마음에 달렸다!’ 그리고 신라로 돌아왔어요. 💧", { smart: 12, joy: 8 }],
+      [670, "표주박을 두드리며 춤추고 노래해, 글 모르는 백성에게도 불교를 쉽게 알렸어요. 🎶", { social: 10, joy: 6 }]] },
+  { name: "승만", g: 1, by: 600, dy: 654, cls: "gw", org: "신라", kind: "서라벌", home: "왕궁", who: "진덕여왕", crown: 647, approx: 1, golpum: "성골",
+    role: [[0, "왕족"], [647, "신라 왕"]], cause: "신라의 마지막 성골 임금으로 세상을 떠났어요. 그 뒤 진골 김춘추가 왕이 되었어요.",
+    ev: [[647, "선덕여왕에 이어 신라의 두 번째 여왕이 되었어요. 👑", { joy: 10 }], [650, "비단에 ‘태평송’이라는 시를 직접 수놓아 당나라에 보냈어요. 🧵", { art: 10, social: 6 }]] },
+  { name: "궁복", g: 0, by: 787, dy: 846, cls: "pm", org: "신라", kind: "완도 바닷가 마을", home: "초가집", who: "해상왕 장보고", approx: 1,
+    role: [[810, "당나라 군인"], [828, "청해진 대사"]], cause: "힘이 너무 커진 것을 두려워한 사람들에게 목숨을 잃었어요. 그래도 ‘해상왕’이라는 이름은 남았어요.",
+    ev: [[800, "바닷가에서 헤엄과 활쏘기를 잘해 ‘활보(궁복)’라 불렸어요. 🏹", { fit: 8 }], [810, "당나라로 건너가 군인이 되어 높은 자리에 올랐어요.", { fit: 4, social: 4 }],
+      [825, "당나라 해적들이 신라 사람을 잡아다 노비로 파는 것을 보고 분노했어요.", { joy: -6 }], [828, "흥덕왕께 청해 완도에 청해진을 세우고 1만 군사로 바다 도적을 몰아냈어요! ⛵", { social: 10, money: 300 }],
+      [835, "청해진의 배가 신라·당·일본을 오가며 바다 무역을 이끌었어요. 🌊", { money: 500, joy: 8 }]] },
+  { name: "최치원", g: 0, by: 857, dy: 908, cls: "gw", org: "신라", kind: "서라벌", home: "기와집", who: "고운 최치원", approx: 1, golpum: "6두품",
+    role: [[869, "유학생"], [874, "당나라 관리"], [885, "신라 관리"], [898, "은둔한 학자"]], cause: "가야산에 들어간 뒤로 소식이 끊겼어요. 신선이 되었다는 이야기도 전해져요.",
+    ev: [[869, "열두 살에 당나라로 유학을 떠났어요. 아버지가 ‘10년 안에 급제 못 하면 내 아들이 아니다’고 했어요. ⛵", { smart: 6, joy: -4 }], [874, "열여덟 살에 당나라 외국인 과거(빈공과)에 합격했어요! 🎓", { smart: 8, joy: 10 }, "gwageo"],
+      [881, "황소의 난 때 「토황소격문」을 써서 이름을 크게 떨쳤어요. ✒️", { art: 8 }], [885, "신라로 돌아왔어요.", { joy: 6 }], [894, "진성여왕께 나라를 바로잡을 10여 조의 글을 올렸지만, 6두품이라 뜻을 펼 수 없었어요.", { joy: -8 }]] },
+  { name: "왕건", g: 0, by: 877, dy: 943, cls: "gw", org: "신라", kind: "송악(개성)", home: "호족의 집", who: "고려 태조 왕건", crown: 918,
+    role: [[896, "궁예의 장수"], [918, "고려 왕"]], cause: "후손에게 「훈요 10조」를 남기고 눈을 감았어요.",
+    ev: [[896, "아버지와 함께 궁예의 부하가 되었어요.", { social: 4 }], [903, "수군을 이끌고 바다 건너 나주를 차지했어요. ⛵", { fit: 6, smart: 4 }, "war"],
+      [918, "신하들의 추대로 왕이 되어 ‘고려’를 세웠어요! 👑", { joy: 12 }], [935, "신라 경순왕이 스스로 나라를 넘겨 왔어요. 예를 갖춰 맞이했어요.", { social: 8 }],
+      [936, "후백제를 물리치고 후삼국을 하나로 합쳤어요! 🎊", { joy: 15 }, "general"]] },
+  { name: "서희", g: 0, by: 942, dy: 998, cls: "gw", org: "고려", kind: "이천", home: "기와집", who: "서희",
+    role: [[960, "관리"], [993, "외교관"]], cause: "병으로 세상을 떠났어요. ‘말로 나라를 지킨 사람’으로 기억돼요.",
+    ev: [[960, "과거에 급제해 관리가 되었어요. 🎓", { smart: 6 }, "gwageo"], [993, "거란 장수 소손녕과 담판을 지었어요. ‘우리는 고구려를 이은 나라다!’ 싸우지 않고 강동 6주를 얻었어요! 🗣️", { social: 15, joy: 12 }]] },
+  { name: "강감찬", g: 0, by: 948, dy: 1031, cls: "gw", org: "고려", kind: "금주(서울 관악)", home: "기와집", who: "강감찬 장군", skip: ["gwiju"],
+    role: [[983, "관리"], [1018, "상원수"]], cause: "오래 살다 눈을 감았어요. 그가 태어날 때 별이 떨어졌다는 곳은 지금 ‘낙성대’라 불려요.",
+    ev: [[948, "태어나던 밤, 큰 별이 집으로 떨어졌다는 이야기가 전해져요. 🌠", { joy: 4 }], [983, "과거에 장원 급제했어요! 🥇", { smart: 8 }, "jangwon"],
+      [1018, "일흔이 넘은 나이에 상원수가 되어 거란 10만 대군을 맞았어요.", { fit: 4 }], [1019, "귀주에서 거란군을 크게 무찔렀어요! 살아 돌아간 적이 수천뿐이었어요. (귀주 대첩) 🎊", { joy: 15 }, "war"]] },
+  { name: "왕후", g: 0, by: 1055, dy: 1101, cls: "gw", org: "고려", kind: "개경", home: "왕궁", who: "대각국사 의천", fam: ["문종", "인예 왕후"],
+    role: [[0, "왕자"], [1065, "스님"]], job: [1065, "monk"], cause: "병으로 세상을 떠났어요. 그가 모은 불경 풀이 책은 여러 나라에 전해졌어요.",
+    ev: [[1065, "왕자였지만 열한 살에 머리를 깎고 스님이 되었어요. 📿", { smart: 6 }, "monk"], [1085, "몰래 송나라로 건너가 여러 스님에게 배웠어요. ⛵", { smart: 10 }],
+      [1086, "책 3천여 권을 가지고 돌아와 불경 풀이 책을 모아 찍어 냈어요(교장). 📚", { smart: 8 }], [1097, "천태종을 열었어요.", { social: 8 }]] },
+  { name: "일연", g: 0, by: 1206, dy: 1289, cls: "pm", org: "고려", kind: "경산 마을", home: "초가집", who: "일연 스님",
+    role: [[1214, "스님"]], job: [1214, "monk"], cause: "인각사에서 눈을 감았어요. 그가 쓴 『삼국유사』 덕분에 단군 이야기가 오늘까지 전해져요.",
+    ev: [[1214, "아홉 살에 절에 들어가 공부를 시작했어요. 📿", { smart: 4 }, "monk"], [1227, "스님들이 보는 시험(승과)에서 장원했어요! 🥇", { smart: 8 }, "jangwon"],
+      [1281, "흩어진 옛이야기와 단군 신화를 모아 『삼국유사』를 쓰기 시작했어요. 📖", { smart: 10, art: 6 }]] },
+  { name: "최무선", g: 0, by: 1325, dy: 1395, cls: "gw", org: "고려", kind: "영주 마을", home: "기와집", who: "최무선",
+    role: [[1370, "화약 연구가"], [1377, "화통도감 책임자"]], cause: "화약 만드는 법을 책으로 남기고 눈을 감았어요.",
+    ev: [[1370, "왜구를 막으려면 화약이 필요하다며, 원나라 사람 이원에게 염초 만드는 법을 끈질기게 배웠어요. ⚗️", { smart: 8 }], [1377, "임금님을 설득해 화통도감을 세우고 화포 18가지를 만들었어요. 💥", { smart: 8, joy: 8 }],
+      [1380, "진포에서 화포로 왜구의 배 500척을 불태웠어요! (진포 대첩)", { joy: 15 }, "war"]] },
+  { name: "문익점", g: 0, by: 1329, dy: 1398, cls: "gw", org: "고려", kind: "강성(산청) 마을", home: "기와집", who: "문익점",
+    role: [[1360, "관리"], [1363, "사신"]], cause: "목화로 온 백성을 따뜻하게 한 사람으로 기억되며 눈을 감았어요.",
+    ev: [[1360, "과거에 급제했어요. 🎓", { smart: 6 }, "gwageo"], [1363, "원나라에 사신으로 갔어요.", { social: 4 }], [1364, "고향에 돌아오며 목화씨 몇 알을 가져왔어요. 🌱", { joy: 6 }],
+      [1365, "장인 정천익과 목화를 심었는데, 겨우 한 그루만 살아났어요. 그 씨를 소중히 받아 다시 심었어요.", { joy: -2 }], [1368, "목화가 온 마을에 퍼지고 실 뽑는 기계도 만들어 무명옷을 짓게 되었어요! ☁️", { joy: 15 }, "cotton"]] },
+  { name: "정몽주", g: 0, by: 1337, dy: 1392, cls: "gw", org: "고려", kind: "영천 마을", home: "기와집", who: "포은 정몽주",
+    role: [[1360, "관리"], [1376, "외교관·학자"]], cause: "선죽교에서 목숨을 잃었어요. ‘이 몸이 죽고 죽어 일백 번 고쳐 죽어…’ 끝까지 고려를 지킨 「단심가」가 전해져요.",
+    ev: [[1360, "과거에서 세 번 연속 1등을 했어요! 🥇", { smart: 8 }, "jangwon"], [1372, "명나라에 사신으로 가다 바다에서 배가 부서져 13일 만에 겨우 살아났어요. 🌊", { hp: -10 }],
+      [1377, "일본에 건너가 왜구에게 잡혀간 고려 사람 수백 명을 데려왔어요.", { social: 10 }], [1392, "이방원이 「하여가」로 마음을 떠보자, 「단심가」로 고려를 향한 마음을 답했어요.", { art: 6 }]] }
+];
+const figRole = S => { let r = ""; for (const [y, t] of S.fig.role) if (S.year >= y) r = t; return r; };
+function figYear(S) {
+  if (S.fig.job && S.year === S.fig.job[0]) S.job = { id: S.fig.job[1], pay: 6, years: 0 };
+  const sp = S.fig.sp;
+  if (sp && S.year === sp[1]) { S.married = true; S.partner = { name: sp[0], age: S.age + 2, g: 1 - S.g, cls: "pm", years: 0, alive: true, skin: 2 }; S.partner.look = look(S, { g: 1 - S.g, age: 30, cls: "pm", married: true, skin: 2 }); }
+  if (sp && S.year === sp[2] && S.partner) S.partner.alive = false;
+  for (const e of S.fig.ev) if (e[0] === S.year) { if (e[2]) fx(e[2]); if (e[3]) give(e[3]); log("⭐ " + e[1], true); }
+}
+
+// ---------- 나이마다 ----------
+function milestones(S) {
+  const a = S.age, y = S.year;
+  if (S.fig) figYear(S);
+  const kn = kingdomNow(S);
+  if (S.flags.kn && S.flags.kn !== kn) log(`이제 ${kn}${ro(kn, "의", "의")} 백성이에요.`, false, false, true);
+  S.flags.kn = kn;
+  if (a === 1) { give("dol"); log("이 시대에는 아기 여럿 가운데 한둘이 돌을 맞기 전에 세상을 떠났어요. 그래서 돌을 넘기면 온 집안이 기뻐했어요.", false, false, true); }
+  if (a === 6 && S.origin === "신라" && S.cls === "gw" && y < 900 && !S.fig) log(`신라는 골품제 나라예요. ${S.flags.golpum}${ro(S.flags.golpum, "은", "는")} ${S.flags.golpum === "진골" ? "높은 벼슬까지 오를 수 있어요." : "아무리 뛰어나도 6번째 벼슬(아찬)까지만 오를 수 있어요."}`, false, false, true);
+  if (!S.married && !S.flags.matchAsked && ((S.g === 1 && a >= 15) || (S.g === 0 && a >= 17)) && a <= 30 && !S.fig && !(S.job && JOB[S.job.id].vow) && chance(.5)) { S.flags.matchAsked = y; matchDlg(S, false); }
+  if (S.flags.matchAsked && S.flags.matchAsked < y - 1) S.flags.matchAsked = 0;
+  if (a === 60) { give("sixty"); fx({ joy: 8 }); log("환갑을 맞았어요! 이 시대에는 아주 드문 일이었어요. 🎉", true); }
+  if (S.flags.war && y > S.flags.war) S.flags.war = 0;
+}
+function natural(S) {
+  let inc = 0, cost = 0;
+  if (S.job) { const jb = JOB[S.job.id]; let p = S.job.pay; if (jb.vol) p = Math.round(p * (.3 + Math.random() * 1.4)); inc += p; S.job.years++; }
+  else if (S.age >= 15) inc += { gw: 40, pm: 10, cm: 3 }[S.cls] * (S.g ? .6 : 1);
+  if (S.age >= 15) cost = { gw: 25, pm: 7, cm: 2 }[S.cls] + alive().filter(k => k.age < 15).length * 2;
+  if (S.fig && S.fig.crown && S.year >= S.fig.crown) inc += 200;
+  S.money += Math.round(inc - cost);
+  if (S.money >= 1000) give("rich");
+  if (S.money < -30 && !S.flags.debt) { S.flags.debt = 1; fx({ joy: -4 }); log("빚이 늘어 곡식을 꾸어 먹었어요. 살림이 어려워요."); }
+  if (S.money >= 0) S.flags.debt = 0;
+  if (S.married && S.partner && S.partner.alive) {
+    const momAge = S.g ? S.age : S.partner.age;
+    if (momAge >= 17 && momAge <= 42 && chance(.28)) {
+      const k = addKid(); fx({ joy: 8 }); give("parent");
+      log(`${k.g ? "딸" : "아들"} ${j(k.name, "이", "가")} 태어났어요. 👶`, true);
+      if (S.g === 1) S.flags.birth = S.year;
+    }
+  }
+  if (alive().some(k => k.age >= 18) && chance(.2) && (S.flags.grand || 0) < 8) { S.flags.grand = (S.flags.grand || 0) + 1; give("grand"); fx({ joy: 6 }); log("손주가 태어났어요! 🧸"); }
+}
+function mortality(p, S, me) {
+  if (me && S.fig) return S.year >= S.fig.dy ? 1 : 0;
+  const a = p.age, cls = p.cls || S.cls;
+  let q = a === 0 ? .18 : a < 5 ? .045 : a < 15 ? .01 : a < 50 ? .012 : .012 + .016 * Math.exp((a - 50) / 10);
+  if (cls === "gw") q *= .85; if (cls === "cm") q *= 1.2;
+  if (me) { q *= 1.6 - 1.2 * S.hp / 100; if (S.ill) q *= 1.8; if (S.g === 1 && S.flags.birth === S.year) q += .015; if (S.job && JOB[S.job.id].mil) q *= 1.2; }
+  if (S.flags.war) q *= 1.6;
+  return q;
+}
+function deathCause(S) {
+  if (S.fig) return S.fig.cause;
+  const a = S.age;
+  if (a < 5) return "어린 나이에 병을 이기지 못하고 세상을 떠났어요. 이 시대에는 너무나 흔한 일이었어요.";
+  if (S.g === 1 && S.flags.birth === S.year) return "아기를 낳다가 세상을 떠났어요. 이 시대 어머니들에게 출산은 목숨을 건 일이었어요.";
+  if (S.flags.war) return "전쟁의 혼란 속에서 세상을 떠났어요.";
+  if (S.ill) return `${S.flags.cause || "병"}을 이기지 못하고 세상을 떠났어요.`;
+  if (a >= 65) return "오래도록 살다 가족들 곁에서 편안히 눈을 감았어요.";
+  return "어느 날 갑자기 병이 들어 세상을 떠났어요.";
+}
+
+// ---------- 태어나기 ----------
+const FIG_RATE = .4; // 위인 위주: 열에 네 번쯤 위인으로 태어나요
+function born(S) {
+  const fs = FIG.filter(f => f.g === S.g);
+  const fig = (/[?&]wiin/.test(location.search) || chance(FIG_RATE)) ? pick(fs) : null;
+  if (fig) { S.fig = fig; S.year = S.birthYear = fig.by; give("wiin"); for (const id of fig.skip || []) S.once["h_" + id] = 1; }
+  const y = S.year;
+  const org = fig ? fig.org : originFor(y);
+  const cls = fig ? fig.cls : wpick(["gw", "pm", "cm"], [12, 70, 18]);
+  S.origin = org; S.cls = cls; S.sur = "";
+  if (org === "신라" && cls === "gw") S.flags.golpum = fig ? fig.golpum || "진골" : chance(.4) ? "진골" : "6두품";
+  S.name = fig ? fig.name : nameFor(S.g, cls, org);
+  S.region = kingdomNow(S); S.kind = fig ? fig.kind : pick(PLACES[org] || PLACES.고려); S.skin = R(0, 4);
+  S.flags.kn = S.region;
+  const per = pick(PERS); S.per = per[0]; fx(per[1]);
+  S.money = { gw: 150, pm: 15, cm: 0 }[cls];
+  if (cls === "gw") fx({ smart: 6 }); if (cls === "cm") fx({ fit: 5, joy: -5 });
+  if (fig) fx({ smart: 10, fit: 8, social: 8, hp: 15 });
+  const momAge = R(17, 34), dadAge = momAge + R(0, 8);
+  const pj = fig && fig.fam ? fig.fam[0] : pick(PJ[cls]), mj = fig && fig.fam ? fig.fam[1] : pick(PJM[cls]);
+  S.fam = [
+    { rel: "아버지", age: dadAge, g: 0, cls, job: pj, alive: true }, { rel: "어머니", age: momAge, g: 1, cls, job: mj, alive: true },
+    { rel: "할아버지", age: dadAge + R(18, 30), g: 0, cls }, { rel: "할머니", age: dadAge + R(16, 27), g: 1, cls }
+  ];
+  for (const m of S.fam.slice(2)) { m.alive = true; for (let a = 15; a < m.age; a++) if (chance(mortality({ age: a, cls }, { year: y, flags: {}, cls }) * .8)) { m.alive = false; break; } }
+  const older = wpick([0, 1, 2, 3, 4], [30, 26, 20, 14, 10]), lost = older ? R(0, Math.min(2, older)) : 0;
+  const home = fig ? fig.home : { gw: "기와집", pm: "초가집", cm: "주인집 행랑채" }[cls];
+  S.cert = { older, lost, home, momAge, dadAge, pj, mj };
+  S.look = look(S, S);
+  log(`${y}년${fig && fig.approx ? "쯤" : ""}, ${S.region} ${S.kind}의 ${clsName(S)} 집안 ${home}에서 ${S.g ? "딸" : "아들"}로 태어났어요. 이름은 ${S.name}.`, true);
+  log(`아버지 ${dadAge}세(${pj}), 어머니 ${momAge}세(${mj}).${older ? ` 위로 형제가 ${older}명 있었지만 ${lost ? `${lost}명은 어려서 세상을 떠났어요.` : "모두 무사히 자라고 있어요."}` : " 첫째예요."}`);
+  log(`${per[0]} 아이예요.`);
+  if (fig) log(`⭐ 이 아기는 훗날 ‘${fig.who}’${ro(fig.who, "이라고", "라고")} 불리게 돼요. 실제 있었던 일들이 그 해에 찾아와요.`, true);
+  else log("이번 삶은 보통 사람이에요. 대신 살다 보면 이 시대의 위인들을 만날 수 있어요! 🤝", false, false, true);
+  const gone = S.fam.slice(2).filter(m => !m.alive).map(m => m.rel);
+  if (gone.length) log(`${gone.join("·")}는 내가 태어나기 전에 세상을 떠나셨어요.`);
+}
+function cert(S) {
+  const c = S.cert, y = S.year, f = S.fig;
+  return [
+    ["이름", S.name + (f ? ` <small>훗날 ‘${f.who}’</small>` : "")], ["성별", S.g ? "여자" : "남자"],
+    ["태어난 해", `${y}년${f && f.approx ? " 무렵 <small>(정확한 해는 기록이 없어 대략이에요)</small>" : ""}`], ["나라", S.region],
+    ["신분", clsName(S) + ` <small>${{ gw: "나라를 이끄는 귀족 집안", pm: "농사·고기잡이·장사를 하는 백성", cm: "주인집에 매여 일하는 신분" }[S.cls]}</small>`],
+    ["태어난 곳", S.kind], ["집", c.home], ["부모님", `아버지 ${c.dadAge}세 · ${c.pj}<br>어머니 ${c.momAge}세 · ${c.mj}`],
+    ["형제", c.older ? `위로 ${c.older}명${c.lost ? ` (그중 ${c.lost}명은 어려서 떠남)` : ""}` : "첫째"], ["성격", S.per],
+    ["기대수명", `약 35세 <small>(아기 때 떠나는 아이가 많아서 낮아요)</small>`],
+    f ? ["운명 ⭐", `<b>위인의 삶!</b> 실제 있었던 일들이 그 해에 찾아와요. 사이사이 할 일을 고르며 살아요.`] : ["운명", "보통 사람의 삶 <small>(열에 네 번쯤은 위인으로 태어나요. 보통 사람도 위인을 만날 수 있어요)</small>"]
+  ];
+}
+
+// ---------- 그림 ----------
+const SKY = { home: ["#A9D3F0", "#F0EAD8"], field: ["#9CD0F2", "#EAF2D8"], market: ["#F5C99A", "#F8EBD6"], office: ["#A8C8EC", "#ECE7DA"], sea: ["#8CC7EE", "#D9EEF5"], temple: ["#B5D8EE", "#F2EDDC"], palace: ["#A8C2EA", "#EFE6D2"], war: ["#8A8A92", "#C9B8A8"] };
+function place(S) {
+  if (S.flags.war) return "war";
+  if (S.fig && S.fig.crown && S.year >= S.fig.crown) return "palace";
+  if (S.age <= 6) return S.fig && S.fig.home === "왕궁" ? "palace" : "home";
+  if (S.job) return JOB[S.job.id].pl;
+  return S.cls === "gw" ? "home" : S.age <= 14 ? "home" : "field";
+}
+function backdrop(pl, r, S) {
+  const tile = (x, y, w) => { r(x - 3, y, w + 6, 2, "#4A4E58"); r(x - 2, y + 2, w + 4, 2, "#5C616C"); };
+  const giwa = (x, y, w, h) => { tile(x, y, w); r(x, y + 4, w, h, "#F1ECDF"); for (let i = x; i < x + w; i += 6) r(i, y + 4, 1, h, "#8B5E3C"); r(x + w / 2 - 3, y + 4 + h - 8, 6, 8, "#A0784E"); };
+  const choga = (x, y, w, h) => { r(x - 2, y, w + 4, 4, "#D9B55C"); r(x, y - 2, w, 2, "#C9A24A"); r(x, y + 4, w, h, "#C9A57C"); r(x + w / 2 - 3, y + 4 + h - 8, 6, 8, "#7A5A3A"); };
+  const pagoda = (x, y) => { for (let i = 0; i < 5; i++) { r(x - 6 + i, y + i * 6, 16 - i * 2, 2, "#7A7F8C"); r(x - 3 + i, y + 2 + i * 6, 10 - i * 2, 4, "#B5AC96"); } r(x + 1, y - 4, 2, 4, "#E8B931"); };
+  if (pl === "home") { if (S.cls === "gw") giwa(10, 28, 36, 16); else choga(12, 32, 32, 12); r(92, 30, 2, 22, "#7A5236"); r(86, 22, 14, 10, "#4E9A5E"); }
+  else if (pl === "field") { for (let i = 0; i < 6; i++) r(0, 44 + i * 1.4, 56, 1, i % 2 ? "#8CC063" : "#5E9A46"); choga(94, 34, 24, 10); }
+  else if (pl === "market") { for (let i = 0; i < 3; i++) { r(4 + i * 18, 34, 16, 2, "#F4F1E8"); r(5 + i * 18, 36, 1, 16, "#7A5236"); r(18 + i * 18, 36, 1, 16, "#7A5236"); r(6 + i * 18, 44, 12, 3, "#9C6B3C"); } r(96, 40, 8, 10, "#5BA59A"); r(98, 38, 4, 2, "#5BA59A"); }
+  else if (pl === "office") { r(14, 30, 30, 22, "#F1ECDF"); tile(14, 26, 30); for (let x = 16; x < 44; x += 8) r(x, 30, 2, 22, "#B23A30"); }
+  else if (pl === "palace") { r(8, 30, 50, 22, "#F1ECDF"); tile(8, 26, 50); tile(16, 18, 34); r(18, 22, 30, 4, "#F1ECDF"); for (let x = 10; x < 58; x += 8) r(x, 30, 2, 22, "#B23A30"); r(28, 40, 10, 12, "#6B3A22"); r(100, 14, 1, 38, "#7A5236"); r(101, 14, 9, 6, "#C9343C"); }
+  else if (pl === "temple") { pagoda(30, 18); giwa(80, 30, 36, 14); }
+  else if (pl === "sea") { r(0, 40, 128, 12, "#4F9CC7"); for (let x = 0; x < 128; x += 9) r(x, 42 + (x % 3), 5, 1, "#BFE3F2"); r(14, 36, 24, 4, "#8B5E3C"); r(25, 22, 1, 14, "#5A3A28"); r(19, 24, 13, 10, "#F4F1E8"); }
+  else if (pl === "war") { r(60, 24, 60, 28, "#9A968C"); for (let i = 60; i < 120; i += 6) r(i, 20, 3, 4, "#9A968C"); r(84, 38, 12, 14, "#3A2A1E"); for (let i = 0; i < 6; i++) r(20 + i * 3, 10 + i * 3, 4, 3, "#7B7B82"); r(30, 30, 1, 14, "#5A3A28"); r(31, 30, 6, 4, "#C9343C"); }
+}
+
+LH.start({
+  key: "samguk-life", title: "삼국·고려 위인 인생 시뮬레이터", lead: "삼국 시대부터 고려 말까지, 열에 네 번은 위인으로 태어나요.",
+  intro: "성별만 고르면 태어난 해·나라·집안은 무작위예요.<br>열에 네 번쯤은 광개토대왕·김유신·선덕여왕·장보고·강감찬 같은 <b>위인</b>으로 태어나, 실제 있었던 일을 그 해에 겪어요.<br>보통 사람으로 태어나도 살다 보면 위인을 만나요!",
+  years: [300, 1350], theme: { bg: "#2E2A3E", panel: "#FBF6EA", ink: "#2A211C", soft: "#EFE6D2", mute: "#7A6A5A", acc: "#A8323E", acc2: "#C9A227", head: "Yeon Sung", body: "Gowun Batang", leadC: "#E6DCCB",
+    pattern: "radial-gradient(circle at 15% 0%,rgb(201 162 39 / .14),transparent 40%),repeating-linear-gradient(90deg,rgb(255 255 255 / .025) 0 2px,transparent 2px 12px),#2E2A3E" },
+  certTitle: "출생 기록", certNote: "위인의 삶은 기록에 남은 실제 일들을 따라가요. 기록이 없는 부분은 대략으로 두었어요.",
+  eraOf, money: NY, ach: ACH, events: EV, bad: BAD, hist: HIST, badRate: .05, life: LIFE,
+  quiet: ["별일 없이 농사철이 지나갔어요.", "조용히 한 해가 흘렀어요.", "씨 뿌리고 거두며 한 해를 보냈어요."],
+  born, cert, acts, milestones, natural, mortality, deathCause, look, place, backdrop, sky: SKY,
+  ground: pl => pl === "war" ? "#7A6A58" : pl === "sea" ? "#D9C79A" : pl === "palace" ? "#C9B896" : "#7DB86A",
+  lifeExp: () => 35, kidName: (S, g) => pick(KIDN[g]),
+  spouseWord: S => S.g ? "남편" : "아내",
+  preview: g => look({ year: 600, flags: {}, married: false, cls: "gw" }, { g, age: 10, cls: "gw", skin: 1 }),
+  stage: S => {
+    const a = S.age;
+    if (S.fig && figRole(S) && (a > 10 || figRole(S).match(/왕자|공주|왕족/))) return `⭐ ${figRole(S)}`;
+    if (a <= 2) return "아기";
+    if (a <= 7) return "꼬마";
+    if (S.job) return jobName(S);
+    if (S.ach.includes("hwarang") && a <= 20) return "화랑";
+    if (a <= 14) return "아이";
+    if (!S.married) return S.g ? "처녀" : "총각";
+    return a >= 60 ? (S.g ? "할머니" : "할아버지") : S.cls === "gw" ? "귀족" : "농사꾼";
+  },
+  chips: S => [
+    S.fig ? `⭐ 훗날의 ${S.fig.who}` : null,
+    `🏯 ${kingdomNow(S)}`, clsName(S), `📍 ${S.kind}`,
+    { t: `💰 ${NY(S.money)}`, cls: S.money < 0 ? "neg" : "" },
+    S.job ? `${JOB[S.job.id].i} ${jobName(S)}` : null,
+    S.ill ? { t: "🤒 병을 앓는 중 · 약초가 필요해요", cls: "neg" } : null,
+    S.flags.war ? { t: "⚔️ 전쟁 중", cls: "neg" } : null
+  ],
+  endTitle: S => S.fig ? `위인 ${S.fig.who}의 삶` : S.ach.includes("meet3") ? "여러 위인과 함께한 삶" : S.ach.includes("high") ? "재상에 오른 삶" : S.ach.includes("general") ? "장군이 된 삶" : S.ach.includes("freed") ? "스스로 자유를 얻은 삶" : S.age < 5 ? "짧게 머물다 간 삶" : S.kids.length >= 4 ? "많은 자식을 키운 삶" : "옛 나라를 살아 낸 한 사람의 삶",
+  pastInfo: S => `${S.fig ? "⭐ " + S.fig.who : clsName(S)} · ${S.job ? jobName(S) : "-"}`
+});
+}
+</script>
+<script src="../common/ux.js"></script>
+</body>
+</html>

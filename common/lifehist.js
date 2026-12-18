@@ -361,7 +361,7 @@ function monthStep(after) {
   });
 }
 // 나이·시대·병·신분에 따른 한 해 사망 확률 (설정이 정함)
-function mort(p, me) { return Math.min(.95, cfg.mortality(p, S, me)); }
+function mort(p, me) { const q = cfg.mortality(p, S, me); return q >= 1 ? 1 : Math.min(.95, q); }
 function yearly() {
   const a = S.age;
   if (a > 40 && chance(.5)) fx({ hp: -1 });

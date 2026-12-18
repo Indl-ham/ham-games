@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>해와 그림자</title>
+<meta name="claude:search" content="하루 동안 태양의 위치(동쪽·남쪽·서쪽, 태양 고도)에 따라 막대 그림자의 방향과 길이가 어떻게 바뀌는지 알아보는 과학 게임입니다. 해와 그림자를 보고 시각 맞히기, 알맞은 그림자 고르기, 그림자를 보고 해 놓기, 개념 문제가 나오며 1~6모둠이 겨룹니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 맑은 날 운동장. 하늘을 가로지르는 해의 길이 주인공 */
+:root{
+  --bg:#EAF4FB;--panel:#FFFFFF;--ink:#20364A;--muted:#5C7184;--line:#C9DDEB;--acc:#F08A24;
+  --sun:#FFC83A;--grass:#BFE29A;--ok:#1C8A55;--no:#C8433A;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+main{max-width:1160px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:18px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:16px 0 8px}.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}
+@media(max-width:860px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:18px Jua,sans-serif;color:var(--ink);width:100%;padding:8px 0}
+.demo svg{width:100%;height:auto;display:block;border-radius:14px}
+.demo input{width:100%;accent-color:var(--acc);margin-top:10px}
+.demo .t{font-family:Jua,sans-serif;text-align:center;font-size:20px}
+
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.tm{border-radius:12px;padding:4px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:17px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.scene{border-radius:20px;overflow:hidden;border:2px solid var(--line);background:#fff}
+.scene svg{display:block;width:100%;height:auto}
+.dot{cursor:pointer}
+.dot circle{transition:r .1s}
+.dot:hover circle.ring,.dot:focus-visible circle.ring{stroke:var(--acc);stroke-width:4}
+.dot:focus{outline:none}
+.who{color:var(--muted)}
+.q{font-family:Jua,sans-serif;font-size:clamp(22px,2.8vw,28px);line-height:1.4;margin:4px 0 12px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choices button{font-size:21px;min-height:58px}
+.choices.pics button{padding:4px;min-height:0}
+.choices.pics svg{display:block;width:100%;height:auto;border-radius:8px}
+.choices button.right{background:#D8F1E4;border-color:var(--ok);border-width:3px}
+.choices button.wrong{background:#FADBD7;border-color:var(--no);border-width:3px}
+.choices button:disabled{opacity:1}
+.fb{min-height:60px;margin-top:12px}
+.fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:2px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)}
+.rank .n{font-family:Jua,sans-serif;font-size:24px}
+.rank .nm{font-family:Jua,sans-serif;font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>해와 그림자</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">모둠마다 몇 문제?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">관찰 시작</button></div>
+    </div>
+    <div class="box demo">
+      <div class="lab">먼저 살펴봐요: 막대를 움직여 시각을 바꿔요</div>
+      <div id="demo"></div>
+      <input type="range" id="demoT" min="7" max="17" step=".25" value="9" aria-label="시각">
+      <div class="t" id="demoTxt"></div>
+      <p style="color:var(--muted);margin:8px 0 0;font-size:16px">우리는 남쪽을 보고 서 있어요. 해는 동쪽(왼쪽)에서 떠서 남쪽 하늘 높이 지나 서쪽(오른쪽)으로 져요. 그림자는 늘 해의 반대쪽에 생기고, 해가 높을수록 짧아져요.</p>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="stage">
+      <div class="scene" id="scene"></div>
+      <div>
+        <div class="who" id="who"></div>
+        <div class="q" id="q"></div>
+        <div class="choices" id="choices"></div>
+        <div class="fb" id="fb"></div>
+        <div class="ctl"><button class="main" id="nextBtn" hidden>다음</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="jua" style="font-size:20px;color:var(--muted)">해시계 박사</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+/* 봄·가을 무렵 우리나라의 해: 6시 동쪽에서 떠서 12시 남쪽 약 53°, 18시 서쪽으로 짐 (단순화) */
+const sunAt = t => ({ az: 90 + (t - 6) / 12 * 180, alt: 53 * Math.sin(Math.PI * (t - 6) / 12) });
+const timeTxt = t => { const h = Math.floor(t), m = Math.round((t - h) * 60); const ap = h < 12 ? "오전" : h === 12 ? "낮" : "오후"; const hh = h > 12 ? h - 12 : h; return `${ap} ${hh}시${m ? ` ${m}분` : ""}`; };
+/* 3차원 → 화면: x 서쪽+, y 북쪽+, z 위. 관찰자 뒤(북쪽)에서 남쪽을 바라본 모습 */
+const W = 600, H = 420, CX = 300, GY = 280, R = 240;
+const proj = (x, y, z) => [CX + x * R, GY + y * R * .4 - z * R * .9]; // 북쪽이 앞(아래), 남쪽이 뒤(위)
+const sunVec = ({ az, alt }) => { const a = az * Math.PI / 180, h = alt * Math.PI / 180; return [-Math.sin(a) * Math.cos(h), Math.cos(a) * Math.cos(h), Math.sin(h)]; };
+const POLE = .28;
+function shadowTip(s) { const [x, y, z] = sunVec(s); const k = POLE / Math.max(.05, z); return [-x * k, -y * k]; }
+function sceneSvg(o) {
+  // o: { t (해 위치), shadow:{t}, showSun, dots:bool, picked, ans, small }
+  const s = o.t != null ? sunAt(o.t) : null, tint = o.t == null ? 0 : Math.abs(o.t - 12) / 6;
+  const top = `hsl(${205 - tint * 10} 85% ${78 - tint * 6}%)`, bottom = `hsl(${40 - tint * 10} 95% ${92 - tint * 8}%)`;
+  const id = "g" + Math.random().toString(36).slice(2, 7);
+  let g = `<svg viewBox="${o.small ? "60 140 480 240" : `0 0 ${W} ${H}`}" role="img" aria-label="${esc(o.label || "운동장 그림")}">
+  <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#${id})"/>`;
+  if (!o.small) {
+    // 하늘 반구 (해는 이 둥근 하늘 면을 따라 움직여요)
+    g += `<path d="M${CX - R} ${GY} A${R} ${R * .92} 0 0 1 ${CX + R} ${GY} A${R} ${R * .4} 0 0 1 ${CX - R} ${GY}Z" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>`;
+    // 해의 길
+    let d = ""; for (let t = 6; t <= 18.01; t += .25) { const [x, y, z] = sunVec(sunAt(t)), [px, py] = proj(x * .95, y * .95, z * .95); d += (t === 6 ? "M" : "L") + px.toFixed(1) + " " + py.toFixed(1); }
+    g += `<path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".9"/>`;
+  }
+  // 땅
+  g += `<ellipse cx="${CX}" cy="${GY}" rx="${R}" ry="${R * .4}" fill="var(--grass)" stroke="#8DBA63" stroke-width="3"/>`;
+  g += `<ellipse cx="${CX}" cy="${GY}" rx="${R * .55}" ry="${R * .4 * .55}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="6 8"/>`;
+  const lab = (txt, x, y) => `<text x="${x}" y="${y}" font-family="Jua" font-size="${o.small ? 26 : 20}" fill="#20364A" text-anchor="middle">${txt}</text>`;
+  g += lab("남", CX, GY - R * .4 - 8) + lab("북", CX, GY + R * .4 + 26) + lab("동", CX - R - 22, GY + 7) + lab("서", CX + R + 22, GY + 7);
+  // 그림자
+  const sh = o.shadow != null ? sunAt(o.shadow) : s;
+  if (sh && sh.alt > 1) { const [tx, ty] = shadowTip(sh), [ax, ay] = proj(0, 0, 0), [bx, by] = proj(tx, ty, 0); g += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="rgb(30 45 70 / .55)" stroke-width="${o.small ? 12 : 9}" stroke-linecap="round"/>`; }
+  // 막대
+  const [p0x, p0y] = proj(0, 0, 0), [p1x, p1y] = proj(0, 0, POLE);
+  g += `<line x1="${p0x}" y1="${p0y}" x2="${p1x}" y2="${p1y}" stroke="#7A4A22" stroke-width="${o.small ? 9 : 7}" stroke-linecap="round"/><circle cx="${p1x}" cy="${p1y}" r="${o.small ? 7 : 5}" fill="#E0453B"/>`;
+  // 해
+  if (s && o.showSun !== false) { const [x, y, z] = sunVec(s), [px, py] = proj(x * .95, y * .95, z * .95); g += sunG(px, py, o.small ? 26 : 22); }
+  // 해 놓기 점
+  if (o.dots) {
+    for (let t = 7; t <= 17; t++) {
+      const [x, y, z] = sunVec(sunAt(t)), [px, py] = proj(x * .95, y * .95, z * .95);
+      const st = o.ans === t ? "right" : o.picked === t ? "wrong" : "";
+      g += `<g class="dot" data-t="${t}" tabindex="${o.locked ? -1 : 0}" role="button" aria-label="${timeTxt(t)} 자리">${st === "right" ? sunG(px, py, 22) : st === "wrong" ? `<circle cx="${px}" cy="${py}" r="18" fill="#FADBD7" stroke="#C8433A" stroke-width="3"/>` : ""}<circle class="ring" cx="${px}" cy="${py}" r="16" fill="rgb(255 255 255 / .55)" stroke="#fff" stroke-width="2.5"/></g>`;
+    }
+  }
+  return g + `</svg>`;
+}
+function sunG(x, y, r) {
+  let rays = ""; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; rays += `<line x1="${x + Math.cos(a) * (r + 4)}" y1="${y + Math.sin(a) * (r + 4)}" x2="${x + Math.cos(a) * (r + 12)}" y2="${y + Math.sin(a) * (r + 12)}" stroke="#F5A623" stroke-width="3" stroke-linecap="round"/>`; }
+  return `<g>${rays}<circle cx="${x}" cy="${y}" r="${r}" fill="var(--sun)" stroke="#F5A623" stroke-width="3"/></g>`;
+}
+
+const TIMES = [8, 10, 12, 14, 16];
+const CONCEPT = [
+  ["하루 중 막대 그림자가 가장 짧을 때는?", ["낮 12시 무렵", "오전 8시 무렵", "오후 4시 무렵", "해가 질 때"], "해가 남쪽 하늘에서 가장 높이 뜨는 낮 12시 무렵(남중)에 그림자가 가장 짧아요."],
+  ["해가 동쪽 하늘에 있을 때 막대 그림자는 어느 쪽으로 생길까요?", ["서쪽", "동쪽", "남쪽", "생기지 않음"], "그림자는 해의 반대쪽에 생겨요. 해가 동쪽이면 그림자는 서쪽이에요."],
+  ["오후에 해가 서쪽으로 갈수록 그림자는 어떻게 될까요?", ["점점 길어져요", "점점 짧아져요", "그대로예요", "없어져요"], "해의 높이(태양 고도)가 낮아질수록 그림자는 길어져요."],
+  ["낮 12시 무렵 막대 그림자는 어느 쪽을 가리킬까요?", ["북쪽", "남쪽", "동쪽", "서쪽"], "낮 12시 무렵 해는 남쪽 하늘에 있으니 그림자는 북쪽을 가리켜요."],
+  ["해가 높이 떠 있을수록 그림자의 길이는?", ["짧아져요", "길어져요", "같아요", "두 개가 돼요"], "태양 고도가 높을수록 그림자는 짧아요."],
+  ["하루 동안 해는 어떻게 움직이는 것처럼 보일까요?", ["동쪽 → 남쪽 → 서쪽", "서쪽 → 남쪽 → 동쪽", "북쪽 → 남쪽", "제자리에 있어요"], "해는 동쪽에서 떠서 남쪽 하늘을 지나 서쪽으로 지는 것처럼 보여요."],
+  ["하루 동안 그림자의 방향은 어떻게 바뀔까요?", ["서쪽 → 북쪽 → 동쪽", "동쪽 → 북쪽 → 서쪽", "남쪽 → 동쪽 → 북쪽", "바뀌지 않아요"], "해가 동→남→서로 움직이니, 그 반대쪽인 그림자는 서→북→동으로 움직여요."],
+];
+
+let setup = { n: 4, names: [], per: 4 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+
+function makeQ(kindHint) {
+  const kind = kindHint || pick(["time", "time", "shadow", "shadow", "sun", "sun", "concept"]);
+  if (kind === "time") { const t = pick(TIMES); return { kind, t, q: "해와 그림자를 보고, 지금은 몇 시쯤인지 골라요.", opts: TIMES.filter(x => x !== t).sort(() => Math.random() - .5).slice(0, 3).concat(t).sort((a, b) => a - b).map(x => ({ v: x, t: timeTxt(x) })), ans: t, tip: `${timeTxt(t)}에는 해가 ${t < 12 ? "동쪽" : t > 12 ? "서쪽" : "남쪽"} 하늘${t === 12 ? " 가장 높은 곳" : ""}에 있어서 그림자가 ${t < 12 ? "서쪽" : t > 12 ? "동쪽" : "북쪽"}으로 ${t === 12 ? "가장 짧게" : Math.abs(t - 12) >= 4 ? "길게" : "조금 길게"} 생겨요.` }; }
+  if (kind === "shadow") {
+    const T = [8, 9, 10, 12, 14, 15, 16], t = pick(T), mirror = 24 - t;
+    const opts = shuffle([t, ...(mirror !== t ? [mirror] : []), ...shuffle(T.filter(x => x !== t && x !== mirror))].slice(0, 4));
+    return { kind, t, q: "해가 이 자리에 있어요. 막대 그림자는 어떤 모양일까요?", opts: opts.map(x => ({ v: x })), ans: t, tip: `그림자는 해의 반대쪽에 생기고, 해가 높을수록 짧아요.` };
+  }
+  if (kind === "sun") { const t = 7 + rnd(11); return { kind, t, q: "그림자를 보고, 해가 있어야 할 자리를 하늘에서 눌러요.", ans: t, tip: `해는 그림자의 반대쪽에 있어요. ${timeTxt(t)} 무렵의 해예요.` }; }
+  const c = pick(CONCEPT); return { kind: "concept", q: c[0], opts: shuffle(c[1].map((t, i) => ({ v: i, t }))), ans: 0, tip: c[2], t: 12 };
+}
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("qBtns", [[3, "3문제"], [4, "4문제"], [6, "6문제"]], "per");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+  drawDemo();
+}
+function drawDemo() { const t = +$("demoT").value; $("demo").innerHTML = sceneSvg({ t, label: `${timeTxt(t)}의 해와 그림자` }); $("demoTxt").textContent = `${timeTxt(t)} · 해의 높이 약 ${Math.round(sunAt(t).alt)}°`; }
+$("demoT").oninput = drawDemo;
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })), k: 0, total: setup.n * setup.per, last: null };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newQ() { let Q; do Q = makeQ(); while (Q.kind === G.last && Math.random() < .7); G.last = Q.kind; G.Q = Q; G.res = null; G.picked = null; render(); }
+function render() {
+  const t = team(), Q = G.Q;
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span> 차례 · ${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째`;
+  $("q").textContent = Q.q;
+  if (Q.kind === "time") $("scene").innerHTML = sceneSvg({ t: Q.t, label: "해와 그림자" });
+  else if (Q.kind === "shadow") $("scene").innerHTML = sceneSvg({ t: Q.t, shadow: G.res ? Q.t : -1, label: "해의 위치" });
+  else if (Q.kind === "sun") $("scene").innerHTML = sceneSvg({ t: null, shadow: Q.t, dots: true, picked: G.picked, ans: G.res ? Q.ans : null, locked: !!G.res, label: "그림자와 해 자리" });
+  else $("scene").innerHTML = sceneSvg({ t: 12, label: "운동장" });
+  const cls = (v, i) => !G.res ? "" : v === Q.ans ? "right" : i === G.picked ? "wrong" : "";
+  if (Q.kind === "sun") $("choices").innerHTML = "";
+  else if (Q.kind === "shadow") { $("choices").className = "choices pics"; $("choices").innerHTML = Q.opts.map((o, i) => `<button data-o="${i}" class="${cls(o.v, i)}" ${G.res ? "disabled" : ""} aria-label="${i + 1}번 그림자">${sceneSvg({ t: o.v, showSun: false, small: true, label: `${i + 1}번 그림자` })}</button>`).join(""); }
+  else { $("choices").className = "choices"; $("choices").innerHTML = Q.opts.map((o, i) => `<button data-o="${i}" class="${cls(o.v, i)}" ${G.res ? "disabled" : ""}>${esc(o.t)}</button>`).join(""); }
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 문제");
+  $("fb").innerHTML = !G.res ? "" : (G.res === "ok" ? `<h2 class="ok">정답! +1</h2>` : `<h2 class="no">아쉬워요</h2>`) + `<p>${esc(Q.tip)}</p>`;
+}
+function judge(ok) { G.res = ok ? "ok" : "no"; if (ok) { team().score++; tone(660); setTimeout(() => tone(990), 110); } else tone(180, .3, "square"); render(); $("nextBtn").focus(); }
+$("choices").onclick = e => { const b = e.target.closest("button[data-o]"); if (!b || G.res) return; G.picked = +b.dataset.o; judge(G.Q.opts[G.picked].v === G.Q.ans); };
+$("scene").onclick = e => {
+  const d = e.target.closest(".dot"); if (!d || !G || G.res || G.Q.kind !== "sun") return;
+  const t = +d.dataset.t; G.picked = t; judge(Math.abs(t - G.Q.ans) <= 0);
+};
+$("scene").onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest?.(".dot")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
+function next() { G.k++; if (G.k >= G.total) return finish(); newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score} / ${setup.per}점` : tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie || G.tm.length === 1 ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span class="jua" style="font-size:22px">${t.score} / ${setup.per}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

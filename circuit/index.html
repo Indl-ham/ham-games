@@ -53,13 +53,18 @@ input{font:inherit}
 .cell{cursor:pointer}
 .cell:focus{outline:none}
 .cell:focus-visible .bgt{stroke:var(--acc);stroke-width:5}
-.cell .bgt{fill:var(--tile);stroke:#D5DEE3;stroke-width:1.5}
+.cell .bgt{fill:url(#tileG);stroke:#C9C2B2;stroke-width:1.5}
+.cell .screw{fill:#B9B2A2}
 .cell.fixed{cursor:default}
 .cell .rot{transition:transform .18s ease-out;transform-box:view-box}
-.wire{stroke:var(--copper);stroke-width:14;stroke-linecap:round;fill:none}
-.wire-in{stroke:#E59A62;stroke-width:5;stroke-linecap:round;fill:none}
-.live .wire{stroke:var(--live)}
-.live .wire-in{stroke:#FFF1B8}
+.wire-o{stroke:#5A1F1A;stroke-width:17;stroke-linecap:round;fill:none}
+.wire{stroke:#D9483B;stroke-width:12;stroke-linecap:round;fill:none}
+.wire-in{stroke:rgb(255 255 255 / .35);stroke-width:3;stroke-linecap:round;fill:none;transform:translate(-2px,-2px)}
+.flow{stroke:#FFE14D;stroke-width:4;stroke-linecap:round;fill:none;stroke-dasharray:5 11;opacity:0}
+.live .flow{opacity:1;animation:flow .6s linear infinite}
+.live .wire{stroke:#F0663A}
+@keyframes flow{to{stroke-dashoffset:-16}}
+.term{fill:url(#metalG);stroke:#6F7A80;stroke-width:1}
 .side{display:flex;flex-direction:column;gap:12px}
 .who{font-size:24px}
 .who small{display:block;font-family:"Gowun Dodum",sans-serif;font-size:16px;color:var(--muted)}
@@ -260,25 +265,55 @@ function runTick() { clearInterval(tick); tick = setInterval(() => { if (G && !G
 
 const S = 80; // 칸 크기
 function pieceSvg(g) {
-  const c = S / 2, arms = DIRS.filter(d => g.m & d[2]).map(([dx, dy]) => `M${c} ${c}L${c + dx * c} ${c + dy * c}`).join("");
+  const c = S / 2, dirs = DIRS.filter(d => g.m & d[2]);
   if (g.kind === "empty") return "";
-  let h = `<path class="wire" d="${arms}"/><path class="wire-in" d="${arms}"/>`;
-  if (g.m === 3 || g.m === 6 || g.m === 12 || g.m === 9) h += `<circle cx="${c}" cy="${c}" r="7" fill="var(--copper)"/>`;
+  const arms = dirs.map(([dx, dy]) => `M${c} ${c}L${c + dx * (c - 4)} ${c + dy * (c - 4)}`).join("");
+  let h = `<path class="wire-o" d="${arms}"/><path class="wire" d="${arms}"/><path class="wire-in" d="${arms}"/><path class="flow" d="${arms}"/>`;
+  if (g.m === 3 || g.m === 6 || g.m === 12 || g.m === 9) h += `<circle cx="${c}" cy="${c}" r="8" fill="#D9483B" stroke="#5A1F1A" stroke-width="2.5"/>`;
+  // 칸 가장자리의 금속 단자
+  h += dirs.map(([dx, dy]) => dx ? `<rect class="term" x="${dx > 0 ? S - 10 : 2}" y="${c - 9}" width="8" height="18" rx="2"/>` : `<rect class="term" x="${c - 9}" y="${dy > 0 ? S - 10 : 2}" width="18" height="8" rx="2"/>`).join("");
   return h;
 }
+const DEFS = `<defs>
+  <linearGradient id="tileG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF8F1"/><stop offset="1" stop-color="#ECE6D9"/></linearGradient>
+  <linearGradient id="metalG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6F7"/><stop offset=".5" stop-color="#AEB7BD"/><stop offset="1" stop-color="#E3E7EA"/></linearGradient>
+  <linearGradient id="batG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A5560"/><stop offset=".35" stop-color="#1D252B"/><stop offset="1" stop-color="#2E373E"/></linearGradient>
+  <linearGradient id="goldG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".45" stop-color="#D9A12B"/><stop offset="1" stop-color="#F2C35A"/></linearGradient>
+  <linearGradient id="woodG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8CFA2"/><stop offset="1" stop-color="#CFAE78"/></linearGradient>
+  <radialGradient id="glassG" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#E4EEF3"/><stop offset="1" stop-color="#BFD0D9"/></radialGradient>
+</defs>`;
 function partSvg(g, x, y) {
   const c = S / 2, horiz = g.m === 10;
   const tr = horiz ? "" : `transform="rotate(90 ${c} ${c})"`;
   if (g.kind === "battery") {
-    return `<g ${tr}><rect x="12" y="22" width="56" height="36" rx="7" fill="#2F3E48"/><rect x="44" y="22" width="24" height="36" rx="7" fill="#E0453B"/><rect x="44" y="22" width="8" height="36" fill="#E0453B"/><rect x="68" y="33" width="6" height="14" rx="2" fill="#E0453B"/>
-</g>${horiz ? `<text x="57" y="47" font-size="18" text-anchor="middle" fill="#fff" font-family="Jua">＋</text><text x="27" y="47" font-size="18" text-anchor="middle" fill="#fff" font-family="Jua">－</text>`
-      : `<text x="40" y="64" font-size="18" text-anchor="middle" fill="#fff" font-family="Jua">＋</text><text x="40" y="34" font-size="18" text-anchor="middle" fill="#fff" font-family="Jua">－</text>`}`;
+    // 전지 끼우개 위의 건전지 (오른쪽이 +극)
+    const body = `<g ${tr}><rect x="5" y="19" width="70" height="42" rx="7" fill="#37444D" stroke="#1E2B33" stroke-width="2"/>
+      <path d="M10 30 q3 -3 6 0 t6 0 M10 50 q3 -3 6 0 t6 0" stroke="#AEB7BD" stroke-width="2" fill="none"/>
+      <rect x="14" y="26" width="48" height="28" rx="5" fill="url(#batG)"/><rect x="47" y="26" width="15" height="28" fill="url(#goldG)"/>
+      <rect x="62" y="33" width="6" height="14" rx="2" fill="url(#metalG)" stroke="#6F7A80"/>
+      <rect x="16" y="29" width="44" height="4" rx="2" fill="#fff" opacity=".18"/></g>`;
+    const t = (tx, ty, v, col, sz = 15) => `<text x="${tx}" y="${ty}" font-size="${sz}" text-anchor="middle" fill="${col}" font-family="Jua">${v}</text>`;
+    return body + (horiz ? t(55, 46, "+", "#3B2A06", 17) + t(24, 46, "−", "#fff", 17) + t(36, 45, "1.5V", "#fff", 9)
+                         : t(40, 60, "+", "#3B2A06", 17) + t(40, 28, "−", "#fff", 17) + t(40, 43, "1.5V", "#fff", 9));
   }
   if (g.kind === "bulb") {
-    return `<g ${tr}><circle cx="${c}" cy="${c}" r="20" class="bulbGlass" fill="#EEF3F6" stroke="#9AA9B3" stroke-width="3"/><path d="M${c - 8} ${c + 4}l4 -10l4 10l4 -10l4 10" fill="none" stroke="#8F4A20" stroke-width="2.5"/></g>`;
+    // 전구 끼우개(소켓)에 꽂힌 꼬마전구
+    return `<g ${tr}><rect x="15" y="15" width="50" height="50" rx="12" fill="#F7F4EC" stroke="#A9A291" stroke-width="2"/>
+      <circle cx="21" cy="${c}" r="3.5" class="term"/><circle cx="59" cy="${c}" r="3.5" class="term"/>
+      <circle cx="${c}" cy="${c}" r="19" fill="url(#metalG)" stroke="#6F7A80" stroke-width="1.5"/>
+      <circle cx="${c}" cy="${c}" r="15" class="bulbGlass" fill="url(#glassG)" stroke="#9AAAB4" stroke-width="1.5"/>
+      <path d="M${c - 7} ${c + 3} q1.75 -7 3.5 0 t3.5 0 t3.5 0 t3.5 0" fill="none" stroke="#7A3E16" stroke-width="2"/>
+      <path d="M${c - 7} ${c + 3}v6M${c + 7} ${c + 3}v6" stroke="#7A3E16" stroke-width="1.5"/>
+      <ellipse cx="${c - 6}" cy="${c - 7}" rx="4" ry="2.5" fill="#fff" opacity=".8"/></g>`;
   }
   if (g.kind === "switch") {
-    return `<g ${tr}><circle cx="22" cy="${c}" r="6" fill="#2F3E48"/><circle cx="58" cy="${c}" r="6" fill="#2F3E48"/><line x1="22" y1="${c}" x2="${g.on ? 58 : 50}" y2="${g.on ? c : c - 22}" stroke="#2F3E48" stroke-width="7" stroke-linecap="round"/></g>`;
+    // 나무 받침 위 칼날 스위치
+    const ex = g.on ? 60 : 48, ey = g.on ? c : c - 26;
+    return `<g ${tr}><rect x="8" y="22" width="64" height="36" rx="6" fill="url(#woodG)" stroke="#8C6A3A" stroke-width="2"/>
+      <rect x="15" y="${c - 7}" width="10" height="14" rx="2" class="term"/><rect x="55" y="${c - 8}" width="10" height="16" rx="2" class="term"/>
+      <line x1="20" y1="${c}" x2="${ex}" y2="${ey}" stroke="#B9652D" stroke-width="6" stroke-linecap="round"/>
+      <line x1="20" y1="${c - 1.5}" x2="${ex}" y2="${ey - 1.5}" stroke="#F0B27A" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="${ex}" cy="${ey}" r="6" fill="#D9423B" stroke="#7A1E1A" stroke-width="1.5"/><circle cx="20" cy="${c}" r="3" fill="#6F7A80"/></g>`;
   }
   return "";
 }
@@ -290,12 +325,12 @@ function build() {
     const g = P.grid[y][x], fixed = g.kind === "battery" || g.kind === "bulb" || g.kind === "empty";
     const lbl = { battery: "전지", bulb: "전구", switch: "스위치", empty: "빈 칸", wire: "전선" }[g.kind];
     h += `<g class="cell${fixed ? " fixed" : ""}" id="c${x}_${y}" data-x="${x}" data-y="${y}" transform="translate(${x * S} ${y * S})" ${fixed ? "" : 'tabindex="0"'} role="gridcell" aria-label="${y + 1}줄 ${x + 1}칸 ${lbl}">
-      <rect class="bgt" x="3" y="3" width="${S - 6}" height="${S - 6}" rx="12"/>
+      <rect class="bgt" x="3" y="3" width="${S - 6}" height="${S - 6}" rx="12"/>${[[11, 11], [S - 11, 11], [11, S - 11], [S - 11, S - 11]].map(([a, b]) => `<circle class="screw" cx="${a}" cy="${b}" r="2.2"/>`).join("")}
       ${g.kind === "wire" ? `<g class="rot" style="transform-origin:${S / 2}px ${S / 2}px;transform:rotate(${g.r * 90}deg)">${pieceSvg({ ...g, m: baseMask(g) })}</g>`
         : g.kind === "empty" ? "" : `${pieceSvg({ m: g.m })}${partSvg(g, x, y)}`}
     </g>`;
   }
-  $("board").innerHTML = h;
+  $("board").innerHTML = DEFS + h;
 }
 /* 회전 애니메이션: 처음 모양을 r번 돌린 것으로 그린다 */
 function baseMask(g) { let m = g.m; for (let i = 0; i < ((4 - g.r % 4) % 4); i++) m = rot(m); return m; }
@@ -303,7 +338,7 @@ function update() {
   const P = G.P, T = trace(P), t = team();
   for (let y = 0; y < P.H; y++) for (let x = 0; x < P.W; x++) $(`c${x}_${y}`).classList.toggle("live", T.live.has(`${x},${y}`));
   const bright = T.ok ? Math.max(.35, 1 / P.bulbs) : 0;
-  document.querySelectorAll(".bulbGlass").forEach(el => { el.setAttribute("fill", T.ok ? `rgba(255,210,40,${.35 + bright * .65})` : "#EEF3F6"); el.style.filter = T.ok ? `drop-shadow(0 0 ${6 + bright * 18}px #FFD43B)` : ""; });
+  document.querySelectorAll(".bulbGlass").forEach(el => { el.setAttribute("fill", T.ok ? `rgba(255,214,60,${.45 + bright * .55})` : "url(#glassG)"); el.style.filter = T.ok ? `drop-shadow(0 0 ${6 + bright * 18}px #FFD43B)` : ""; });
   $("moves").textContent = G.moves;
   $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span>${G.tm.length > 1 ? " 차례" : ""}<small>${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째 판 · ${LV[setup.lv].name}</small>`;
   $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><b>${esc(x.name)}</b><span>${x.score}점</span></div>`).join("") : "";

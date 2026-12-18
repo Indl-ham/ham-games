@@ -239,7 +239,7 @@ function render() {
       <div class="ctl"><button class="main" id="okBtn" ${lock || !G.typed ? "disabled" : ""}>다 셌어요</button></div>`;
   } else {
     const s = traySum();
-    $("counter").innerHTML = `<div class="trayHead"><span class="jua">${Q.mode === 1 ? "거스름돈 쟁반" : "쟁반"}</span><span class="sum">${won(s)} <small>· ${G.tray.length}개</small></span></div>
+    $("counter").innerHTML = `<div class="trayHead"><span class="jua">${Q.mode === 1 ? "거스름돈 쟁반" : "쟁반"}</span><span class="sum">${G.res ? `${won(s)} <small>· ${G.tray.length}개</small>` : `<small>${G.tray.length}개 · 합계는 계산 뒤에 보여요</small>`}</span></div>
       <div class="tray" id="tray">${G.tray.map((v, i) => `<span data-i="${i}" class="${i === G.newIdx ? "new" : ""}" role="button" tabindex="0" aria-label="${won(v)} 빼기">${money(v)}</span>`).join("")}</div>
       <div class="wallet" id="wallet">${dens().slice().reverse().map(v => `<button data-v="${v}" class="${v >= 1000 ? "wb" : ""}" ${lock ? "disabled" : ""} aria-label="${won(v)} 올리기">${money(v)}</button>`).join("")}</div>
       <div class="ctl"><button id="clrBtn" ${lock || !G.tray.length ? "disabled" : ""}>쟁반 비우기</button><button class="main" id="okBtn" ${lock || !G.tray.length ? "disabled" : ""}>${Q.mode === 1 ? "거스름돈 주기" : "계산하기"}</button></div>`;

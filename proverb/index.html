@@ -61,7 +61,7 @@ button:disabled{opacity:.4;cursor:default}
   box-shadow:inset 0 0 0 10px #9AC78F,inset 0 0 60px rgb(0 0 0 / .25)}
 .pad{position:absolute;width:90px;height:80px;border-radius:50%;background:var(--pad);clip-path:polygon(50% 50%,100% 35%,100% 100%,0 100%,0 0,100% 0,100% 30%);opacity:.9}
 .lotus{position:absolute;font-size:30px}
-.fish{position:absolute;left:0;display:flex;flex-direction:row-reverse;align-items:center;border:0;background:transparent;padding:0;min-height:0;cursor:pointer;animation:swim linear infinite;will-change:transform}
+.fish{position:absolute;left:0;display:flex;flex-direction:row-reverse;align-items:center;border:0;background:transparent;padding:0;min-height:0;cursor:pointer;will-change:transform}
 .fish .body{position:relative;display:flex;align-items:center;justify-content:center;min-width:150px;max-width:300px;padding:10px 28px 10px 22px;border-radius:50% 46% 46% 50% / 60% 50% 50% 60%;
   background:var(--fc,var(--koi));color:#fff;font:20px/1.25 Jua,sans-serif;text-align:center;box-shadow:inset 0 -6px 0 rgb(0 0 0 / .12)}
 .fish .body::before{content:"";position:absolute;right:12px;top:50%;width:8px;height:8px;margin-top:-10px;border-radius:50%;background:#1C2A27;box-shadow:0 0 0 3px #fff}
@@ -72,11 +72,9 @@ button:disabled{opacity:.4;cursor:default}
 .fish.rev .body{padding:10px 22px 10px 28px}
 .fish:hover .body,.fish:focus-visible .body{outline:4px solid #fff;outline-offset:2px}
 .fish:focus{outline:none}
-.pond.paused .fish{animation-play-state:paused}
 .fish.right .body{background:var(--ok)}.fish.right .tail{border-left-color:var(--ok);border-right-color:var(--ok)}
 .fish:disabled{opacity:1;cursor:default}
 .fish.wrong{opacity:.35}
-@keyframes swim{from{transform:translateX(var(--from))}to{transform:translateX(var(--to))}}
 .fb{min-height:80px;text-align:center;margin-top:16px}
 .fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
 .fb .full{font-family:Jua,sans-serif;font-size:26px;margin-top:4px}
@@ -93,7 +91,7 @@ button:disabled{opacity:.4;cursor:default}
 .back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
 .back-pill:hover{transform:translateY(-1px)}
 .back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){.fish{animation:none!important;transform:translateX(var(--rest))!important}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -226,16 +224,39 @@ function newQ() {
 function layFish() {
   const pond = $("pond"), W = pond.clientWidth, H = pond.clientHeight;
   let h = `<span class="pad" style="left:6%;top:8%"></span><span class="pad" style="right:8%;bottom:6%;transform:rotate(120deg)"></span><span class="lotus" style="left:9%;top:9%">🪷</span><span class="pad" style="right:30%;top:4%;transform:rotate(200deg) scale(.7)"></span>`;
-  const rows = G.q.opts.length, base = [26, 19, 14][setup.speed] || 20;
+  const rows = G.q.opts.length;
   G.q.opts.forEach((o, i) => {
-    const rev = i % 2 === 1, dur = base * (0.85 + Math.random() * .4), delay = -Math.random() * dur;
+    const rev = i % 2 === 1;
     const top = 44 + i * ((H - 120) / rows);
-    const from = rev ? `${W + 20}px` : `-320px`, to = rev ? `-320px` : `${W + 20}px`;
-    const rest = `${Math.max(10, (W - 300) * (i % 2 ? .62 : .12))}px`;
-    h += `<button class="fish${rev ? " rev" : ""}" data-o="${i}" style="top:${top}px;--from:${from};--to:${to};--rest:${rest};--fc:${FISH[i % FISH.length]};animation-duration:${dur.toFixed(1)}s;animation-delay:${delay.toFixed(1)}s${setup.speed === 0 ? ";animation:none;transform:translateX(" + rest + ")" : ""}" aria-label="${esc(o)}"><span class="body">${esc(o)}</span><span class="tail"></span></button>`;
+    h += `<button class="fish${rev ? " rev" : ""}" data-o="${i}" style="top:${top}px;--fc:${FISH[i % FISH.length]}" aria-label="${esc(o)}"><span class="body">${esc(o)}</span><span class="tail"></span></button>`;
   });
   pond.innerHTML = h;
   pond.classList.toggle("paused", !!G.res);
+  // 물고기마다 위치·속도를 정하고, 벽에 닿으면 방향을 바꿔 되돌아가게 함
+  const base = [26, 19, 14][setup.speed] || 20, still = setup.speed === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  swimmers = [...pond.querySelectorAll(".fish")].map((el, i) => {
+    const fw = el.offsetWidth, max = Math.max(0, W - fw);
+    const dir = el.classList.contains("rev") ? -1 : 1;
+    const sp = (W + 300) / (base * (0.85 + Math.random() * .4));
+    const x = still ? max * (i % 2 ? .62 : .12) : Math.random() * max;
+    el.style.transform = `translateX(${x}px)`;
+    return { el, x, dir, sp, max };
+  });
+  swimLast = 0;
+  if (!swimRaf && !still) swimRaf = requestAnimationFrame(swimTick);
+}
+let swimmers = [], swimRaf = 0, swimLast = 0;
+function swimTick(t) {
+  swimRaf = 0;
+  if (!swimmers.length || !swimmers[0].el.isConnected) return;
+  const dt = swimLast ? Math.min(.05, (t - swimLast) / 1000) : 0; swimLast = t;
+  if (!$("pond").classList.contains("paused")) for (const f of swimmers) {
+    f.x += f.dir * f.sp * dt;
+    if (f.x <= 0) { f.x = 0; f.dir = 1; f.el.classList.remove("rev"); }
+    else if (f.x >= f.max) { f.x = f.max; f.dir = -1; f.el.classList.add("rev"); }
+    f.el.style.transform = `translateX(${f.x}px)`;
+  }
+  swimRaf = requestAnimationFrame(swimTick);
 }
 function render() {
   const t = team();

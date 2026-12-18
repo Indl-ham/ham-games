@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>게임 모음</title>
+<meta name="claude:search" content="수학 게임과 단어 게임을 한곳에 모아 둔 게임 선택 화면입니다. 구구단, 더하기, 나눗셈 퀴즈와 단어 유사도 맞추기 게임 카드 중 하나를 눌러 들어갑니다. 요일마다 바뀌는 파스텔 색의 깔끔한 카드 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* --h 는 요일마다 스크립트가 바꾼다. 모든 색은 이 색조 하나에서 나온다. */
+:root{
+  color-scheme:light dark;
+  --h:20;
+  --bg:light-dark(oklch(97.5% .018 var(--h)),oklch(24% .025 var(--h)));
+  --bg2:light-dark(oklch(94% .04 var(--h)),oklch(28% .035 var(--h)));
+  --card:light-dark(#fff,oklch(30% .03 var(--h)));
+  --line:light-dark(oklch(91% .03 var(--h)),oklch(38% .035 var(--h)));
+  --ink:light-dark(oklch(32% .04 var(--h)),oklch(94% .02 var(--h)));
+  --muted:light-dark(oklch(52% .035 var(--h)),oklch(78% .03 var(--h)));
+  --acc:light-dark(oklch(72% .11 var(--h)),oklch(80% .09 var(--h)));
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{
+  margin:0;min-height:100vh;color:var(--ink);
+  background:radial-gradient(1200px 500px at 50% -120px,var(--bg2),transparent 70%),var(--bg);
+  font:17px/1.6 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;
+  transition:background .4s,color .4s;
+}
+h1,h2,.icon{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
+main{max-width:920px;margin:0 auto;padding:56px 20px 64px}
+header{text-align:center;margin-bottom:40px}
+header h1{margin:0 0 6px;font-size:clamp(38px,7vw,52px);line-height:1.1;letter-spacing:-.5px}
+header p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+a.card{
+  display:flex;flex-direction:column;gap:6px;padding:24px;border-radius:24px;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;
+  box-shadow:0 1px 2px oklch(50% .05 var(--h) / .06),0 8px 24px oklch(50% .05 var(--h) / .06);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s;
+}
+a.card:hover{transform:translateY(-4px);border-color:var(--acc);box-shadow:0 2px 4px oklch(50% .05 var(--h) / .08),0 16px 36px oklch(50% .06 var(--h) / .12)}
+a.card:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.icon{
+  --ih:var(--h);
+  width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font-size:30px;margin-bottom:10px;
+  background:light-dark(oklch(91% .06 var(--ih)),oklch(40% .06 var(--ih)));
+  color:light-dark(oklch(45% .1 var(--ih)),oklch(92% .05 var(--ih)));
+}
+.card h2{margin:0;font-size:24px;line-height:1.2}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.go{margin-top:auto;padding-top:12px;font-size:14px;color:var(--muted);transition:color .18s}
+a.card:hover .go{color:var(--ink)}
+footer{margin-top:48px;display:flex;justify-content:center;gap:8px}
+footer button{width:14px;height:14px;border-radius:50%;border:0;padding:0;cursor:pointer;opacity:.45;transition:opacity .2s,transform .2s}
+footer button[aria-pressed=true]{opacity:1;transform:scale(1.25)}
+footer button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>게임 모음</h1>
+    <p>하고 싶은 게임을 골라 보세요</p>
+  </header>
+  <div class="grid" id="grid"></div>
+  <footer id="dots" aria-label="요일 색 미리보기"></footer>
+</main>
+<script>
+// 요일별 파스텔 색조 (일~토)
+const DAYS = [
+  { name: "일요일", h: 15,  mood: "딸기 우유" },
+  { name: "월요일", h: 250, mood: "하늘" },
+  { name: "화요일", h: 45,  mood: "복숭아" },
+  { name: "수요일", h: 155, mood: "민트" },
+  { name: "목요일", h: 95,  mood: "레몬" },
+  { name: "금요일", h: 300, mood: "라벤더" },
+  { name: "토요일", h: 200, mood: "아쿠아" },
+];
+// 게임 목록. 새 게임을 만들면 여기에 한 줄 추가한다.
+// url: 이 사이트 안의 게임 폴더 (로그인 없이 열림)
+const GAMES = [
+  { title: "구구단 게임", icon: "×", desc: "무제한 생존 또는 10·15·20문제 구구단 퀴즈", url: "gugudan/" },
+  { title: "더하기 게임", icon: "+", desc: "초등학생용 덧셈 퀴즈 (무제한·10·15·20문제)", url: "addition/" },
+  { title: "나눗셈 도전", icon: "÷", desc: "초등학생용 나눗셈 퀴즈 (무제한·10·15·20문제)", url: "division/" },
+  { title: "햄틀", icon: "가", desc: "뜻이 가까운 순위로 오늘의 단어 맞히기", url: "hamtle/" },
+];
+
+const today = new Date().getDay();
+function applyDay(i) {
+  const d = DAYS[i];
+  document.documentElement.style.setProperty("--h", d.h);
+  document.querySelectorAll("#dots button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+}
+
+// 아래 점: 다른 요일 색을 잠깐 미리 볼 수 있다 (새로고침하면 오늘 색)
+const dots = document.getElementById("dots");
+DAYS.forEach((d, i) => {
+  const b = document.createElement("button");
+  b.title = d.name;
+  b.setAttribute("aria-label", d.name + " 색");
+  b.style.background = `oklch(80% .1 ${d.h})`;
+  b.onclick = () => applyDay(i);
+  dots.append(b);
+});
+applyDay(today);
+
+const grid = document.getElementById("grid");
+GAMES.forEach((g, i) => {
+  const a = document.createElement("a");
+  a.className = "card";
+  a.href = g.url;
+  const icon = document.createElement("div");
+  icon.className = "icon";
+  // 카드마다 오늘 색조에서 조금씩 비켜 간 파스텔
+  icon.style.setProperty("--ih", `calc(var(--h) + ${i * 52})`);
+  icon.textContent = g.icon;
+  const h = document.createElement("h2");
+  h.textContent = g.title;
+  const p = document.createElement("p");
+  p.textContent = g.desc;
+  const go = document.createElement("span");
+  go.className = "go";
+  go.textContent = "시작하기 →";
+  a.append(icon, h, p, go);
+  grid.append(a);
+});
+</script>
+</body>
+</html>

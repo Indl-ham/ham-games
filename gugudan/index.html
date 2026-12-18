@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>구구단 게임</title>
+<meta name="claude:search" content="구구단 퀴즈 게임입니다. 곱셈 문제의 정답을 네 개의 보기 중에서 고르며, 틀리면 바로 탈락하는 무제한 모드와 10·15·20문제를 끝까지 푸는 개수 모드 중에서 고를 수 있습니다. 랭킹은 모드마다 따로 매깁니다. 맞힌 개수가 쌓일수록 시간이 짧아지고 1~10단이 섞여 나오며, 끝나면 이름을 남겨 맞힌 개수와 걸린 시간으로 매기는 상위 10명 랭킹에 오를 수 있습니다. 노란 바탕에 큰 숫자 카드가 있는 서바이벌 퀴즈이며, 게임 링크나 내 기록을 복사해 친구에게 공유할 수 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1d2a5c);--ink:light-dark(#1d2a5c,#fff6d6);--card:light-dark(#fff,#2a3a78);--sup:light-dark(#1d2a5c,#ffd23f);--sup-ink:light-dark(#ffd23f,#1d2a5c);--acc:#ff5a4e;--ok:#18a058;--muted:light-dark(#4a5580,#c9cff0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.q,.opt,button,.big,.cnt{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
+header{background:var(--sup);color:var(--sup-ink);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:28px;line-height:1.05}
+header span{font-size:17px}
+main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+button,input{font-size:22px;border:0;border-radius:18px;color:inherit;min-height:44px}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:4px solid var(--acc);outline-offset:3px}
+.hide{display:none!important}
+.hero{text-align:center;padding:8px 0 20px}
+.hero h2{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:8px 0 10px}
+.hero p{margin:0 auto;max-width:34em;color:var(--muted)}
+.deco{font-family:Jua,sans-serif;font-size:clamp(56px,14vw,104px);line-height:1}
+.deco b{color:var(--acc);font-weight:400}
+.btn{background:var(--sup);color:var(--sup-ink);padding:12px 30px}
+.btn.alt{background:var(--card);color:var(--ink)}
+.btn.go{font-size:30px;padding:16px 48px;box-shadow:0 6px 0 var(--acc)}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.meta{display:flex;justify-content:space-between;align-items:end;gap:8px;flex-wrap:wrap}
+.cnt{font-size:22px}.cnt b{font-size:44px;font-weight:400;color:var(--acc);margin:0 4px}
+.meta span{color:var(--muted);font-size:16px}
+.bar{height:12px;background:var(--card);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.board{background:var(--card);border-radius:28px;margin:22px 0;padding:clamp(28px,7vw,56px) 16px;text-align:center;box-shadow:0 8px 0 var(--sup);position:relative}
+.q{font-size:clamp(52px,14vw,104px);line-height:1}
+.q b{color:var(--acc);font-weight:400}
+.fb{position:absolute;inset:auto 0 14px;font-size:20px;font-family:Jua,sans-serif;min-height:1.5em}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.opt{background:var(--card);font-size:clamp(32px,9vw,52px);padding:16px 4px;box-shadow:0 6px 0 var(--sup);position:relative;transition:transform .1s}
+.opt:hover:not(:disabled){transform:translateY(-3px)}
+.opt:disabled{cursor:default}
+.opt kbd{position:absolute;top:6px;left:12px;font:14px "Gowun Dodum",sans-serif;color:var(--muted)}
+.opt.ok{background:var(--ok);color:#fff}
+.opt.no{background:var(--acc);color:#fff}
+.opt.dim{opacity:.45}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.res{text-align:center}
+.res h2{font-size:clamp(30px,7vw,44px);margin:6px 0}
+.big{font-size:clamp(64px,18vw,120px);line-height:1;color:var(--acc)}
+.why{background:var(--card);display:inline-block;border-radius:14px;padding:6px 16px;margin:6px 0 0}
+.why s{color:var(--acc)}
+form{background:var(--card);border-radius:22px;padding:18px;margin:22px 0;display:grid;gap:12px;text-align:start}
+form label{font:22px Jua,sans-serif}
+form .in{display:flex;gap:10px;flex-wrap:wrap}
+form input{flex:1 1 12em;background:var(--bg);padding:8px 16px;font-family:"Gowun Dodum",sans-serif;font-size:20px}
+form small{color:var(--muted);font-size:15px}
+.rank{background:var(--card);border-radius:22px;padding:18px 20px;margin:24px 0}
+.rank h3{margin:0 0 4px;font-size:26px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rank h3 small{font:14px "Gowun Dodum",sans-serif;color:var(--muted)}
+.rank ol{list-style:none;margin:8px 0 0;padding:0}
+.rank li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 6px;border-top:2px dashed light-dark(#ffe58a,#3b4c90)}
+.rank li:first-child{border-top:0}
+.rank .n{font:22px Jua,sans-serif;text-align:center}
+.rank li:nth-child(-n+3) .n{color:var(--acc);font-size:28px}
+.rank .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .nm em{font-style:normal;font-size:13px;color:var(--muted);margin-left:6px}
+.rank .sc{font:24px Jua,sans-serif;text-align:end;line-height:1.15}
+.rank .sc small{display:block;font:14px "Gowun Dodum",sans-serif;color:var(--muted)}
+.rank li.me{background:var(--bg);border-radius:12px}
+.share{margin:14px auto 0;text-align:center;font-size:15px;color:var(--muted);min-height:1.4em;overflow-wrap:anywhere}
+.share input{width:100%;max-width:26em;font-size:16px;background:var(--card);padding:8px 14px;margin-top:6px;text-align:center}
+.rank .empty{color:var(--muted);padding:12px 0}
+.modes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.modes button{background:var(--card);color:var(--ink);padding:8px 20px;font-size:21px;box-shadow:0 4px 0 light-dark(#e6b800,#101a40)}
+.modes button[aria-pressed=true]{background:var(--sup);color:var(--sup-ink);box-shadow:0 4px 0 var(--acc)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<style>.hub-wrap{width:100%;box-sizing:border-box;padding:12px 16px}.hub-back{display:inline-flex;align-items:center;min-height:40px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.85);color:#333;border:1px solid rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.08);font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;transition:transform .15s,box-shadow .15s}.hub-back:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.12)}.hub-back:focus-visible{outline:3px solid #8ab4f8;outline-offset:2px}@media (prefers-reduced-motion:reduce){.hub-back{transition:none}}</style><div class="hub-wrap"><a href="../" class="hub-back">← 게임 모음</a></div>
+<header><h1>구구단 게임</h1><span id="best"></span></header>
+<main>
+  <section id="home">
+    <div class="hero">
+      <div class="deco">7 × 8 = <b>?</b></div>
+      <h2 id="heroT">틀리면 바로 탈락!</h2>
+      <p id="heroP"></p>
+      <div class="modes" id="modes" role="group" aria-label="문제 수"><button data-c="0">무제한</button><button data-c="10">10문제</button><button data-c="15">15문제</button><button data-c="20">20문제</button></div>
+      <div class="row" style="margin-top:24px"><button class="btn go" id="startBtn">시작하기</button></div>
+      <div class="row" style="margin-top:18px"><button class="btn alt" id="shareHome">친구에게 공유하기</button></div>
+      <div class="share" id="shareMsgHome" aria-live="polite"></div>
+    </div>
+    <div class="rank" id="rankHome"></div>
+  </section>
+
+  <section id="play" class="hide">
+    <div class="meta"><div class="cnt">맞힌 개수<b id="count">0</b><span id="of"></span></div><span id="stage"></span></div>
+    <div class="bar"><i id="tfill"></i></div>
+    <div class="board" id="board"><div class="q" id="q"></div><div class="fb" id="fb"></div></div>
+    <div class="opts" id="opts"></div>
+  </section>
+
+  <section id="result" class="hide res">
+    <h2 id="resTitle">탈락!</h2>
+    <div class="big" id="final"></div>
+    <p class="why" id="why"></p>
+    <form id="nameForm">
+      <label for="nameIn" id="nameLbl">이름을 남겨 주세요</label>
+      <div class="in"><input id="nameIn" maxlength="12" autocomplete="off" placeholder="이름 (최대 12자)"><button class="btn" id="saveBtn">등록</button></div>
+      <small id="saveMsg"></small>
+    </form>
+    <div class="row"><button class="btn" id="again">다시 하기</button><button class="btn alt" id="toHome">처음으로</button><button class="btn alt" id="shareRes">기록 자랑하기</button></div>
+    <div class="share" id="shareMsgRes" aria-live="polite"></div>
+    <div class="rank" id="rankRes"></div>
+  </section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const LKEY='gugu-rank-local',NKEY='gugu-name',CKEY='gugu-mode',MODES=[0,10,15,20];
+// 모드: 0 = 무제한(틀리면 탈락), 10·15·20 = 정해진 개수를 끝까지 풀기(틀려도 계속)
+const mname=c=>c?`${c}문제`:'무제한';
+const okCnt=c=>MODES.includes(+c)?+c:0;
+// 걸린 시간 표시: 무제한은 맞힌 문제에 쓴 시간의 합, 개수 모드는 모든 문제에 쓴 시간의 합
+const fmt=ms=>{if(!(ms>=0)||ms===Infinity)return '';const s=ms/1000,m=Math.floor(s/60);return m?`${m}분 ${(s-m*60).toFixed(1).padStart(4,'0')}초`:`${s.toFixed(1)}초`};
+const cmp=(x,y)=>y.score-x.score||(x.ms??Infinity)-(y.ms??Infinity)||x.ts-y.ts;
+
+let CNT=0;try{CNT=okCnt(localStorage.getItem(CKEY))}catch(e){}
+let S={screen:'home',cnt:CNT,i:0,score:0,miss:0,ms:0,q:null,picked:null,last:null,saved:null};
+let timer=null,qT0=0,shared=[],local=[],db=null,dbOk=false;
+try{local=JSON.parse(localStorage.getItem(LKEY)||'[]').map(r=>({...r,cnt:okCnt(r.cnt)}))}catch(e){}
+
+// 단계: 맞힌 개수에 따라 시간과 단이 바뀜
+function stage(n){
+  const time=Math.max(4,10-Math.floor(n/5)*0.5);
+  const dans=n<10?[2,3,4,5,6,7,8,9]:n<20?[3,4,5,6,7,8,9]:[1,2,3,4,5,6,7,8,9,10];
+  return {time,dans,name:n<10?'2~9단':n<20?'3~9단':'1~10단'};
+}
+function makeQ(n){
+  const st=stage(n);let a,b;
+  do{a=st.dans[rnd(0,st.dans.length-1)];b=rnd(2,9)}while(S.q&&S.q.a===a&&S.q.b===b);
+  if(Math.random()<.5)[a,b]=[b,a];
+  const ans=a*b,set=new Set([ans]);
+  for(const p of shuffle([a*(b+1),a*(b-1),(a+1)*b,(a-1)*b,ans+1,ans-1,ans+10,ans-10,ans+2])){if(set.size>=4)break;if(p>0)set.add(p)}
+  while(set.size<4)set.add(ans+rnd(1,9));
+  return {a,b,ans,opts:shuffle([...set]),time:st.time};
+}
+
+function show(s){S.screen=s;for(const id of['home','play','result'])$(id).classList.toggle('hide',id!==s)}
+
+function renderModes(){
+  for(const b of $('modes').children)b.setAttribute('aria-pressed',+b.dataset.c===CNT);
+  $('heroT').textContent=CNT?`${CNT}문제 도전!`:'틀리면 바로 탈락!';
+  $('heroP').textContent=(CNT?`${CNT}문제를 끝까지 풀어요. 틀려도 계속 갈 수 있어요!`:'끝없이 이어지는 문제! 한 번이라도 틀리면 탈락이에요.')+' 맞힐수록 시간이 짧아지고, 20번째 문제부터는 1~10단이 섞여 나와요. 랭킹은 모드마다 따로, 맞힌 개수가 같으면 더 빨리 푼 사람이 위예요. 키보드 1~4로도 고를 수 있어요.';
+}
+function setMode(c){CNT=okCnt(c);try{localStorage.setItem(CKEY,CNT)}catch(e){}renderModes();renderAll()}
+
+function start(){clearInterval(timer);S={screen:'play',cnt:CNT,i:0,score:0,miss:0,ms:0,q:null,picked:null,last:null,saved:null};nextQ()}
+function nextQ(){S.q=makeQ(S.i);S.picked=null;renderQ()}
+// 답을 고른 뒤: 끝났으면 결과로, 아니면 다음 문제로
+const isDone=()=>S.cnt?S.i>=S.cnt:S.picked!==S.q.ans;
+function afterPick(){if(S.screen!=='play')return;if(isDone())gameOver();else nextQ()}
+
+function renderQ(){
+  show('play');
+  const q=S.q;
+  $('count').textContent=S.score;$('of').textContent=S.cnt?`/ ${S.cnt}`:'';
+  $('stage').textContent=`${S.cnt?`${S.i+1}번째 문제 · `:''}${stage(S.i).name} · ${q.time}초`;
+  $('q').innerHTML=`${q.a} × ${q.b} = <b>?</b>`;
+  $('fb').textContent='';
+  $('opts').innerHTML=q.opts.map((o,n)=>`<button class="opt" data-v="${o}"><kbd>${n+1}</kbd>${o}</button>`).join('');
+  clearInterval(timer);
+  const t0=qT0=Date.now(),T=q.time*1000;$('tfill').style.width='100%';
+  timer=setInterval(()=>{const left=T-(Date.now()-t0);$('tfill').style.width=Math.max(0,left/T*100)+'%';if(left<=0)pick(-1)},50);
+}
+
+function pick(v){
+  if(S.picked!=null||S.screen!=='play')return;
+  clearInterval(timer);
+  const q=S.q,ok=v===q.ans;S.picked=v;
+  for(const b of $('opts').children){
+    const n=+b.dataset.v;b.disabled=true;
+    b.classList.add(n===q.ans?'ok':n===v?'no':'dim');
+  }
+  $('q').innerHTML=`${q.a} × ${q.b} = <b>${q.ans}</b>`;
+  $('fb').textContent=ok?'정답!':v===-1?'시간 초과!':'틀렸어요!';
+  $('fb').style.color=ok?'var(--ok)':'var(--acc)';
+  const spent=Math.min(Date.now()-qT0,q.time*1000);
+  S.i++;
+  if(ok){S.score++;S.ms+=spent;$('count').textContent=S.score}
+  else{
+    S.miss++;if(S.cnt)S.ms+=spent;
+    const bd=$('board');bd.classList.remove('shake');void bd.offsetWidth;bd.classList.add('shake');
+    S.last={a:q.a,b:q.b,ans:q.ans,v};
+  }
+  if(S.cnt&&S.i>=S.cnt)$('fb').textContent+=' · 끝!';
+  const cur=S;setTimeout(()=>{if(S===cur)afterPick()},ok?(isDone()?900:450):1300);
+}
+
+function gameOver(){S.screen='result';renderResult()}
+
+// 랭킹: 지금 고른 모드의 공유 랭킹 + 이 기기에만 저장된 기록을 합쳐 상위 10명
+function board(){
+  const seen=new Set(shared.map(r=>r.id));
+  return shared.concat(local.filter(r=>!seen.has(r.id)).map(r=>({...r,localOnly:true})))
+    .filter(r=>r.cnt===CNT).sort(cmp).slice(0,10);
+}
+function rankOf(score,ms){const me={score,ms,ts:Infinity},b=board(),i=b.findIndex(r=>cmp(me,r)<0);return i>=0?i+1:b.length<10?b.length+1:0}
+
+function renderRank(el){
+  const b=board();
+  el.innerHTML=`<h3>명예의 전당 TOP 10 · ${mname(CNT)}<small>${dbOk?'모두의 기록':'이 기기의 기록'}</small></h3>`+
+    (b.length?`<ol>${b.map((r,i)=>`<li class="${r.id===S.saved?'me':''}"><span class="n">${i+1}</span><span class="nm">${esc(r.name)}${r.localOnly&&dbOk?'<em>이 기기</em>':''}</span><span class="sc">${Number(r.score)||0}개<small>${fmt(r.ms)||'-'}</small></span></li>`).join('')}</ol>`:'<p class="empty">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</p>');
+}
+function renderAll(){
+  const b=board();$('best').textContent=b.length?`${mname(CNT)} 1등 ${b[0].name} · ${b[0].score}개${b[0].ms!=null?' · '+fmt(b[0].ms):''}`:'';
+  renderRank($('rankHome'));renderRank($('rankRes'));
+}
+
+function renderResult(){
+  show('result');$('shareMsgRes').textContent='';
+  const l=S.last;
+  $('resTitle').textContent=S.cnt?(S.miss?`${S.cnt}문제 끝!`:`${S.cnt}문제 모두 정답!`):'탈락!';
+  $('final').textContent=S.cnt?`${S.score} / ${S.cnt}`:S.score+'개';
+  $('why').innerHTML=S.cnt?`${mname(S.cnt)} · 틀린 문제 <b>${S.miss}개</b> · 걸린 시간 <b>${fmt(S.ms)}</b>`:
+    (l?`${l.a} × ${l.b} = <b>${l.ans}</b> ${l.v===-1?'(시간 초과)':`(고른 답 <s>${l.v}</s>)`} · `:'')+`걸린 시간 <b>${fmt(S.ms)}</b>`;
+  const r=rankOf(S.score,S.ms),f=$('nameForm');
+  f.classList.toggle('hide',!!S.saved||S.score<1);
+  $('nameLbl').textContent=r?`${r}등이에요! 이름을 남겨 주세요`:'이름을 남겨 주세요 (TOP 10 밖이에요)';
+  $('saveMsg').textContent='';$('saveBtn').disabled=false;
+  try{if(!$('nameIn').value)$('nameIn').value=localStorage.getItem(NKEY)||''}catch(e){}
+  renderAll();
+}
+
+async function save(e){
+  e.preventDefault();
+  if(S.saved||S.score<1)return;
+  const name=$('nameIn').value.trim().slice(0,12);
+  if(!name){$('saveMsg').textContent='이름을 입력해 주세요.';$('nameIn').focus();return}
+  $('saveBtn').disabled=true;
+  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,cnt:S.cnt,score:S.score,ms:Math.round(S.ms),ts:Date.now()};
+  try{localStorage.setItem(NKEY,name)}catch(e){}
+  let ok=false;
+  if(db){try{await db.doc('scores/'+rec.id).set({name,cnt:rec.cnt,score:rec.score,ms:rec.ms,ts:rec.ts});ok=true;if(!shared.some(r=>r.id===rec.id))shared.push(rec)}catch(err){}}
+  if(!ok){local.push(rec);local=MODES.flatMap(c=>local.filter(r=>r.cnt===c).sort(cmp).slice(0,10));try{localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){}}
+  S.saved=rec.id;
+  $('nameForm').classList.add('hide');
+  renderAll();
+  $('rankRes').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function connect(){
+  try{
+    db=await window.claude?.use?.('db');if(!db)return;
+    db.collection('scores').onSnapshot(snap=>{
+      dbOk=true;
+      shared=snap.docs.map(d=>{const x=d.data()||{};return {id:d.id,name:String(x.name||'?').slice(0,12),cnt:okCnt(x.cnt),score:Number(x.score)||0,ms:Number.isFinite(+x.ms)&&x.ms!==null?+x.ms:undefined,ts:Number(x.ts)||0}});
+      renderAll();
+    },()=>{dbOk=false;renderAll()});
+  }catch(e){db=null}
+}
+
+// 공유: 링크(와 기록)를 클립보드에 복사, 안 되면 직접 복사할 수 있게 보여 줌
+const URL_=location.origin+location.pathname;
+async function share(withScore,msgId){
+  const t=withScore&&S.score>0?`구구단 게임 ${mname(S.cnt)} 모드에서 ${S.cnt?`${S.cnt}문제 중 `:''}${S.score}개 맞혔어요 (${fmt(S.ms)})! 나를 이길 수 있을까? ${URL_}`:`틀리면 바로 탈락하는 구구단 게임, 같이 해요! ${URL_}`;
+  const m=$(msgId);
+  try{await navigator.clipboard.writeText(t);m.textContent='복사했어요! 카톡이나 메시지에 붙여 넣어 보내 주세요.'}
+  catch(e){m.innerHTML='아래 링크를 길게 눌러 복사해 주세요.<br><input readonly aria-label="공유 링크">';const i=m.querySelector('input');i.value=t;i.focus();i.select()}
+}
+$('shareHome').addEventListener('click',()=>share(false,'shareMsgHome'));
+$('shareRes').addEventListener('click',()=>share(true,'shareMsgRes'));
+$('startBtn').addEventListener('click',start);
+$('again').addEventListener('click',start);
+$('toHome').addEventListener('click',()=>{clearInterval(timer);show('home');renderAll()});
+$('nameForm').addEventListener('submit',save);
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.c)});
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b&&!b.disabled)pick(+b.dataset.v)});
+addEventListener('keydown',e=>{
+  if(S.screen!=='play'||S.picked!=null)return;
+  const n=+e.key;if(n>=1&&n<=4){const b=$('opts').children[n-1];if(b)pick(+b.dataset.v)}
+});
+
+window.claude?.hot?.snapshot?.(()=>S);
+function boot(d){
+  const fix=x=>{x.cnt=okCnt(x.cnt);x.ms=x.ms||0;x.miss=x.miss||0;x.i=x.i??x.score;CNT=x.cnt;return x};
+  if(d&&d.screen==='result'&&d.q){S=fix(d);renderModes();renderResult()}
+  else if(d&&d.screen==='play'&&d.q){S=fix(d);renderModes();renderAll();if(S.picked!=null)afterPick();else renderQ()}
+  else{renderModes();renderAll();show('home')}
+  connect();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>햄틀</title>
+  <meta name="claude:search" content="매일 숨은 한국어 명사 하나를 뜻이 얼마나 가까운지 알려 주는 순위만 보고 맞히는 단어 추측 게임입니다. 단어를 넣으면 정답과의 의미 유사도 순위가 나오고, 의미 지도와 순위 흐름 그래프로 가까워지는 과정을 보여 줍니다. 연습 모드와 친구에게 문제 내기 링크가 있습니다. 시맨틀 같은 단어 유사도 게임입니다.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<style>.hub-wrap{width:100%;box-sizing:border-box;padding:12px 16px}.hub-back{display:inline-flex;align-items:center;min-height:40px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.85);color:#333;border:1px solid rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.08);font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;transition:transform .15s,box-shadow .15s}.hub-back:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.12)}.hub-back:focus-visible{outline:3px solid #8ab4f8;outline-offset:2px}@media (prefers-reduced-motion:reduce){.hub-back{transition:none}}</style><div class="hub-wrap"><a href="../" class="hub-back">← 게임 모음</a></div>
+  <header class="topbar">
+    <h1 class="logo">햄틀</h1>
+    <span id="puzzle-no" class="puzzle-no"></span>
+    <nav class="top-actions">
+      <button id="open-practice" type="button" class="icon-btn" aria-label="연습 모드" title="연습 모드 (무작위 정답)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 8.6C4.9 8.6 3.3 10.1 3.3 12s1.6 3.4 3.9 3.4c3.6 0 6-6.8 9.6-6.8 2.3 0 3.9 1.5 3.9 3.4s-1.6 3.4-3.9 3.4c-3.6 0-6-6.8-9.6-6.8z"/></svg>
+      </button>
+      <button id="open-make" type="button" class="icon-btn" aria-label="친구에게 문제 내기" title="친구에게 문제 내기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.5 10.2l6.6 2.6 2.6 6.7z"/><path d="m10.1 12.8 4.6-4.6"/></svg>
+      </button>
+      <button id="open-help" type="button" class="icon-btn" aria-label="게임 방법" title="게임 방법">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/></svg>
+      </button>
+      <button id="open-stats" type="button" class="icon-btn" aria-label="기록" title="기록">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+      </button>
+      <button id="open-archive" type="button" class="icon-btn" aria-label="지난 문제" title="지난 문제">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="puzzle-info">
+      <span id="puzzle-date"></span>
+      <span id="past-tag" class="past-tag" hidden>지난 문제</span>
+      <button id="next-practice" type="button" class="link-btn" hidden>새 연습 문제</button>
+      <button id="go-today" type="button" class="link-btn" hidden>오늘 문제로</button>
+    </div>
+    <p id="new-puzzle" class="notice" hidden>
+      새 문제가 나왔어요! <button id="new-puzzle-go" type="button" class="link-btn">오늘 문제 풀기</button>
+    </p>
+
+    <form id="guess-form" class="guess-form" autocomplete="off">
+      <input id="guess-input" type="text" inputmode="text" enterkeyhint="send"
+             placeholder="명사를 입력하세요" aria-label="추측할 단어" maxlength="30" disabled>
+      <button id="guess-submit" type="submit" disabled>보내기</button>
+    </form>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+    <div id="game-actions" class="game-actions" hidden>
+      <button id="open-hint" type="button" class="chip">💡 힌트</button>
+      <button id="open-giveup" type="button" class="chip">정답 보기</button>
+    </div>
+    <ul id="hint-lines" class="hint-lines"></ul>
+
+    <section id="solved-bar" class="solved-bar" hidden>
+      <span id="solved-text"></span>
+      <button id="reopen-answer" type="button">정답 화면 보기</button>
+    </section>
+
+    <!-- 결과 카드: 방금 넣은 단어. 배경색 = 순위 단계 색 -->
+    <section id="card" class="card" hidden aria-live="polite">
+      <div class="card-top">
+        <span id="card-word" class="card-word"></span>
+        <span id="card-rank" class="card-rank"></span>
+      </div>
+      <div id="card-order" class="card-order"></div>
+      <div class="tier-bar" aria-hidden="true">
+        <span class="seg tier-cold"></span><span class="seg tier-far"></span><span
+          class="seg tier-near"></span><span class="seg tier-warm"></span><span class="seg tier-hot"></span>
+        <span id="card-marker" class="marker"></span>
+      </div>
+      <div class="tier-labels" aria-hidden="true">
+        <span>1만</span><span>1000</span><span>100</span><span>10</span><span>1위</span>
+      </div>
+      <div id="card-next" class="card-next"></div>
+    </section>
+
+    <!-- 순위 흐름: 추측할 때마다 순위가 어떻게 바뀌었는지 -->
+    <section id="flow" class="flow" hidden>
+      <div class="flow-head">
+        <h2>순위 흐름</h2>
+        <span id="best-rank" class="best-rank"></span>
+      </div>
+      <div class="flow-wrap">
+        <svg id="flow-chart" class="flow-chart" role="img" aria-label="순위 흐름 그래프"></svg>
+        <div id="flow-tip" class="flow-tip" hidden></div>
+      </div>
+    </section>
+
+    <!-- 의미 지도(왼쪽) + 추측 목록(오른쪽, 작게) -->
+    <section class="board">
+      <div class="map-wrap">
+        <svg id="map" class="map" role="img" aria-label="의미 지도"></svg>
+      </div>
+      <div class="list-section">
+        <div class="list-head">
+          <h2>추측한 단어</h2>
+          <span id="guess-count"></span>
+        </div>
+        <ol id="guess-list" class="guess-list"></ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- 정답 화면 (아래에서 올라오는 시트) -->
+  <div id="answer-sheet" class="sheet-backdrop" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="answer-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <p id="answer-kicker" class="sheet-kicker"></p>
+      <h2 id="answer-title" class="answer-word"></h2>
+      <p id="answer-summary" class="answer-summary"></p>
+      <h3 class="sheet-sub">정답과 가장 가까운 단어</h3>
+      <ol id="answer-top" class="answer-top"></ol>
+      <button id="answer-next" type="button" class="sheet-primary" hidden>다음 연습 문제</button>
+      <button id="share" type="button" class="sheet-primary">결과 공유하기</button>
+      <p id="share-status" class="share-status" role="status" aria-live="polite"></p>
+      <button id="close-answer" type="button" class="sheet-close secondary" data-close>닫기</button>
+    </section>
+  </div>
+
+  <!-- 지난 문제 보관함 -->
+  <div id="archive-sheet" class="sheet-backdrop" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="archive-title" class="sheet-title">지난 문제</h2>
+      <ul id="archive-list" class="archive-list"></ul>
+      <button type="button" class="sheet-close" data-close>닫기</button>
+    </section>
+  </div>
+
+  <!-- 게임 방법 -->
+  <div id="help-sheet" class="sheet-backdrop" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="help-title" class="sheet-title">게임 방법</h2>
+      <div class="help">
+        <p>매일 숨은 <b>명사 하나</b>를 맞혀요. 단어를 넣으면 그 단어가 정답과 뜻이 <b>몇 번째로 가까운지</b> 순위로 알려 줘요.</p>
+        <p class="help-ex-title">예) 정답이 <b>봄</b>이라면</p>
+        <ul class="help-ex">
+          <li class="tier-hot"><span class="dot"></span><b>가을</b><span>4위</span><em>정답 바로 옆</em></li>
+          <li class="tier-far"><span class="dot"></span><b>바다</b><span>1,206위</span><em>멂</em></li>
+        </ul>
+        <ul class="help-rules">
+          <li>'바다를'처럼 조사가 붙어도 괜찮아요.</li>
+          <li>모르는 단어, 이미 넣은 단어, 순위가 없는 드문 단어는 횟수에 들어가지 않아요.</li>
+          <li>색: <span class="t tier-hot">10위 안</span> <span class="t tier-warm">100위 안</span> <span class="t tier-near">1000위 안</span> <span class="t tier-far">1만 위 안</span> <span class="t tier-cold">그 밖</span></li>
+          <li>가운데 지도에서 정답에 가까운 단어일수록 중심에 모여요.</li>
+          <li>막히면 💡 힌트를 쓸 수 있어요. 정답 보기를 누르면 실패로 기록돼요.</li>
+          <li>새 문제는 매일 자정(한국 시간)에 나와요.</li>
+          <li>∞ <b>연습 모드</b>에서는 무작위 정답을 계속 풀 수 있어요. 연습 기록은 통계에 들어가지 않아요.</li>
+          <li>✈ <b>친구에게 문제 내기</b>: 정답을 직접 골라 링크로 보내면 친구가 같은 문제를 풀어요.</li>
+        </ul>
+      </div>
+      <button type="button" class="sheet-close" data-close>시작하기</button>
+    </section>
+  </div>
+
+  <!-- 기록 -->
+  <div id="stats-sheet" class="sheet-backdrop" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="stats-title" class="sheet-title">기록</h2>
+      <div id="stats-tiles" class="stats-tiles"></div>
+      <h3 class="sheet-sub">맞힐 때까지 추측 수</h3>
+      <div id="stats-dist" class="stats-dist"></div>
+      <p class="stats-note">이 브라우저에만 저장돼요. 오늘의 문제와 지난 문제를 모두 셉니다.</p>
+      <button type="button" class="sheet-close" data-close>닫기</button>
+    </section>
+  </div>
+
+  <!-- 힌트 -->
+  <div id="hint-sheet" class="sheet-backdrop" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="hint-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="hint-title" class="sheet-title">💡 힌트</h2>
+      <div class="hint-options">
+        <button id="hint-length" type="button" class="hint-option">
+          <b>글자 수 보기</b><span>정답이 몇 글자인지 알려 줘요</span>
+        </button>
+        <button id="hint-thousand" type="button" class="hint-option">
+          <b>1000위 단어 보기</b><span id="hint-thousand-desc"></span>
+        </button>
+      </div>
+      <button type="button" class="sheet-close secondary" data-close>닫기</button>
+    </section>
+  </div>
+
+  <!-- 친구에게 문제 내기 -->
+  <div id="make-sheet" class="sheet-backdrop" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="make-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="make-title" class="sheet-title">친구에게 문제 내기</h2>
+      <p class="make-text">정답으로 낼 명사를 넣으면 링크를 만들어 줘요. 링크를 받은 친구가 그 단어를 맞혀요.</p>
+      <form id="make-form" class="guess-form" autocomplete="off">
+        <input id="make-input" type="text" enterkeyhint="done" placeholder="정답으로 낼 단어"
+               aria-label="정답으로 낼 단어" maxlength="30">
+        <button type="submit">만들기</button>
+      </form>
+      <p id="make-message" class="message" role="status" aria-live="polite"></p>
+      <div id="make-result" class="make-result" hidden>
+        <input id="make-link" type="text" readonly aria-label="도전 링크">
+        <button id="make-send" type="button" class="sheet-primary">링크 보내기</button>
+      </div>
+      <button type="button" class="sheet-close secondary" data-close>닫기</button>
+    </section>
+  </div>
+
+  <!-- 정답 보기 확인 -->
+  <div id="giveup-sheet" class="sheet-backdrop" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="giveup-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="giveup-title" class="sheet-title">정답을 볼까요?</h2>
+      <p class="giveup-text">정답을 보면 이 문제는 <b>실패</b>로 기록되고 <b>연속 성공이 끊겨요</b>.</p>
+      <button id="giveup-confirm" type="button" class="sheet-primary danger">정답 보기</button>
+      <button type="button" class="sheet-close secondary" data-close>계속 풀기</button>
+    </section>
+  </div>
+
+  <footer class="footer">
+    단어 출처: <a href="https://opendict.korean.go.kr/">우리말샘</a>(국립국어원, CC BY-SA 2.0 KR),
+    <a href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</a>(CC BY-SA 4.0).
+    단어 데이터는 같은 조건(CC BY-SA)으로 공개합니다.
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -89,7 +89,9 @@ button:disabled{opacity:.35;cursor:default}
 .pz .q{font-size:21px;flex:1;line-height:1.45}
 .pz .q .big{font-family:Jua,sans-serif;font-size:30px;display:block;text-align:center;margin:8px 0;letter-spacing:.5px}
 .pz svg{color:var(--paper-ink)}
-.pz .ans{display:flex;gap:8px}
+.pz .ans{display:flex;flex-direction:column;align-items:center;gap:10px}
+.pz .ans .btns{display:flex;gap:8px;justify-content:center}
+.pz .msg{text-align:center}
 .pz input{width:68px;font:28px Jua,sans-serif;text-align:center;border:0;border-bottom:3px solid var(--paper-ink);border-radius:0;background:transparent;color:var(--paper-ink);padding:2px}
 .pz .ans button{background:var(--paper-ink);border-color:var(--paper-ink);color:var(--paper)}
 .pz .ans button[data-hint]{background:transparent;color:var(--paper-ink);border-color:var(--paper-line)}
@@ -396,7 +398,7 @@ function render() {
       <div class="q">${p.q}</div>
       ${p.hintShown ? `<div class="hintTxt">💡 ${esc(p.hint)}</div>` : ""}
       ${p.solved ? `<div class="got"><span style="color:${SYMC[p.sym]}">${p.sym}</span> = ${p.a}</div>` : `
-      <div class="ans"><input inputmode="numeric" maxlength="1" data-i="${i}" aria-label="문제 ${i + 1} 답 (숫자 하나)"><button class="main" data-chk="${i}">확인</button><button data-hint="${i}" title="힌트 보기" ${G.hints && !p.hintShown ? "" : "disabled"} aria-label="힌트 보기">💡</button></div>
+      <div class="ans"><input inputmode="numeric" maxlength="1" data-i="${i}" aria-label="문제 ${i + 1} 답 (숫자 하나)"><span class="btns"><button class="main" data-chk="${i}">확인</button><button data-hint="${i}" title="힌트 보기" ${G.hints && !p.hintShown ? "" : "disabled"} aria-label="힌트 보기">💡</button></span></div>
       <div class="msg" id="msg${i}">숫자 하나를 써요.</div>`}
     </div>`).join("");
   document.querySelectorAll("#puz input").forEach(x => { if (typed[x.dataset.i]) x.value = typed[x.dataset.i]; });

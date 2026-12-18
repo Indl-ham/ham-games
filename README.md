@@ -3,11 +3,11 @@
 로그인 없이 열리는 정적 사이트입니다 (GitHub Pages).
 
 - `index.html` — 게임 모음 (첫 화면)
-- `gugudan/` 구구단 게임 · `addition/` 더하기 게임 · `division/` 나눗셈 도전 · `hamtle/` 햄틀 · `word-chain/` 단어 사슬 배틀 · `market/` 경제 시장 게임 · `riddle/` 수수께끼 · `stopwatch/` 몇 초 맞히기 · `spelling/` 맞춤법 OX 대결 · `estimate/` 어림하기 대결 · `korea-map/` 우리나라 지도 퍼즐 · `memory/` 카드 짝 맞추기 · `bingo/` 숫자 빙고 · `sentence/` 문장 순서 맞추기 · `escape/` 교실 방탈출 · `territory/` 퀴즈 땅따먹기 · `ecosystem/` 생태계 균형 게임 · `pizza/` 분수 피자 가게 · `timeline/` 역사 연표 줄 세우기 · `block-tower/` 알파벳 블록 탑 · `circuit/` 전기 회로 퍼즐 · `farm-area/` 넓이 땅따먹기 농장 · `clock/` 시계탑 시각 맞추기 · `spacing/` 원고지 띄어쓰기 · `proverb/` 속담 낚시 · `moon/` 달 관찰 일기 · `directions/` 길 안내 마을 · `angle/` 각도 등대 · `mixture/` 혼합물 분리 실험실
+- `gugudan/` 구구단 게임 · `addition/` 더하기 게임 · `division/` 나눗셈 도전 · `hamtle/` 햄틀 · `word-chain/` 단어 사슬 배틀 · `market/` 경제 시장 게임 · `riddle/` 수수께끼 · `stopwatch/` 몇 초 맞히기 · `spelling/` 맞춤법 OX 대결 · `estimate/` 어림하기 대결 · `korea-map/` 우리나라 지도 퍼즐 · `memory/` 카드 짝 맞추기 · `bingo/` 숫자 빙고 · `sentence/` 문장 순서 맞추기 · `escape/` 교실 방탈출 · `territory/` 퀴즈 땅따먹기 · `ecosystem/` 생태계 균형 게임 · `pizza/` 분수 피자 가게 · `timeline/` 역사 연표 줄 세우기 · `block-tower/` 알파벳 블록 탑 · `circuit/` 전기 회로 퍼즐 · `farm-area/` 넓이 땅따먹기 농장 · `clock/` 시계탑 시각 맞추기 · `spacing/` 원고지 띄어쓰기 · `proverb/` 속담 낚시 · `moon/` 달 관찰 일기 · `directions/` 길 안내 마을 · `angle/` 각도 등대 · `mixture/` 혼합물 분리 실험실 · `map-quest/` 지도 탐험대
 
 랭킹은 각 기기(브라우저)에 저장됩니다.
 
 ## 사용한 자료와 출처
-- 글꼴: Jua, Gowun Dodum, Gaegu, Yeon Sung, Poor Story, Gamja Flower, Song Myung, Gowun Batang, Fredoka, Hi Melody, Nanum Pen Script, Dongle, Single Day — Google Fonts, SIL Open Font License 1.1
+- 글꼴: Jua, Gowun Dodum, Gaegu, Yeon Sung, Poor Story, Gamja Flower, Song Myung, Gowun Batang, Fredoka, Hi Melody, Nanum Pen Script, Dongle, Single Day, East Sea Dokdo — Google Fonts, SIL Open Font License 1.1
 - 지도(`korea-map/`): 시·도 경계는 통계청(KOSTAT) 2018 자료를 정리한 southkorea/southkorea-maps 저장소에서 가져와 단순화했습니다. (KOSTAT: 자유롭게 공유·변형 가능)
 - 문제·문장·그림·효과음은 이 사이트를 위해 새로 만들었습니다. 그림은 CSS·SVG로 그렸고, 효과음은 브라우저에서 직접 만듭니다. 이모지는 각 기기의 글꼴로 보입니다.

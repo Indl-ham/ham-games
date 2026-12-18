@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>길 안내 마을</title>
+<meta name="claude:search" content="Go straight, turn left, turn right, It's on your left처럼 길을 묻고 안내하는 영어 표현을 익히는 초등 영어 게임입니다. 마을 지도에서 영어 길 안내를 읽거나 듣고 도착하는 건물을 찾거나, 목적지까지 가는 길을 영어 문장 카드로 만들어 걸어가 봅니다. 1~6모둠이 차례로 풀어요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Jua&display=swap" rel="stylesheet">
+<style>
+/* 종이로 오려 만든 작은 마을. 지도가 주인공 */
+:root{
+  --bg:#BFE3D6;--panel:#FFFDF6;--ink:#253238;--muted:#5E7279;--line:#9CC8B9;--acc:#FF6B4A;
+  --road:#56626B;--lot:#FFF6DF;--lot-line:#E8D9B0;--grass:#9ED3A9;--gold:#FFC93C;
+  --ok:#1F9D63;--no:#D9483B;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:18px/1.5 Jua,system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+  background-image:radial-gradient(circle at 1px 1px,rgb(255 255 255 / .35) 1px,transparent 1.5px);background-size:22px 22px}
+h1,h2,h3,button{font-family:Jua,system-ui,sans-serif;font-weight:400}
+.en{font-family:Fredoka,Jua,sans-serif;font-weight:500}
+main{max-width:1180px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{margin:0;flex:1;font-size:clamp(30px,5vw,44px);line-height:1.1}
+.top h1 small{font:500 .5em Fredoka,sans-serif;color:var(--muted);margin-left:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:20px;padding:22px;border:2px solid var(--ink);box-shadow:0 5px 0 var(--ink)}
+.lab{font-size:19px;margin:16px 0 8px}.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px;background:#fff}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:18px Jua,sans-serif;color:var(--ink);width:100%;padding:8px 0}
+.phr{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:17px}
+.phr dt{font:500 19px Fredoka,sans-serif}.phr dd{margin:0;color:var(--muted)}
+.lvdesc{color:var(--muted);font-size:16px;margin-top:6px}
+
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.tm{border-radius:12px;padding:4px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:17px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font-size:24px;font-weight:400}
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.map{background:var(--grass);border-radius:22px;border:2px solid var(--ink);box-shadow:0 5px 0 var(--ink);padding:6px}
+.map svg{display:block;width:100%;height:auto}
+.lot{cursor:default}
+.lot.pick{cursor:pointer}
+.lot.pick:hover rect.base,.lot.pick:focus-visible rect.base{stroke:var(--acc);stroke-width:4}
+.lot:focus{outline:none}
+.lot.goal rect.base{stroke:var(--gold);stroke-width:6}
+.lot.right rect.base{fill:#C9F0D9;stroke:var(--ok);stroke-width:6}
+.lot.wrong rect.base{fill:#FBD3CE;stroke:var(--no);stroke-width:6}
+@keyframes glow{50%{stroke-opacity:.25}}
+.lot.goal rect.base{animation:glow 1.2s infinite}
+.who{color:var(--muted)}
+.bubble{position:relative;background:#fff;border:2px solid var(--ink);border-radius:18px;padding:16px 18px;margin:8px 0 6px}
+.bubble::after{content:"";position:absolute;left:28px;bottom:-12px;width:20px;height:20px;background:#fff;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
+.bubble .en{font-size:clamp(22px,2.6vw,28px);line-height:1.35}
+.bubble .ko{font-size:17px;color:var(--muted);margin-top:6px}
+.ask{font-size:20px;margin:22px 0 4px}
+.prog{display:flex;flex-wrap:wrap;gap:6px;min-height:56px;padding:8px;border:2px dashed var(--line);border-radius:14px;background:#fff;align-items:center}
+.prog .chip{font:500 17px Fredoka,sans-serif;min-height:38px;padding:4px 10px;box-shadow:none;border-width:2px;background:#FFF1C9}
+.prog .chip.turn{background:#DCEBFF}.prog .chip.side{background:#FFD9CF}
+.prog .empty{color:var(--muted);font-size:16px;padding:0 6px}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tiles button{font:500 17px Fredoka,sans-serif;background:#FFF1C9}
+.tiles button.turn{background:#DCEBFF}.tiles button.side{background:#FFD9CF}
+.fb{min-height:60px;margin-top:12px}
+.fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:2px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)}
+.rank .n{font-size:24px}.rank .nm{font-size:21px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>길 안내 마을 <small>Which way?</small></h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">놀이 방법</div><div class="row" id="lvBtns"></div>
+      <div class="lvdesc" id="lvDesc"></div>
+      <div class="lab">길은 몇 번 꺾을까요?</div><div class="row" id="tBtns"></div>
+      <div class="lab">모둠마다 몇 문제?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">마을로 출발</button></div>
+    </div>
+    <div class="box">
+      <div class="lab">이 표현을 써요</div>
+      <dl class="phr">
+        <dt>Go straight one block.</dt><dd>한 블록 곧장 가요.</dd>
+        <dt>Turn left.</dt><dd>왼쪽으로 돌아요.</dd>
+        <dt>Turn right.</dt><dd>오른쪽으로 돌아요.</dd>
+        <dt>It's on your left.</dt><dd>(가는 길의) 왼쪽에 있어요.</dd>
+        <dt>It's on your right.</dt><dd>(가는 길의) 오른쪽에 있어요.</dd>
+      </dl>
+      <p style="color:var(--muted);margin:14px 0 0">빨간 친구는 늘 지도 아래 <span class="en">You are here</span>에서 위쪽을 보고 출발해요. 왼쪽·오른쪽은 친구가 바라보는 쪽을 기준으로 정해요. 길이 끝나면 마지막으로 지나간 블록의 왼쪽이나 오른쪽 건물이 도착지예요.</p>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="stage">
+      <div class="map" id="map"></div>
+      <div>
+        <div class="who" id="who"></div>
+        <div id="readBox">
+          <div class="bubble"><div class="en" id="say"></div><div class="ko" id="sayKo"></div></div>
+          <div class="ctl" id="listenCtl"><button id="playBtn">🔊 다시 듣기</button><button id="slowBtn">🐢 천천히</button></div>
+          <div class="ask">이 길로 가면 어느 건물에 도착할까요? 지도에서 눌러요.</div>
+        </div>
+        <div id="buildBox">
+          <div class="bubble"><div class="en" id="whereQ"></div><div class="ko" id="whereKo"></div></div>
+          <div class="ask">반짝이는 건물까지 가는 길을 영어 카드로 알려 주세요.</div>
+          <div class="prog" id="prog"></div>
+          <div class="tiles" id="tiles"></div>
+          <div class="ctl"><button id="clearBtn">다시 만들기</button><button class="main" id="goBtn">걸어가 보기</button></div>
+        </div>
+        <div class="fb" id="fb"></div>
+        <div class="ctl"><button class="main" id="nextBtn" hidden>다음</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div style="font-size:20px;color:var(--muted)">길 안내 왕</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const PLACES = [
+  ["school", "🏫", "학교"], ["hospital", "🏥", "병원"], ["bank", "🏦", "은행"], ["library", "📚", "도서관"],
+  ["park", "🌳", "공원"], ["bakery", "🥐", "빵집"], ["post office", "📮", "우체국"], ["museum", "🏛️", "박물관"],
+  ["fire station", "🚒", "소방서"], ["toy store", "🧸", "장난감 가게"], ["restaurant", "🍜", "식당"], ["flower shop", "🌷", "꽃집"],
+];
+const LEVELS = [
+  ["읽고 찾기 (한글 도움)", "영어 길 안내와 한글 뜻을 함께 보고 건물을 찾아요."],
+  ["읽고 찾기", "영어 길 안내만 보고 건물을 찾아요."],
+  ["듣고 찾기", "길 안내를 소리로만 듣고 건물을 찾아요. 답을 고르면 글이 보여요."],
+  ["길 알려 주기", "반짝이는 건물까지 가는 길을 영어 카드로 만들어요."],
+];
+/* 지도: 교차로 5×4, 블록 4×3. 시작은 아래 가운데 교차로에서 북쪽을 봄 */
+const NX = 5, NY = 4, BX = 4, BY = 3, START = { x: 2, y: 3, h: 0 };
+const D = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const SP = 150, M = 40, RW = 34;
+const P = (x, y) => [M + x * SP, M + y * SP];
+const NUM = ["", "one", "two", "three"], NUMKO = ["", "한", "두", "세"];
+
+let setup = { n: 4, names: [], lv: 0, turns: 1, per: 4 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine") { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = .07; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+function speak(text, rate = .85) {
+  try { if (!window.speechSynthesis) return false; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = rate; speechSynthesis.speak(u); return true; } catch (e) { return false; }
+}
+
+/* 길 시뮬레이션. steps: {go:n} | {turn:"left"|"right"} | {side:"left"|"right"} */
+function blockOf(ax, ay, h, side) {
+  const [dx, dy] = D[h], mx = ax + dx / 2, my = ay + dy / 2;
+  const [sx, sy] = side === "left" ? [dy, -dx] : [-dy, dx];
+  const bx = Math.round(mx + sx / 2 - .5), by = Math.round(my + sy / 2 - .5);
+  return bx >= 0 && bx < BX && by >= 0 && by < BY ? by * BX + bx : -1;
+}
+function simulate(steps) {
+  let { x, y, h } = START, path = [[x, y]], last = null, err = null, dest = -1;
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    if (s.go) {
+      for (let k = 0; k < s.go; k++) { const nx = x + D[h][0], ny = y + D[h][1]; if (nx < 0 || nx >= NX || ny < 0 || ny >= NY) { err = "wall"; break; } last = { x, y, h }; x = nx; y = ny; path.push([x, y]); }
+      if (err) break;
+    } else if (s.turn) h = (h + (s.turn === "left" ? 3 : 1)) % 4;
+    else if (s.side) {
+      if (i !== steps.length - 1) { err = "sideMid"; break; }
+      if (!last) { err = "noGo"; break; }
+      dest = blockOf(last.x, last.y, last.h, s.side);
+      if (dest < 0) err = "noLot";
+    }
+  }
+  if (!err && (!steps.length || !steps[steps.length - 1].side)) err = "noSide";
+  return { path, dest, err, h };
+}
+function genRoute(maxTurns) {
+  for (let tries = 0; tries < 500; tries++) {
+    const turns = rnd(maxTurns + 1), steps = [];
+    for (let s = 0; s <= turns; s++) { steps.push({ go: 1 + rnd(3) }); if (s < turns) steps.push({ turn: pick(["left", "right"]) }); }
+    steps.push({ side: pick(["left", "right"]) });
+    const r = simulate(steps);
+    if (!r.err) return { steps, dest: r.dest };
+  }
+  return { steps: [{ go: 1 }, { side: "left" }], dest: simulate([{ go: 1 }, { side: "left" }]).dest };
+}
+/* 목적지까지 가장 짧은 안내 하나 찾기 (예시 답) */
+function solve(target) {
+  let best = null;
+  const rec = (steps, turns) => {
+    if (steps.length && steps[steps.length - 1].go) for (const side of ["left", "right"]) {
+      const st = [...steps, { side }], r = simulate(st);
+      if (!r.err && r.dest === target && (!best || st.length < best.length)) best = st;
+    }
+    if (steps.length >= 6) return;
+    const lastGo = steps.length && steps[steps.length - 1].go;
+    if (!lastGo) for (const n of [1, 2, 3]) { const st = [...steps, { go: n }]; if (!simulate(st).err || simulate(st).err === "noSide") rec(st, turns); }
+    else if (turns < 2) for (const t of ["left", "right"]) rec([...steps, { turn: t }], turns + 1);
+  };
+  rec([], 0);
+  return best;
+}
+const ig = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? "이" : "가";
+function sayEn(steps) {
+  const out = [];
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i], nx = steps[i + 1];
+    if (s.go) { const b = `Go straight ${NUM[s.go]} block${s.go > 1 ? "s" : ""}`; if (nx && nx.turn) { out.push(`${b} and turn ${nx.turn}.`); i++; } else out.push(b + "."); }
+    else if (s.turn) out.push(`Turn ${s.turn}.`);
+    else if (s.side) out.push(`It's on your ${s.side}.`);
+  }
+  return out.join(" ");
+}
+function sayKo(steps) {
+  const out = [];
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i], nx = steps[i + 1], lr = t => t === "left" ? "왼쪽" : "오른쪽";
+    if (s.go) { if (nx && nx.turn) { out.push(`${NUMKO[s.go]} 블록 곧장 가서 ${lr(nx.turn)}으로 돌아요.`); i++; } else out.push(`${NUMKO[s.go]} 블록 곧장 가요.`); }
+    else if (s.turn) out.push(`${lr(s.turn)}으로 돌아요.`);
+    else if (s.side) out.push(`${lr(s.side)}에 있어요.`);
+  }
+  return out.join(" ");
+}
+const stepTxt = s => s.go ? `Go straight ${NUM[s.go]} block${s.go > 1 ? "s" : ""}` : s.turn ? `Turn ${s.turn}` : `It's on your ${s.side}.`;
+const stepCls = s => s.go ? "" : s.turn ? "turn" : "side";
+const TILES = [{ go: 1 }, { go: 2 }, { go: 3 }, { turn: "left" }, { turn: "right" }, { side: "left" }, { side: "right" }];
+
+/* 지도 그리기 */
+function mapSvg() {
+  const W = M * 2 + SP * (NX - 1), H = M * 2 + SP * (NY - 1) + 46;
+  const [x0, y0] = P(0, 0), [x1, y1] = P(NX - 1, NY - 1);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="마을 지도">`;
+  s += `<rect x="${x0 - RW / 2}" y="${y0 - RW / 2}" width="${x1 - x0 + RW}" height="${y1 - y0 + RW}" rx="22" fill="var(--road)"/>`;
+  for (let y = 0; y < NY; y++) s += `<line x1="${x0}" y1="${P(0, y)[1]}" x2="${x1}" y2="${P(0, y)[1]}" stroke="#F4E3A1" stroke-width="2.5" stroke-dasharray="10 12"/>`;
+  for (let x = 0; x < NX; x++) s += `<line x1="${P(x, 0)[0]}" y1="${y0}" x2="${P(x, 0)[0]}" y2="${y1}" stroke="#F4E3A1" stroke-width="2.5" stroke-dasharray="10 12"/>`;
+  for (let b = 0; b < BX * BY; b++) {
+    const bx = b % BX, by = Math.floor(b / BX), [px, py] = P(bx, by), pl = PLACES[G.map[b]];
+    const inset = RW / 2 + 4, w = SP - inset * 2;
+    s += `<g class="lot" data-b="${b}" tabindex="-1" role="button" aria-label="${pl[0]} ${pl[2]}"><rect class="base" x="${px + inset}" y="${py + inset}" width="${w}" height="${w}" rx="16" fill="var(--lot)" stroke="var(--lot-line)" stroke-width="3"/>`
+      + `<text x="${px + SP / 2}" y="${py + SP / 2 + 2}" font-size="44" text-anchor="middle">${pl[1]}</text>`
+      + `<text x="${px + SP / 2}" y="${py + SP / 2 + 34}" font-family="Fredoka" font-weight="500" font-size="16" fill="#253238" text-anchor="middle">${pl[0]}</text></g>`;
+  }
+  const [sx, sy] = P(START.x, START.y);
+  s += `<polyline id="trail" points="" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 12" />`;
+  s += `<text x="${sx}" y="${sy + 46}" font-family="Fredoka" font-weight="600" font-size="18" fill="#253238" text-anchor="middle">You are here</text>`;
+  s += `<g id="walker" transform="translate(${sx} ${sy})"><g id="wdir"><path d="M0 -30 L10 -16 L-10 -16Z" fill="var(--acc)" stroke="#fff" stroke-width="2"/></g><circle r="14" fill="var(--acc)" stroke="#fff" stroke-width="3"/><circle cx="-4" cy="-2" r="2" fill="#fff"/><circle cx="4" cy="-2" r="2" fill="#fff"/></g>`;
+  return s + `</svg>`;
+}
+function placeWalker(x, y, h) {
+  const w = $("walker"); if (!w) return;
+  w.setAttribute("transform", `translate(${x} ${y})`); $("wdir").setAttribute("transform", `rotate(${h * 90})`);
+}
+function walk(steps, done) {
+  const r = simulate(steps), frames = [];
+  let { x, y, h } = START;
+  frames.push({ x, y, h });
+  for (const s of steps) {
+    if (s.go) for (let k = 0; k < s.go; k++) { const nx = x + D[h][0], ny = y + D[h][1]; if (nx < 0 || nx >= NX || ny < 0 || ny >= NY) { frames.push({ x: x + D[h][0] * .3, y: y + D[h][1] * .3, h, bump: 1 }); break; } x = nx; y = ny; frames.push({ x, y, h }); }
+    else if (s.turn) { h = (h + (s.turn === "left" ? 3 : 1)) % 4; frames.push({ x, y, h }); }
+  }
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const trail = [P(START.x, START.y)];
+  const setTrail = () => $("trail")?.setAttribute("points", trail.map(p => p.join(",")).join(" "));
+  if (reduce) { const f = frames[frames.length - 1]; placeWalker(...P(f.x, f.y), f.h); r.path.forEach(p => trail.push(P(...p))); setTrail(); return done(r); }
+  let i = 1;
+  const tick = () => {
+    if (i >= frames.length || !G || !$("walker")) return done(r);
+    const a = frames[i - 1], b = frames[i], [ax, ay] = P(a.x, a.y), [bx, by] = P(b.x, b.y), t0 = performance.now(), dur = a.h !== b.h ? 220 : 420;
+    const anim = now => {
+      const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      placeWalker(ax + (bx - ax) * e, ay + (by - ay) * e, a.h !== b.h ? a.h + (((b.h - a.h + 6) % 4) - 2) * e : b.h);
+      if (t < 1) requestAnimationFrame(anim);
+      else { if (b.bump) tone(140, .2, "square"); else if (a.x !== b.x || a.y !== b.y) { trail.push([bx, by]); setTrail(); tone(520, .05); } i++; tick(); }
+    };
+    requestAnimationFrame(anim);
+  };
+  tick();
+}
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("lvBtns", LEVELS.map((l, i) => [i, l[0]]), "lv");
+  $("lvDesc").textContent = LEVELS[setup.lv][1];
+  opt("tBtns", [[0, "안 꺾기"], [1, "한 번까지"], [2, "두 번까지"]], "turns");
+  opt("qBtns", [[3, "3문제"], [4, "4문제"], [5, "5문제"]], "per");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })), k: 0, total: setup.n * setup.per, map: shuffle(PLACES.map((_, i) => i)) };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newQ() {
+  const build = setup.lv === 3;
+  if (build) { let target; do target = rnd(BX * BY); while (G.Q && G.Q.target === target); G.Q = { build, target, steps: [] }; }
+  else { let r; do r = genRoute(setup.turns); while (G.Q && G.Q.dest === r.dest); G.Q = { build, ...r }; }
+  G.res = null; G.picked = -1; G.busy = false;
+  $("map").innerHTML = mapSvg(); render();
+  if (setup.lv === 2) setTimeout(() => G && !G.res && speak(sayEn(G.Q.steps)), 300);
+}
+function render() {
+  const t = team(), Q = G.Q;
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span> 차례 · ${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째`;
+  $("readBox").hidden = Q.build; $("buildBox").hidden = !Q.build;
+  document.querySelectorAll(".lot").forEach(g => {
+    const b = +g.dataset.b, pickable = !Q.build && !G.res && !G.busy;
+    g.classList.toggle("pick", pickable); g.setAttribute("tabindex", pickable ? "0" : "-1");
+    g.classList.toggle("goal", Q.build && b === Q.target && G.res !== "ok");
+    g.classList.toggle("right", !!G.res && b === (Q.build ? Q.target : Q.dest) && (G.res === "ok" || !Q.build));
+    g.classList.toggle("wrong", !!G.res && b === G.picked && G.picked !== (Q.build ? Q.target : Q.dest));
+  });
+  if (!Q.build) {
+    const hide = setup.lv === 2 && !G.res;
+    $("say").textContent = hide ? "🔊 잘 들어 보세요…" : sayEn(Q.steps);
+    $("sayKo").textContent = setup.lv === 0 || (G.res && setup.lv > 0) ? sayKo(Q.steps) : "";
+    $("listenCtl").hidden = setup.lv !== 2;
+  } else {
+    const pl = PLACES[G.map[Q.target]];
+    $("whereQ").textContent = `Excuse me. Where is the ${pl[0]}?`;
+    $("whereKo").textContent = `실례합니다. ${pl[2]}${ig(pl[2])} 어디에 있나요?`;
+    $("prog").innerHTML = Q.steps.length ? Q.steps.map((s, i) => `<button class="chip ${stepCls(s)}" data-i="${i}" ${G.res || G.busy ? "disabled" : ""} aria-label="${esc(stepTxt(s))} 빼기">${esc(stepTxt(s))}</button>`).join("") : `<span class="empty">아래 카드를 눌러 길 안내를 만들어요</span>`;
+    const ended = Q.steps.length && Q.steps[Q.steps.length - 1].side;
+    $("tiles").innerHTML = TILES.map((s, i) => `<button class="${stepCls(s)}" data-t="${i}" ${G.res || G.busy || ended || Q.steps.length >= 8 ? "disabled" : ""}>${esc(stepTxt(s))}</button>`).join("");
+    $("goBtn").disabled = !!G.res || G.busy || !ended; $("clearBtn").disabled = !!G.res || G.busy || !Q.steps.length;
+  }
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 문제");
+  if (!G.res) $("fb").innerHTML = G.busy ? `<p>걸어가는 중…</p>` : "";
+}
+function finishQ(ok, msg) {
+  G.res = ok ? "ok" : "no"; G.busy = false;
+  if (ok) { team().score++; tone(660); setTimeout(() => tone(990), 110); } else tone(180, .3, "square");
+  render();
+  $("fb").innerHTML = (ok ? `<h2 class="ok">Great job! +1</h2>` : `<h2 class="no">Oops! 아쉬워요</h2>`) + (msg ? `<p>${msg}</p>` : "");
+  $("nextBtn").focus();
+}
+$("map").onclick = e => {
+  const g = e.target.closest(".lot.pick"); if (!g || !G || G.res || G.busy || G.Q.build) return;
+  G.picked = +g.dataset.b; G.busy = true; render();
+  walk(G.Q.steps, () => { const pl = PLACES[G.map[G.Q.dest]]; finishQ(G.picked === G.Q.dest, `도착한 곳은 ${pl[2]}${(pl[2].charCodeAt(pl[2].length - 1) - 0xAC00) % 28 ? "이에요" : "예요"}. <b class="en">the ${esc(pl[0])}</b>`); });
+};
+$("map").onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest?.(".lot.pick")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
+$("tiles").onclick = e => { const b = e.target.closest("button[data-t]"); if (!b || G.res || G.busy) return; const s = TILES[+b.dataset.t]; G.Q.steps.push({ ...s }); tone(560, .05); speak(stepTxt(s), 1); render(); };
+$("prog").onclick = e => { const b = e.target.closest("button[data-i]"); if (!b || G.res || G.busy) return; G.Q.steps.splice(+b.dataset.i, 1); render(); };
+$("clearBtn").onclick = () => { if (G.res || G.busy) return; G.Q.steps = []; render(); };
+$("goBtn").onclick = () => {
+  if (G.res || G.busy) return;
+  const Q = G.Q; G.busy = true; render(); speak(sayEn(Q.steps));
+  walk(Q.steps, r => {
+    const ok = !r.err && r.dest === Q.target;
+    let why = "";
+    if (!ok) {
+      if (r.err === "wall") why = "길 밖으로 나가 버렸어요. ";
+      else if (r.err === "sideMid") why = "<span class='en'>It's on your ~</span> 카드는 맨 마지막에 놓아요. ";
+      else if (r.err === "noGo") why = "먼저 곧장 걸어가야 해요. ";
+      else if (r.dest >= 0) why = `그 길로 가면 <b class="en">the ${esc(PLACES[G.map[r.dest]][0])}</b>에 도착해요. `;
+      else why = "그쪽에는 건물이 없어요. ";
+      const ex = solve(Q.target); if (ex) why += `예시: <span class="en">${esc(sayEn(ex))}</span>`;
+    }
+    G.picked = ok ? -1 : r.dest;
+    finishQ(ok, ok ? `<span class="en">${esc(sayEn(Q.steps))}</span>` : why);
+  });
+};
+$("playBtn").onclick = () => G && speak(sayEn(G.Q.steps));
+$("slowBtn").onclick = () => G && speak(sayEn(G.Q.steps), .6);
+function next() { G.k++; if (G.k >= G.total) return finish(); newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score);
+  const tie = r.length > 1 && r[0].score === r[1].score;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score} / ${setup.per}점` : tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie || G.tm.length === 1 ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span style="font-size:22px">${t.score} / ${setup.per}점</span></div>`).join("");
+  G.done = true; show("end");
+}
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; try { speechSynthesis.cancel(); } catch (e) {} show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G: G && { ...G, busy: false } }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done) { G = d.G; show("play"); $("map").innerHTML = mapSvg(); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

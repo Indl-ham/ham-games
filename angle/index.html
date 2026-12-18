@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>각도 등대</title>
+<meta name="claude:search" content="각도기로 각도를 재고 어림하는 4학년 수학 게임입니다. 바다에 나타난 배의 각도를 입력하면 등대 불빛이 그 각도로 돌아가고, 배에 가까울수록 점수를 얻습니다. 눈금이 자세한 각도기, 큰 눈금만, 눈금 없이 어림하기 세 단계와 예각·직각·둔각 알아맞히기 덤 문제가 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Single+Day&family=Gowun+Dodum&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* 한낮의 바닷가 등대. 바다 위 각도기가 주인공 */
+:root{
+  --sea:#2D8BA8;--sea2:#0F5E7A;--sand:#F7E9C8;--panel:#FFFBF2;--ink:#13394A;--muted:#55707C;--line:#CFE1E4;--acc:#E8483B;
+  --beam:#FFE36E;--ok:#16935C;--no:#D3412F;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#BFE6F0 0,#E8F6F6 340px,var(--sand) 341px);color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button,.sd{font-family:"Single Day","Gowun Dodum",sans-serif;font-weight:400}
+.num{font-family:Fredoka,sans-serif;font-weight:600}
+main{max-width:1120px;margin:0 auto;padding:72px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:21px;min-height:46px;padding:6px 16px;border-radius:14px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:#fff}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button.main:hover:not(:disabled){background:#cf3a2e}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top h1{margin:0;flex:1;font-size:clamp(38px,6vw,56px);line-height:1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--panel);border-radius:20px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:"Single Day",sans-serif;font-size:24px;margin:16px 0 6px}.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px;background:#fff}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:18px "Gowun Dodum",sans-serif;color:var(--ink);width:100%;padding:8px 0}
+.lvdesc{color:var(--muted);font-size:16px;margin-top:6px}
+.rules ul{margin:0;padding-left:22px}.rules li{margin:4px 0}
+.pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;text-align:center}
+.pts div{background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px}
+.pts b{display:block;font:600 22px Fredoka,sans-serif}
+
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.tm{border-radius:12px;padding:4px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c)}
+.tm h3{margin:0;font-size:22px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm b{font:600 22px Fredoka,sans-serif}
+.stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.seaBox{border-radius:22px;overflow:hidden;border:3px solid var(--ink);background:var(--sea)}
+.seaBox svg{display:block;width:100%;height:auto}
+.who{color:var(--muted);font-size:17px}
+.q{font-family:"Single Day",sans-serif;font-size:clamp(28px,3.4vw,36px);line-height:1.25;margin:4px 0 10px}
+.dial{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dial input{width:130px;font:600 40px Fredoka,sans-serif;text-align:center;border:3px solid var(--ink);border-radius:14px;padding:4px 6px;color:var(--ink);background:#fff}
+.dial .deg{font:600 34px Fredoka,sans-serif}
+.dial button{min-width:58px;font:600 18px Fredoka,sans-serif}
+.cls{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.cls button{flex:1}
+.cls button.right{background:#CBEFD9;border-color:var(--ok)}
+.cls button.wrong{background:#F8D3CD;border-color:var(--no)}
+.cls button:disabled{opacity:1}
+.fb{min-height:60px;margin-top:12px}
+.fb h2{margin:0;font-size:34px;line-height:1.15}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:4px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(44px,8vw,64px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)}
+.rank .n{font:600 22px Fredoka,sans-serif}.rank .nm{font-family:"Single Day",sans-serif;font-size:26px;color:var(--c)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>각도 등대</h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">각도기</div><div class="row" id="lvBtns"></div>
+      <div class="lvdesc" id="lvDesc"></div>
+      <div class="lab">모둠마다 몇 번 비출까요?</div><div class="row" id="qBtns"></div>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:28px;padding:8px 34px">불 켜기</button></div>
+    </div>
+    <div class="box rules">
+      <div class="lab">이렇게 놀아요</div>
+      <ul>
+        <li>바다에 배가 나타나요. 등대에서 배까지 몇 도인지 재거나 어림해요.</li>
+        <li>각은 오른쪽 바닥선(0°)에서 시작해 시계 반대 방향으로 재요.</li>
+        <li>숫자를 넣고 <b>비추기</b>를 누르면 등대 불빛이 그 각도로 돌아가요.</li>
+        <li>먼저 배가 있는 각이 예각·직각·둔각 중 무엇인지 맞히면 덤 1점!</li>
+      </ul>
+      <div class="pts" id="pts"></div>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="stage">
+      <div class="seaBox" id="sea"></div>
+      <div>
+        <div class="who" id="who"></div>
+        <div id="clsBox">
+          <div class="q">배가 있는 곳의 각은?</div>
+          <div class="cls" id="cls"></div>
+        </div>
+        <div id="angBox">
+          <div class="q">배는 몇 도에 있을까요?</div>
+          <div class="dial">
+            <button data-d="-10">−10</button><button data-d="-1">−1</button>
+            <input id="ang" type="text" inputmode="numeric" maxlength="3" aria-label="각도 입력" autocomplete="off"><span class="deg">°</span>
+            <button data-d="1">+1</button><button data-d="10">+10</button>
+          </div>
+          <div class="ctl"><button class="main" id="fireBtn" style="font-size:26px;padding:6px 30px">비추기</button></div>
+        </div>
+        <div class="fb" id="fb"></div>
+        <div class="ctl"><button class="main" id="nextBtn" hidden>다음</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="sd" style="font-size:26px;color:var(--muted)">등대지기 1등</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const LEVELS = [
+  { name: "자세한 각도기", desc: "1° 눈금과 10°마다 숫자가 있어요. 정확히 재 봐요.", tol: [2, 5, 10] },
+  { name: "큰 눈금만", desc: "10°마다 눈금, 숫자는 0°·90°·180°만 있어요.", tol: [4, 9, 16] },
+  { name: "눈금 없이 어림", desc: "바닥선만 있어요. 눈으로 어림해요.", tol: [6, 12, 20] },
+];
+const W = 800, H = 470, CX = 400, CY = 430, R = 370;
+const pt = (a, r) => [CX + r * Math.cos(a * Math.PI / 180), CY - r * Math.sin(a * Math.PI / 180)];
+const kind = a => a < 90 ? 0 : a === 90 ? 1 : 2;
+const KINDS = ["예각", "직각", "둔각"];
+
+let setup = { n: 4, names: [], lv: 0, per: 3 };
+let G = null;
+let ac;
+function tone(f, d = .12, type = "sine", v = .07) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = v; o.connect(g).connect(ac.destination); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+function horn() { tone(196, .6, "sawtooth", .04); setTimeout(() => tone(147, .7, "sawtooth", .04), 250); }
+
+function boatSvg(x, y, hit) {
+  return `<g transform="translate(${x} ${y})"><g class="boat">
+    <path d="M-26 0 L26 0 L18 12 L-18 12Z" fill="${hit ? "#FFE36E" : "#F6F1E4"}" stroke="#13394A" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M-2 -2 V-36" stroke="#13394A" stroke-width="2.5"/>
+    <path d="M0 -34 L20 -6 L0 -6Z" fill="#E8483B" stroke="#13394A" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M-4 -30 L-18 -6 L-4 -6Z" fill="#fff" stroke="#13394A" stroke-width="2" stroke-linejoin="round"/></g></g>`;
+}
+function seaSvg(beamA) {
+  const Q = G.Q, lv = LEVELS[setup.lv];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="바다와 등대, 각도기">
+  <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FB0C9"/><stop offset="1" stop-color="#1F7390"/></linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE36E" stop-opacity=".95"/><stop offset="1" stop-color="#FFE36E" stop-opacity=".15"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#sg)"/>`;
+  for (let i = 0; i < 7; i++) { const y = 40 + i * 52; s += `<path d="M${(i % 2) * 40} ${y} q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="2"/>`; }
+  // 각도기
+  s += `<path d="M${CX - R} ${CY} A${R} ${R} 0 0 1 ${CX + R} ${CY}Z" fill="#fff" fill-opacity="${setup.lv === 2 ? .04 : .12}" stroke="#fff" stroke-opacity="${setup.lv === 2 ? .25 : .7}" stroke-width="2"/>`;
+  if (setup.lv === 0) {
+    for (let a = 0; a <= 180; a++) { const L = a % 10 === 0 ? 22 : a % 5 === 0 ? 14 : 7, [x1, y1] = pt(a, R), [x2, y2] = pt(a, R - L); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="${a % 10 ? 1.2 : 2.2}"/>`; }
+    for (let a = 0; a <= 180; a += 10) { const [x, y] = pt(a, R - 40); s += `<text x="${x}" y="${y + 6}" class="num" font-family="Fredoka" font-weight="600" font-size="17" fill="#fff" text-anchor="middle">${a}</text>`; }
+    s += `<path d="M${pt(0, 60).join(" ")} A60 60 0 0 0 ${pt(180, 60).join(" ")}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>`;
+  } else if (setup.lv === 1) {
+    for (let a = 0; a <= 180; a += 10) { const L = a % 90 === 0 ? 30 : 18, [x1, y1] = pt(a, R), [x2, y2] = pt(a, R - L); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="2.2"/>`; }
+    for (const a of [0, 90, 180]) { const [x, y] = pt(a, R - 48); s += `<text x="${x}" y="${y + 6}" font-family="Fredoka" font-weight="600" font-size="18" fill="#fff" text-anchor="middle">${a}</text>`; }
+  }
+  s += `<line x1="${CX}" y1="${CY}" x2="${CX + R + 10}" y2="${CY}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>${setup.lv === 2 ? `<text x="${CX + R - 4}" y="${CY - 10}" font-family="Fredoka" font-weight="600" font-size="16" fill="#fff" text-anchor="end">0°</text>` : ""}`;
+  // 결과 각 표시
+  if (G.res) {
+    const a = Q.a, [bx, by] = pt(a, Q.r);
+    s += `<line x1="${CX}" y1="${CY}" x2="${bx}" y2="${by}" stroke="#13394A" stroke-width="3" stroke-dasharray="8 7"/>`;
+    const ar = 110, [ax, ay] = pt(a, ar);
+    s += a === 90 ? `<path d="M${CX + 56} ${CY} V${CY - 56} H${CX + 22}" fill="none" stroke="#FFE36E" stroke-width="4"/>` : `<path d="M${CX + ar} ${CY} A${ar} ${ar} 0 0 0 ${ax} ${ay}" fill="none" stroke="#FFE36E" stroke-width="4"/>`;
+    const [tx, ty] = pt(a / 2, ar + 40); s += `<text x="${tx}" y="${ty + 8}" font-family="Fredoka" font-weight="600" font-size="26" fill="#FFE36E" text-anchor="middle" stroke="#13394A" stroke-width="5" paint-order="stroke">${a}°</text>`;
+  }
+  // 불빛
+  s += `<g id="beam" transform="rotate(${-(beamA ?? 0)} ${CX} ${CY})" ${beamA == null ? 'opacity="0"' : ""}><path d="M${CX} ${CY} L${CX + 460} ${CY - 34} L${CX + 460} ${CY + 34}Z" fill="url(#bg)"/></g>`;
+  const [bx, by] = pt(Q.a, Q.r);
+  s += boatSvg(bx, by + 6, G.res && G.res.pts > 0);
+  // 등대
+  s += `<g transform="translate(${CX} ${CY})">
+    <path d="M-60 40 Q0 0 60 40Z" fill="#7B6A52"/>
+    <path d="M-20 0 L-14 -58 H14 L20 0Z" fill="#fff" stroke="#13394A" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M-18.6 -14 L-17.3 -28 H17.3 L18.6 -14Z M-16 -42 L-15 -52 H15 L16 -42Z" fill="#E8483B"/>
+    <rect x="-13" y="-76" width="26" height="18" rx="3" fill="#FFE36E" stroke="#13394A" stroke-width="2.5"/>
+    <path d="M-17 -76 L0 -90 L17 -76Z" fill="#E8483B" stroke="#13394A" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle r="5" fill="#13394A"/></g>`;
+  return s + `</svg>`;
+}
+
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("lvBtns", LEVELS.map((l, i) => [i, l.name]), "lv");
+  opt("qBtns", [[2, "2번"], [3, "3번"], [5, "5번"]], "per");
+  $("lvDesc").textContent = LEVELS[setup.lv].desc;
+  const t = LEVELS[setup.lv].tol;
+  $("pts").innerHTML = [["명중", 3, `±${t[0]}°`], ["아주 가까이", 2, `±${t[1]}°`], ["가까이", 1, `±${t[2]}°`]].map(([n, p, r]) => `<div><b>${p}점</b>${n}<br><span class="num" style="color:var(--muted);font-size:15px">${r} 안</span></div>`).join("");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+}
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
+
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0, hits: 0 })), k: 0, total: setup.n * setup.per };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function newQ() {
+  let a;
+  do a = Math.random() < .12 ? 90 : 8 + rnd(165); while (G.Q && Math.abs(a - G.Q.a) < 20);
+  G.Q = { a, r: 190 + rnd(140) }; G.res = null; G.cls = null;
+  $("ang").value = ""; $("fb").innerHTML = ""; render();
+}
+function render() {
+  const t = team();
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
+  $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span> 차례 · ${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째`;
+  $("sea").innerHTML = seaSvg(G.res ? G.res.shot : null);
+  $("clsBox").hidden = false;
+  const k = kind(G.Q.a);
+  $("cls").innerHTML = KINDS.map((n, i) => { let c = ""; if (G.cls != null) { if (i === k) c = "right"; else if (i === G.cls) c = "wrong"; } return `<button data-c="${i}" class="${c}" ${G.cls != null ? "disabled" : ""}>${n}</button>`; }).join("");
+  $("angBox").hidden = G.cls == null;
+  $("fireBtn").disabled = !!G.res; $("ang").disabled = !!G.res;
+  document.querySelectorAll(".dial button").forEach(b => b.disabled = !!G.res);
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 배");
+}
+$("cls").onclick = e => {
+  const b = e.target.closest("button[data-c]"); if (!b || G.cls != null) return;
+  G.cls = +b.dataset.c; const ok = G.cls === kind(G.Q.a);
+  G.clsOk = ok; if (ok) { team().score++; tone(880, .1); } else tone(200, .2, "square");
+  render();
+  $("fb").innerHTML = ok ? `<p><b style="color:var(--ok)">덤 1점!</b> 이제 몇 도인지 맞혀 봐요.</p>` : `<p><b style="color:var(--no)">${KINDS[kind(G.Q.a)]}이에요.</b> 이제 몇 도인지 맞혀 봐요.</p>`;
+  $("ang").focus();
+};
+document.querySelector(".dial").onclick = e => {
+  const b = e.target.closest("button[data-d]"); if (!b || !G || G.res) return;
+  const v = Math.max(0, Math.min(180, (parseInt($("ang").value) || 0) + +b.dataset.d)); $("ang").value = v;
+};
+$("ang").oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); /* 불빛 미리보기 없음: 직접 재는 연습 */ };
+$("ang").onkeydown = e => { if (e.key === "Enter") fire(); };
+$("fireBtn").onclick = fire;
+function fire() {
+  if (!G || G.res || G.cls == null) return;
+  const v = parseInt($("ang").value);
+  if (isNaN(v) || v < 0 || v > 180) { $("fb").innerHTML = `<p style="color:var(--no)">0부터 180까지의 수를 넣어요.</p>`; $("ang").focus(); return; }
+  const diff = Math.abs(v - G.Q.a), tol = LEVELS[setup.lv].tol;
+  const pts = diff <= tol[0] ? 3 : diff <= tol[1] ? 2 : diff <= tol[2] ? 1 : 0;
+  G.busy = true;
+  // 불빛을 0°에서 돌려 보이는 한 번의 움직임
+  $("sea").innerHTML = seaSvg(0);
+  const g = $("beam"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now(), dur = reduce ? 0 : 400 + v * 6;
+  $("fireBtn").disabled = true;
+  const step = now => {
+    const t = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - (1 - t) ** 3;
+    g.setAttribute("transform", `rotate(${-v * e} ${CX} ${CY})`);
+    if (t < 1) requestAnimationFrame(step);
+    else {
+      G.res = { shot: v, diff, pts }; G.busy = false; team().score += pts; if (pts === 3) team().hits++;
+      if (pts) { [523, 659, 784].slice(0, pts).forEach((f, i) => setTimeout(() => tone(f, .15), i * 120)); } else horn();
+      render();
+      const msg = pts === 3 ? "명중!" : pts === 2 ? "아주 가까워요!" : pts === 1 ? "가까워요!" : "빗나갔어요";
+      $("fb").innerHTML = `<h2 class="${pts ? "ok" : "no"}">${msg} ${pts ? "+" + pts : ""}</h2><p>배는 <b class="num">${G.Q.a}°</b>, 비춘 곳은 <b class="num">${v}°</b> · 차이 <b class="num">${diff}°</b>${G.cls != null ? ` · 각의 종류 ${G.clsOk ? "맞힘 +1" : "틀림"}` : ""}</p>`;
+      $("nextBtn").focus();
+    }
+  };
+  requestAnimationFrame(step);
+}
+function next() { G.k++; if (G.k >= G.total) return finish(); $("fb").innerHTML = ""; newQ(); }
+function finish() {
+  const r = [...G.tm].sort((a, b) => b.score - a.score || b.hits - a.hits);
+  const tie = r.length > 1 && r[0].score === r[1].score && r[0].hits === r[1].hits;
+  $("winner").textContent = G.tm.length === 1 ? `${r[0].score}점` : tie ? "공동 1등!" : r[0].name; $("winner").style.color = tie || G.tm.length === 1 ? "var(--ink)" : r[0].c;
+  $("rank").innerHTML = r.map((t, k) => `<div style="--c:${t.c}"><span class="n">${k + 1}</span><span class="nm">${esc(t.name)}</span><span><b class="num" style="font-size:22px">${t.score}점</b> <small style="color:var(--muted)">명중 ${t.hits}</small></span></div>`).join("");
+  G.done = true; show("end");
+}
+$("nextBtn").onclick = next;
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
+
+window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+function boot(d) {
+  if (d && d.setup) setup = d.setup;
+  renderSetup();
+  if (d && d.G && !d.G.done && !d.G.busy) { G = d.G; show("play"); render(); } else show("setup");
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

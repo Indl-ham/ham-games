@@ -143,10 +143,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .timebox{padding:12px 16px;position:sticky;top:8px;z-index:30;box-shadow:0 6px 18px rgb(20 26 44 / .18),4px 4px 0 var(--line)}
 @media(max-width:560px){.timebox{padding:8px 8px 6px}.timebox .clock{gap:6px;flex-wrap:nowrap}.timebox .clock .go{min-width:0;padding:6px 9px;font-size:.95rem}.timebox .clock .alt{padding:6px 8px;font-size:.9rem}.timebox .spd button{padding:6px 5px;font-size:.82rem}.timebox button{white-space:nowrap;letter-spacing:-.02em}.timebox .yrbar{margin-top:6px}#spdNote{display:none}}
 .clock .ctl{display:flex;gap:8px;align-items:center;justify-content:center;flex:none}
-.clock .tside{flex:1 1 0;font-family:inherit;font-size:1.05rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.clock .tside small{display:block;font-size:.8rem;opacity:.75}
+.clock .tside{flex:1 1 0;font-size:1.15rem;line-height:1.25;white-space:nowrap;color:var(--ink);-webkit-font-smoothing:antialiased}
+.clock .tside small{display:block;font-size:.85rem;font-weight:700;color:var(--ink)}
 .clock .tside.l{text-align:left}.clock .tside.r{text-align:right}.clock .tside{font-weight:700}
-@media(max-width:560px){.timebox .clock{flex-wrap:wrap!important;row-gap:4px}.clock .tside{order:-1;flex:1 1 40%;font-size:.95rem}.clock .tside small{display:inline;margin-left:4px}.clock .ctl{flex:1 1 100%;gap:6px}}
+@media(max-width:1000px){.timebox .clock{flex-wrap:wrap!important;row-gap:6px}.clock .tside{order:-1;flex:1 1 40%;font-size:1.05rem}.clock .tside small{display:inline;margin-left:6px}.clock .ctl{flex:1 1 100%}}
+@media(max-width:560px){.clock .ctl{gap:6px}.clock .tside{font-size:1rem}}
 .yrbar{height:8px;margin:10px auto 0;max-width:360px;border:2px solid var(--line);border-radius:4px;background:#fff;overflow:hidden}
 .yrbar i{display:block;height:100%;width:0;background:var(--acc2)}
 @keyframes flash{from{background:#FFF2B8}}
@@ -162,6 +163,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .achs span{padding:4px 10px;border:2px solid var(--line);border-radius:6px;background:#FFF7E0;font-size:.92rem}
 
 /* 대화상자 */
+#dP{white-space:pre-line}
 dialog{margin:auto;border:3px solid var(--line);border-radius:10px;box-shadow:6px 6px 0 rgb(0 0 0 / .35);padding:18px;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 32px);background:var(--panel);color:var(--ink);text-align:center}
 dialog::backdrop{background:rgb(20 26 44 / .6)}
 dialog h3{font-family:"Do Hyeon";font-weight:400;font-size:1.5rem}
@@ -358,10 +360,15 @@ let busy = false;
 const Q = [];
 
 // ---------- 상태 도우미 ----------
+// 능력치(똑똑함·사교성·운동·예술)는 높을수록 오르기 어려워요
+const SKILL = { smart: 1, social: 1, fit: 1, art: 1 };
+let rawFx = false;
 function fx(o) {
   for (const k in o) {
-    if (k === "money") S.money += o[k];
-    else S[k] = clamp(S[k] + o[k]);
+    if (k === "money") { S.money += o[k]; continue; }
+    let d = o[k];
+    if (d > 0 && SKILL[k] && !rawFx) { const v = d * .55 * Math.max(.12, 1 - S[k] / 115); d = Math.floor(v + Math.random()); }
+    S[k] = clamp(S[k] + d);
   }
 }
 function log(t, big, bad, fact) { S.log.push({ a: S.age, t, big: !!big, bad: !!bad, fact: !!fact, n: S.log.length }); if (bad) S.hit = true; }
@@ -419,7 +426,7 @@ function born(g) {
   };
   const tal = pick(Object.keys(TALENT));
   S[tal] = clamp(S[tal] + 18);
-  fx(per[1]);
+  rawFx = true; fx(per[1]); rawFx = false;
   const month = R(1, 12);
   const pj = [pick(PJOBS), pick(PJOBS)];
   const sibs = wpick([0, 1, 2, 3], [35, 40, 18, 7]);
@@ -771,17 +778,69 @@ function badLuck() {
   log(pick(pool).f(), true, true);
   return true;
 }
+// 능력치 판정 사건: 능력치가 넉넉하면 성공, 모자라면 실패
+const CHECK = [
+  { a: [8, 12], w: 3, q: "학교 받아쓰기 왕 대회에 반 대표로 뽑혔어요!", ch: [
+    { t: "도전한다 (똑똑함 판정)", f: () => trial("smart", 55, "또박또박 다 맞혀 상장을 받았어요! 📜", () => fx({ joy: 5, smart: 2 }), "긴장해서 세 문제를 틀렸어요. 다음엔 더 연습할래요.", () => fx({ joy: -3 })) },
+    { t: "다른 친구에게 양보한다", f: () => { fx({ social: 1 }); return "다른 친구에게 기회를 양보했어요."; } }] },
+  { a: [13, 18], w: 3, q: "과학 탐구 대회에 나갈 수 있어요.", ch: [
+    { t: "실험 보고서를 내 본다 (똑똑함 판정)", f: () => trial("smart", 70, "꼼꼼한 실험으로 금상을 받았어요! 🔬", () => fx({ joy: 6, smart: 2 }), "실험이 자꾸 실패해서 상을 받지 못했어요.", () => fx({ joy: -4 })) },
+    { t: "이번엔 넘어간다", f: () => "이번 대회는 구경만 했어요." }] },
+  { a: [19, 60], w: 2, q: "일에 도움이 되는 자격증 시험이 있어요. (응시료 20만 원)", ch: [
+    { t: "시험을 본다 (똑똑함 판정)", f: () => { fx({ money: -20 }); return trial("smart", 72, "한 번에 합격했어요! 자격증이 생겼어요. 🪪", () => { fx({ joy: 5 }); if (S.job) S.job.pay = Math.round(S.job.pay * 1.05); }, "아쉽게 몇 점 차이로 떨어졌어요.", () => fx({ joy: -5 })); } },
+    { t: "다음에 본다", f: () => "자격증 시험은 다음으로 미뤘어요." }] },
+  { a: [9, 18], w: 3, q: "반장 선거에 나가 볼까요?", ch: [
+    { t: "나간다 (사교성 판정)", f: () => trial("social", 62, "친구들의 표를 많이 받아 반장이 되었어요! 🙋", () => fx({ joy: 6, social: 2 }), "표가 모자라 떨어졌어요. 그래도 용기 낸 내가 자랑스러워요.", () => fx({ joy: -3 })) },
+    { t: "친구를 응원한다", f: () => { fx({ social: 1 }); return "친한 친구의 선거를 도왔어요."; } }] },
+  { a: [22, 64], w: 2, c: () => S.job, q: "회의에서 동료 둘이 크게 다퉜어요.", ch: [
+    { t: "나서서 말린다 (사교성 판정)", f: () => trial("social", 65, "두 사람을 잘 달래서 화해시켰어요. 모두가 고마워해요. 🤝", () => fx({ joy: 3, social: 2 }), "말리다가 나까지 말다툼에 휘말렸어요.", () => fx({ joy: -5, social: -2 })) },
+    { t: "조용히 지켜본다", f: () => "괜히 끼지 않고 조용히 있었어요." }] },
+  { a: [30, 80], w: 2, q: "동네 모임에서 회장을 맡아 달래요.", ch: [
+    { t: "맡는다 (사교성 판정)", f: () => trial("social", 68, "모임을 잘 이끌어 동네 사람들의 칭찬을 들었어요. 🏘️", () => fx({ joy: 5 }), "모임이 자꾸 엇나가 힘들기만 했어요.", () => fx({ joy: -5, hp: -2 })) },
+    { t: "정중히 사양한다", f: () => "회장은 다른 분께 부탁드렸어요." }] },
+  { a: [8, 15], w: 3, q: "운동회 이어달리기 선수로 뽑혔어요!", ch: [
+    { t: "힘껏 달린다 (운동 판정)", f: () => trial("fit", 60, "두 명을 제치고 우리 팀이 이겼어요! 🏃", () => fx({ joy: 6, fit: 2 }), "바통을 놓쳐서 우리 팀이 졌어요… 😢", () => fx({ joy: -5 })) },
+    { t: "다른 친구에게 맡긴다", f: () => "응원 단장이 되어 목이 쉬도록 응원했어요." }] },
+  { a: [13, 18], w: 2, f: () => trial("fit", 58, "체력장에서 1등급을 받았어요! 💪", () => fx({ joy: 4 }), "오래달리기 도중에 숨이 차서 멈췄어요. 체력을 길러야겠어요.", () => fx({ joy: -3, hp: -1 })), st: 1 },
+  { a: [20, 60], w: 2, q: "친구들과 높은 산 등산을 가기로 했어요.", ch: [
+    { t: "꼭대기까지 오른다 (운동 판정)", f: () => trial("fit", 62, "정상에서 멋진 풍경을 봤어요! ⛰️", () => fx({ joy: 6, hp: 1 }), "다리에 쥐가 나서 중간에 내려왔어요.", () => fx({ hp: -4, joy: -2 })) },
+    { t: "쉬운 길로 간다", f: () => { fx({ joy: 2 }); return "둘레길을 천천히 걸었어요."; } }] },
+  { a: [55, 95], w: 2, f: () => trial("fit", 50, "빙판길에서 미끄러질 뻔했지만 균형을 잡았어요. 😮‍💨", () => fx({ joy: 1 }), "빙판길에서 넘어져 손목을 다쳤어요. 🩹", () => fx({ hp: -8, joy: -3 })), st: 1 },
+  { a: [8, 15], w: 3, q: "구청에서 어린이 사생 대회가 열려요.", ch: [
+    { t: "그림을 그려 낸다 (예술 판정)", f: () => trial("art", 60, "내 그림이 최우수상을 받았어요! 🖼️", () => fx({ joy: 6, art: 2 }), "물감이 번져서 그림을 망쳤어요.", () => fx({ joy: -3 })) },
+    { t: "구경만 한다", f: () => "다른 친구들 그림을 구경했어요." }] },
+  { a: [13, 18], w: 2, q: "학교 축제 무대에 설 사람을 뽑아요.", ch: [
+    { t: "무대에 선다 (예술 판정)", f: () => trial("art", 65, "공연이 끝나자 박수가 쏟아졌어요! 🎤", () => fx({ joy: 7, social: 2 }), "가사를 까먹어 무대에서 얼어붙었어요… 😳", () => fx({ joy: -6 })) },
+    { t: "객석에서 즐긴다", f: () => { fx({ joy: 2 }); return "친구들 공연을 신나게 즐겼어요."; } }] },
+  { a: [20, 75], w: 2, q: "동네 사진·그림 공모전이 열려요. (상금 100만 원)", ch: [
+    { t: "작품을 낸다 (예술 판정)", f: () => trial("art", 72, "내 작품이 뽑혀 상금 100만 원을 받았어요! 🏆", () => fx({ joy: 6, money: 100 }), "아쉽게 뽑히지 못했어요.", () => fx({ joy: -3 })) },
+    { t: "이번엔 안 낸다", f: () => "공모전은 구경만 했어요." }] },
+  { a: [5, 90], w: 3, f: () => trial("hp", 55, "독감이 크게 돌았지만 나는 끄떡없었어요. 💪", () => fx({ joy: 1 }), "독감에 걸려 일주일 동안 끙끙 앓았어요. 🤧", () => fx({ hp: -6, joy: -3 })), st: 1 },
+  { a: [19, 64], w: 2, c: () => S.job, q: "큰 발표를 맡게 되었어요.", ch: [
+    { t: "준비해서 발표한다 (똑똑함 판정)", f: () => trial("smart", 66, "발표가 끝나자 모두 고개를 끄덕였어요. 칭찬을 들었어요. 📊", () => { fx({ joy: 4 }); S.job.pay = Math.round(S.job.pay * 1.03); }, "질문에 제대로 답하지 못해 진땀을 뺐어요.", () => fx({ joy: -4 })) },
+    { t: "동료에게 넘긴다", f: () => { fx({ social: -1 }); return "발표는 동료가 맡았어요."; } }] },
+  { a: [15, 60], w: 2, f: () => trial("joy", 50, "속상한 일이 있었지만 금방 털고 일어났어요. 🌤️", () => fx({ hp: 1 }), "속상한 일이 겹쳐 한동안 잠을 설쳤어요.", () => fx({ hp: -3, joy: -3 })), st: 1 },
+];
 function randomEvent() {
   const a = S.age;
-  const pool = E.concat(REAL).filter(e => a >= e.a[0] && a <= e.a[1] && !(e.o && S.once[e.o]) && (!e.c || e.c()));
+  const pool = E.concat(REAL, CHECK).filter(e => a >= e.a[0] && a <= e.a[1] && !(e.o && S.once[e.o]) && (!e.c || e.c()));
   if (!pool.length) return;
   const e = wpick(pool, pool.map(x => x.w));
   if (e.o) S.once[e.o] = 1;
-  if (e.f) { const r = e.f(); if (r) logR(r); return; }
-  Q.push({ t: `${a}세 ${S.m}개월째, 어느 날`, p: e.q, ch: e.ch, minor: true });
+  if (e.f) { const r = e.f(); if (r) { logR(r); resPop(r, e.st ? "🎲 도전 결과" : "⚡ 돌발 상황"); } return; }
+  Q.push({ t: `${a}세 ${S.m}개월째, 어느 날`, p: e.q, ch: e.ch, minor: true, ev: 1 });
 }
 // 인생의 큰 일: 이력에도 적고, 시간을 멈추고 알림 창으로 보여 줘요
 function notice(t, p, logT) { if (logT !== false) log(logT || t, true); Q.push({ t, p: p || "", ch: [{ t: "확인", f: () => null }] }); }
+// 돌발 상황과 선택 결과를 창으로 보여 줘요 (시간이 흐르는 중이면 몇 초 뒤 저절로 닫혀요)
+function resPop(r, title) {
+  const t = typeof r === "string" ? r : r && r.t; if (!t) return;
+  Q.unshift({ t: title || "📋 결과", p: t, ch: [{ t: "확인", f: () => null }], minor: true, res: 1 });
+}
+// 능력치 판정: 능력치 + 운(0~30)이 목표 이상이면 성공
+const SNAME = { hp: "건강", joy: "행복", smart: "똑똑함", social: "사교성", fit: "운동", art: "예술" };
+function roll(k, need) { const luck = R(0, 30), sc = S[k] + luck; return { ok: sc >= need, line: `[${SNAME[k]} ${S[k]} + 운 ${luck} = ${sc} / 목표 ${need}] ` }; }
+function trial(k, need, okT, okF, noT, noF) { const r = roll(k, need); if (r.ok) { okF(); return `✅ 성공! ${r.line}\n${okT}`; } noF(); return { t: `❌ 실패… ${r.line}\n${noT}`, bad: false }; }
 function logR(r) { if (typeof r === "string") log(r); else if (r) log(r.t, r.big, r.bad); }
 
 // ---------- 나이마다 정해진 일 ----------
@@ -1076,17 +1135,18 @@ function runQ(done) {
     b.innerHTML = `<span></span>${c.sub ? "<small></small>" : ""}`;
     b.firstChild.textContent = c.t;
     if (c.sub) b.lastChild.textContent = c.sub;
-    b.onclick = () => { clearInterval(cdT); dlg.close(); logR(c.f && c.f()); renderQuiet(); runQ(done); };
+    b.onclick = () => { clearInterval(cdT); dlg.close(); const r = c.f && c.f(); logR(r); if (it.ev && r) resPop(r, /^[✅❌]/.test(typeof r === "string" ? r : r.t || "") ? "🎲 도전 결과" : "📋 결과"); renderQuiet(); runQ(done); };
     box.appendChild(b);
   });
   // 작은 선택: 시간이 흐르는 중이면 10초 뒤 저절로 정해짐. 큰 결정은 고를 때까지 기다림.
   const cd = $("dCd");
   clearInterval(cdT);
   if (it.minor && running) {
-    let left = 10;
-    cd.hidden = false; cd.textContent = `작은 선택이에요. ${left}초 안에 고르지 않으면 저절로 정해져요.`;
+    let left = it.res ? 5 : 10;
+    const msg = () => it.res ? `${left}초 뒤 저절로 닫혀요.` : `작은 선택이에요. ${left}초 안에 고르지 않으면 저절로 정해져요.`;
+    cd.hidden = false; cd.textContent = msg();
     cdT = setInterval(() => {
-      if (--left > 0) { cd.textContent = `작은 선택이에요. ${left}초 안에 고르지 않으면 저절로 정해져요.`; return; }
+      if (--left > 0) { cd.textContent = msg(); return; }
       clearInterval(cdT);
       const ok = [...box.querySelectorAll("button:not([disabled])")];
       pick(ok).click();
@@ -1213,16 +1273,33 @@ function backdrop(pl, jb) {
   }
   return s;
 }
+// 계절에 따라 하늘·땅 색과 꽃잎·낙엽·눈이 바뀌어요
+const SEASON = m => m >= 3 && m <= 5 ? 0 : m >= 6 && m <= 8 ? 1 : m >= 9 && m <= 11 ? 2 : 3;
+const SEA_N = ["봄", "여름", "가을", "겨울"];
+function mixHex(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
+function seaSky(m, s1, s2) { const k = SEASON(m); return k === 0 ? [mixHex(s1, "#BFE3FF", .2), mixHex(s2, "#FFE4EE", .45)] : k === 1 ? [mixHex(s1, "#5DB8FF", .35), s2] : k === 2 ? [mixHex(s1, "#9DB7D9", .3), mixHex(s2, "#FFD7A8", .55)] : [mixHex(s1, "#B9C6D6", .55), mixHex(s2, "#EEF2F7", .5)]; }
+function seaGround(m, g) { if (!/^#[0-9A-F]{6}$/i.test(g)) return g; const k = SEASON(m), green = /^#[0-9A-F]{6}$/i.test(g) && parseInt(g.slice(3, 5), 16) > parseInt(g.slice(1, 3), 16) + 20; if (!green) return k === 3 ? mixHex(g, "#F4F7FA", .55) : g; return [mixHex(g, "#9BD77F", .4), mixHex(g, "#4E9E42", .35), mixHex(g, "#C99A45", .6), "#EEF3F8"][k]; }
+function seaParts(m) {
+  const k = SEASON(m); if (k === 1) return "";
+  let x = (m * 97 + 13) % 233, s = "";
+  const rnd = n => (x = (x * 71 + 37) % 233) % n;
+  const col = k === 0 ? ["#FFB7CF", "#FFD3E2", "#FF9DBD"] : k === 2 ? ["#E8742C", "#D9A021", "#B5532A"] : ["#FFFFFF", "#F1F6FF", "#FFFFFF"];
+  for (let i = 0; i < 16; i++) { const w = k === 3 ? 1 + rnd(2) : 2; s += `<rect x="${rnd(126)}" y="${rnd(50)}" width="${w}" height="${k === 3 ? w : 1}" fill="${col[rnd(3)]}" opacity=".9"/>`; }
+  if (k === 3) s += `<rect y="51" width="128" height="2" fill="#FFFFFF"/>`;
+  return s;
+}
 function scene() {
   const pl = place(), jb = S.job ? JOB[S.job.id] : null;
-  const [s1, s2] = SKY[pl] || SKY.home;
+  const cm = ((S.bornM || 1) - 1 + (S.m || 0)) % 12 + 1;
+  const [s1, s2] = seaSky(cm, ...(SKY[pl] || SKY.home));
   let s = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset="1" stop-color="${s2}"/></linearGradient></defs>`;
   s += `<rect width="128" height="64" fill="url(#sk)"/>`;
   s += pl === "park" ? `<rect x="108" y="6" width="8" height="8" fill="#FF8A5B"/>` : `<rect x="110" y="5" width="7" height="7" fill="#FFE27A"/><rect x="109" y="7" width="9" height="3" fill="#FFE27A"/>`;
   const cl = (x, y) => `<rect x="${x}" y="${y}" width="12" height="3" fill="#fff" opacity=".85"/><rect x="${x + 3}" y="${y - 2}" width="6" height="2" fill="#fff" opacity=".85"/>`;
   s += cl(62, 8) + cl(84, 15);
   s += backdrop(pl, jb);
-  s += `<rect y="52" width="128" height="12" fill="${pl === "city" || pl === "office" ? "#A3A9B8" : "#7CC36E"}"/><rect y="52" width="128" height="2" fill="${pl === "city" || pl === "office" ? "#8C93A5" : "#64AB57"}"/>`;
+  const g0 = seaGround(cm, pl === "city" || pl === "office" ? "#A3A9B8" : "#7CC36E");
+  s += `<rect y="52" width="128" height="12" fill="${g0}"/><rect y="52" width="128" height="2" fill="${mixHex(g0, "#000000", .12)}"/>` + seaParts(cm);
   // 사람들
   const look = { ...S.look, glasses: S.age >= 19 && S.smart >= 80, uniform: jb && ["#F4F6FA", "#E8742C", "#2B3F73", "#9AD3E6"].includes(jb.c) ? jb.c : null };
   s += pxSvg(personPx(look, S.age), 58, 29);
@@ -1295,7 +1372,7 @@ function render() {
   $("stg").textContent = stageName();
   $("ageT").textContent = `${S.age}세`;
   $("monT").textContent = `${S.m || 0}개월`;
-  $("tNm").innerHTML = `${S.name}<small>${$("stg").textContent}</small>`; $("tAge").innerHTML = `${S.age}세<small>${S.m || 0}개월</small>`;
+  $("tNm").innerHTML = `${S.name}<small>${$("stg").textContent}</small>`; $("tAge").innerHTML = `${S.age}세<small>${S.m || 0}개월 · ${SEA_N[SEASON(((S.bornM || 1) - 1 + (S.m || 0)) % 12 + 1)]}</small>`;
   lmap($("lmap"));
   const jb = S.job ? JOB[S.job.id] : null;
   $("chips").innerHTML = [

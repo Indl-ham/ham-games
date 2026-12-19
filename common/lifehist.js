@@ -168,10 +168,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .timebox{padding:12px 16px;position:sticky;top:8px;z-index:30;box-shadow:0 6px 18px rgb(20 26 44 / .18),4px 4px 0 var(--line)}
 @media(max-width:560px){.timebox{padding:8px 8px 6px}.timebox .clock{gap:6px;flex-wrap:nowrap}.timebox .clock .go{min-width:0;padding:6px 9px;font-size:.95rem}.timebox .clock .alt{padding:6px 8px;font-size:.9rem}.timebox .spd button{padding:6px 5px;font-size:.82rem}.timebox button{white-space:nowrap;letter-spacing:-.02em}.timebox .yrbar{margin-top:6px}.timebox #spdNote{display:none}}
 .clock .ctl{display:flex;gap:8px;align-items:center;justify-content:center;flex:none}
-.clock .tside{flex:1 1 0;font-family:inherit;font-size:1.05rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.clock .tside small{display:block;font-size:.8rem;opacity:.75}
+.clock .tside{flex:1 1 0;font-size:1.15rem;line-height:1.25;white-space:nowrap;color:var(--ink);-webkit-font-smoothing:antialiased}
+.clock .tside small{display:block;font-size:.85rem;font-weight:700;color:var(--ink)}
 .clock .tside.l{text-align:left}.clock .tside.r{text-align:right}.clock .tside{font-weight:700}
-@media(max-width:560px){.timebox .clock{flex-wrap:wrap!important;row-gap:4px}.clock .tside{order:-1;flex:1 1 40%;font-size:.95rem}.clock .tside small{display:inline;margin-left:4px}.clock .ctl{flex:1 1 100%;gap:6px}}
+@media(max-width:1000px){.timebox .clock{flex-wrap:wrap!important;row-gap:6px}.clock .tside{order:-1;flex:1 1 40%;font-size:1.05rem}.clock .tside small{display:inline;margin-left:6px}.clock .ctl{flex:1 1 100%}}
+@media(max-width:560px){.clock .ctl{gap:6px}.clock .tside{font-size:1rem}}
 .clock{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .clock .go{font-size:1.2rem;padding:8px 14px;min-width:96px}
 .clock .alt{padding:8px 12px}
@@ -531,9 +532,25 @@ function runQ(done) {
 }
 
 // ---------- 그림 ----------
+// 계절에 따라 하늘·땅 색과 꽃잎·낙엽·눈이 바뀌어요
+const SEASON = m => m >= 3 && m <= 5 ? 0 : m >= 6 && m <= 8 ? 1 : m >= 9 && m <= 11 ? 2 : 3;
+const SEA_N = ["봄", "여름", "가을", "겨울"];
+function mixHex(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
+function seaSky(m, s1, s2) { const k = SEASON(m); return k === 0 ? [mixHex(s1, "#BFE3FF", .2), mixHex(s2, "#FFE4EE", .45)] : k === 1 ? [mixHex(s1, "#5DB8FF", .35), s2] : k === 2 ? [mixHex(s1, "#9DB7D9", .3), mixHex(s2, "#FFD7A8", .55)] : [mixHex(s1, "#B9C6D6", .55), mixHex(s2, "#EEF2F7", .5)]; }
+function seaGround(m, g) { if (!/^#[0-9A-F]{6}$/i.test(g)) return g; const k = SEASON(m), green = /^#[0-9A-F]{6}$/i.test(g) && parseInt(g.slice(3, 5), 16) > parseInt(g.slice(1, 3), 16) + 20; if (!green) return k === 3 ? mixHex(g, "#F4F7FA", .55) : g; return [mixHex(g, "#9BD77F", .4), mixHex(g, "#4E9E42", .35), mixHex(g, "#C99A45", .6), "#EEF3F8"][k]; }
+function seaParts(m) {
+  const k = SEASON(m); if (k === 1) return "";
+  let x = (m * 97 + 13) % 233, s = "";
+  const rnd = n => (x = (x * 71 + 37) % 233) % n;
+  const col = k === 0 ? ["#FFB7CF", "#FFD3E2", "#FF9DBD"] : k === 2 ? ["#E8742C", "#D9A021", "#B5532A"] : ["#FFFFFF", "#F1F6FF", "#FFFFFF"];
+  for (let i = 0; i < 16; i++) { const w = k === 3 ? 1 + rnd(2) : 2; s += `<rect x="${rnd(126)}" y="${rnd(50)}" width="${w}" height="${k === 3 ? w : 1}" fill="${col[rnd(3)]}" opacity=".9"/>`; }
+  if (k === 3) s += `<rect y="51" width="128" height="2" fill="#FFFFFF"/>`;
+  return s;
+}
 function scene() {
   const pl = cfg.place(S);
-  const [s1, s2] = cfg.sky[pl] || cfg.sky.home;
+  const cm = S.m + 1;
+  const [s1, s2] = seaSky(cm, ...(cfg.sky[pl] || cfg.sky.home));
   let s = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset="1" stop-color="${s2}"/></linearGradient></defs><rect width="128" height="64" fill="url(#sk)"/>`;
   s += `<rect x="110" y="5" width="7" height="7" fill="#FFE27A"/><rect x="109" y="7" width="9" height="3" fill="#FFE27A"/>`;
   const cl = (x, y) => `<rect x="${x}" y="${y}" width="12" height="3" fill="#fff" opacity=".8"/><rect x="${x + 3}" y="${y - 2}" width="6" height="2" fill="#fff" opacity=".8"/>`;
@@ -542,7 +559,8 @@ function scene() {
   const r = (x, y, w, h, c) => bd += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
   cfg.backdrop(pl, r, S);
   s += bd;
-  s += `<rect y="52" width="128" height="12" fill="${cfg.ground(pl)}"/><rect y="52" width="128" height="2" fill="${shade(cfg.ground(pl), .88)}"/>`;
+  const g0 = seaGround(cm, cfg.ground(pl));
+  s += `<rect y="52" width="128" height="12" fill="${g0}"/><rect y="52" width="128" height="2" fill="${shade(g0, .88)}"/>` + seaParts(cm);
   s += pxSvg(personPx(cfg.look(S, S), S.age), 58, 29);
   if (S.partner && S.partner.alive && S.married) s += pxSvg(personPx(S.partner.look, Math.max(15, S.partner.age)), 74, 29);
   alive().slice(-3).forEach((k, i) => { const sc = k.age < 13 ? .72 : .85; s += pxSvg(personPx(k.look, Math.min(k.age, 40)), 89 + i * 11 - (S.partner && S.partner.alive && S.married ? 0 : 16), 53 - 24 * sc, sc); });
@@ -597,7 +615,7 @@ function render() {
   $("stg").textContent = cfg.stage(S);
   $("ageT").textContent = `${S.age}세`;
   $("monT").textContent = `${S.year}년 ${S.m + 1}월`;
-  $("tNm").innerHTML = `${esc(S.name)}<small>${$("stg")?.textContent || ""}</small>`; $("tAge").innerHTML = `${S.age}세<small>${S.year}년 ${S.m + 1}월</small>`;
+  $("tNm").innerHTML = `${esc(S.name)}<small>${$("stg")?.textContent || ""}</small>`; $("tAge").innerHTML = `${S.age}세<small>${S.year}년 ${S.m + 1}월 · ${SEA_N[SEASON(S.m + 1)]}</small>`;
   $("eraT").textContent = cfg.eraOf(S.year);
   $("chips").innerHTML = cfg.chips(S).filter(Boolean).map(c => typeof c === "string" ? `<span class="chip">${c}</span>` : `<span class="chip ${c.cls || ""}">${c.t}</span>`).join("");
   $("stats").innerHTML = STATS.map(([k, n]) => `<div class="stat"><label>${n} <b>${S[k]}</b></label><div class="bar"><i style="width:${S[k]}%;background:var(--${k})"></i></div></div>`).join("");

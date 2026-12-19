@@ -67,6 +67,7 @@ input[type=text]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border:2px solid var(--line);border-radius:999px;background:#fff;font-size:.92rem}
 .chip.t{background:#FFF4D6}
+.chip.info{cursor:pointer;font:inherit;color:var(--ink)}.chip.info:hover{filter:brightness(.96)}.chip .ii{font-size:.85em;opacity:.7}
 .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
 .st{background:var(--soft);border:2px solid var(--line);border-radius:6px;padding:4px 2px}
 .st b{display:block;font-family:Gugi,sans-serif;font-size:1.3rem;line-height:1.2}
@@ -734,6 +735,17 @@ const TALENT = [
   { max: 98, id: "song", n: "노래하는 목소리", i: "🎶", d: "행복 +10, 명성이 잘 올라요", st: { joy: 10 }, famex: 2, secret: 1 },
   { max: 100, id: "starchild", n: "별빛 아이", i: "🌟", d: "모든 굴림 +1 (아주 드문 재능!)", atk: 1, def: 1, skill: 1, rare: 1, secret: 1 }
 ];
+// 타고난 성격: 100면 주사위로 정해지고, 싸움과 모험에 조금씩 도움이 돼요
+const FPERS = [
+  { max: 13, id: "brave", n: "용감한", i: "🦁", d: "겁이 없어요. 공격 굴림 +1, 대신 도망 -2", atk: 1, run: -2 },
+  { max: 26, id: "careful", n: "신중한", i: "🧐", d: "늘 조심해요. 막기 굴림 +1", def: 1 },
+  { max: 39, id: "curious", n: "호기심 많은", i: "🔍", d: "구석구석 뒤져요. 싸움에서 얻는 금화 +20%", goldx: 1.2 },
+  { max: 52, id: "steady", n: "끈기 있는", i: "🐢", d: "포기하지 않아요. 싸움에서 얻는 경험치 +15%", xpx: 1.15 },
+  { max: 65, id: "kind", n: "다정한", i: "🤝", d: "남을 잘 돌봐요. 싸움이 끝나면 HP를 최대 HP의 8%만큼 더 회복", heal: .08 },
+  { max: 78, id: "cheer", n: "명랑한", i: "😄", d: "늘 웃어요. 행복 +8로 시작하고, 해마다 행복이 덜 줄어요", st: { joy: 8 } },
+  { max: 89, id: "quick", n: "날쌘", i: "💨", d: "몸이 가벼워요. 도망 굴림 +3", run: 3 },
+  { max: 100, id: "calm", n: "침착한", i: "🌙", d: "위기에도 차분해요. 기술 굴림 +1, 막기 굴림 +1", skill: 1, def: 1 }
+];
 const CLS = {
   war: { t: ["전사", "검사", "검성"], n: "전사", i: "⚔️", main: "str", hp: 10, gear: "sword", col: "#D9363E", sk: "강타", skD: "주사위 3개로 내리쳐요", skN: 2 },
   arc: { t: ["궁수", "명사수", "바람의 사수"], n: "궁수", i: "🏹", main: "agi", hp: 4, gear: "bow", col: "#2FBF98", sk: "겨누어 쏘기", skD: "두 번 굴려 높은 쪽을 써요", skN: 3 },
@@ -852,7 +864,8 @@ soundBtns();
 let S = null, setupG = 0, busy = false, lastGold = null, guideShown = false;
 const SEASON = ["봄", "여름", "가을", "겨울"];
 const hasT = id => S.talents.some(t => t.id === id);
-const tSum = k => S.talents.reduce((a, t) => a + (t[k] || 0), 0);
+const tSum = k => S.talents.reduce((a, t) => a + (t[k] || 0), 0) + ((S.per && S.per[k]) || 0);
+const perX = k => (S.per && S.per[k]) || 1;
 const lvB = () => Math.floor(S.lv / 2);
 const half = v => Math.floor(v / 2);
 const tierB = () => S.cls ? S.tier - 1 : 0;
@@ -960,10 +973,11 @@ function born() {
   const ro = R(1, 100), o = fromTable(ORIGIN, ro); S.origin = o; S.rolls.push(["출신", ro, o, ORIGIN]);
   const rt = R(1, 100), t = fromTable(TALENT, rt); S.talents.push(t); S.rolls.push(["타고난 재능", rt, t, TALENT]);
   const r2 = R(1, 100); if (r2 >= 92) { let t2, rr; do { rr = R(1, 100); t2 = fromTable(TALENT, rr); } while (t2.id === t.id); S.talents.push(t2); S.rolls.push(["두 번째 재능", rr, t2, TALENT]); }
-  for (const tt of [o, ...S.talents]) for (const k in tt.st || {}) { if (k === "hp") S.oHp += tt.st[k]; else if (k === "joy") S.joy = clamp(S.joy + tt.st[k]); else S[k] += tt.st[k]; }
+  const rp = R(1, 100), pp = fromTable(FPERS, rp); S.per = pp; S.rolls.push(["타고난 성격", rp, pp, FPERS]);
+  for (const tt of [o, ...S.talents, pp]) for (const k in tt.st || {}) { if (k === "hp") S.oHp += tt.st[k]; else if (k === "joy") S.joy = clamp(S.joy + tt.st[k]); else S[k] += tt.st[k]; }
   S.gold = o.gold; S.hp = maxHp();
   log(`별빛력 ${S.year}년, ${o.n}에서 ${S.g ? "딸" : "아들"}로 태어났어요. 이름은 ${S.name}.`, true);
-  log(`타고난 재능: ${S.talents.map(x => x.i + " " + x.n).join(", ")}`, true);
+  log(`타고난 재능: ${S.talents.map(x => x.i + " " + x.n).join(", ")} · 타고난 성격: ${pp.i} ${pp.n}`, true);
   showBirth();
 }
 function tableHtml(name, tbl) {
@@ -1134,7 +1148,8 @@ function render() {
   const ch = [`<span class="chip">${hearts()} 목숨</span>`, `<span class="chip">🧪 물약 ${S.pot}</span>`];
   if (S.cls) ch.push(`<span class="chip">🗡️ ${WEAP[S.wep].n} ${WNAME[S.cls]} +${WEAP[S.wep].atk}</span>`, `<span class="chip">🛡️ ${ARMOR[S.arm].n} +${ARMOR[S.arm].def}</span>`);
   if (tierB()) ch.push(`<span class="chip">🎓 전직 보정 공격 +${tierB() * 2} 막기 +${tierB()}</span>`);
-  for (const t of S.talents) ch.push(`<span class="chip t" title="${t.d}">${t.i} ${t.n}</span>`);
+  for (const [i, t] of S.talents.entries()) ch.push(`<button type="button" class="chip t info" data-info="t${i}">${t.i} ${t.n} 재능 <span class="ii" aria-hidden="true">ⓘ</span></button>`);
+  if (S.per) ch.push(`<button type="button" class="chip info" data-info="per">${S.per.i} ${S.per.n} 성격 <span class="ii" aria-hidden="true">ⓘ</span></button>`);
   if (S.injured) ch.push(`<span class="chip" style="background:#FFE3E6">🤕 부상</span>`);
   $("chips").innerHTML = ch.join("");
   const fam = [];
@@ -1181,6 +1196,11 @@ function renderActs() {
   $("actT").innerHTML = `${S.age}살 ${SEASON[S.q]}, 무엇을 할까요? <small>행동 1번 = 3개월</small>`;
   $("acts").innerHTML = acts().map(x => `<button class="btn act" data-a="${x.id}" ${x.dis || busy ? "disabled" : ""}><span class="ic">${x.ic}</span><span>${x.t}</span><small>${x.s}</small></button>`).join("");
 }
+$("chips").onclick = e => {
+  const b = e.target.closest("[data-info]"); if (!b || $("dlg").open) return;
+  const k = b.dataset.info, x = k === "per" ? S.per : S.talents[+k.slice(1)]; if (!x) return;
+  ask(`${x.i} ${x.n} ${k === "per" ? "성격" : "재능"}`, `${x.d}${k === "per" ? "\n\n성격은 태어날 때 100면 주사위로 정해졌어요." : "\n\n재능은 태어날 때 100면 주사위로 정해졌어요."}`, [{ t: "닫기", v: 1 }]);
+};
 $("acts").onclick = e => { const b = e.target.closest("[data-a]"); if (!b || busy) return; doAct(b.dataset.a); };
 async function doAct(id) {
   $("hint").textContent = "";
@@ -1598,10 +1618,10 @@ async function battle(m, kid, opt = {}) {
   if (foe.hp <= 0) {
     S.kills[m.id] = (S.kills[m.id] || 0) + 1; S.wins++;
     sfx("good"); await animate(500, t => { FX.mAlpha = 1 - t; FX.my = t * 10; }); FX.my = 0;
-    const xpv = Math.round((kid ? 5 : ms.xp) * loot * wisXp() * (hasT("grow") ? 1.5 : 1)), gv = Math.round((kid ? 3 : ms.gold) * loot * (hasT("goldnose") ? 1.5 : 1) * (S.assets.horse ? 1.2 : 1));
+    const xpv = Math.round((kid ? 5 : ms.xp) * loot * wisXp() * perX("xpx") * (hasT("grow") ? 1.5 : 1)), gv = Math.round((kid ? 3 : ms.gold) * loot * perX("goldx") * (hasT("goldnose") ? 1.5 : 1) * (S.assets.horse ? 1.2 : 1));
     if (opt.bag) { ADV.bag.xp += xpv; ADV.bag.gold += gv; ADV.bag.kills++; } else { S.xp += xpv; S.gold += gv; }
     const xp = xpv, g = gv;
-    const heal = Math.round(maxHp() * (hasT("warm") ? .3 : .12)); S.hp = Math.min(maxHp(), S.hp + heal);
+    const heal = Math.round(maxHp() * ((hasT("warm") ? .3 : .12) + ((S.per && S.per.heal) || 0))); S.hp = Math.min(maxHp(), S.hp + heal);
     fx({ joy: 2, fame: m.boss ? 40 : m.lv >= 10 ? 1 : 0 });
     $("vs").innerHTML = `🏆 ${m.n}${nameJ(m.n, "을", "를")} 물리쳤어요! ${opt.bag ? "🎒 가방에 " : ""}경험치 +${xp} · ${G(g)}`; $("vs").className = "vs good";
     log(`${m.n}${nameJ(m.n, "을", "를")} 물리쳤어요! (경험치 +${xp}, ${G(g)})`, m.boss || m.lv >= 10);
@@ -1646,7 +1666,7 @@ async function newYear() {
   if (inc) { S.gold += Math.round(inc); log(`🏦 한 해 동안 자산에서 ${G(Math.round(inc))}이 들어왔어요.`); }
   for (const g in S.perk) { const x = SPEND.find(v => v.id === S.perk[g]); if (x?.yearly) fx(x.yearly); }
   for (const k of S.kids) k.age++;
-  S.joy += Math.sign(60 - S.joy) * 2;
+  if (!(S.per && S.per.id === "cheer" && S.joy > 60)) S.joy += Math.sign(60 - S.joy) * 2;
   if (S.age === 16 && !S.cls) { render(); await chooseClass(); }
   const p = S.age < 50 ? 0 : S.age < 60 ? .012 : S.age < 70 ? .035 : S.age < 80 ? .08 : .18;
   if (S.age >= 100 || chance(p)) die();

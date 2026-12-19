@@ -21,7 +21,35 @@ let cfg, S = null, setup = { g: 0 }, busy = false, running = false, speed = 1, t
 const Q = [];
 
 // ---------- 상태 도우미 (설정에서도 LH.fx 처럼 씀) ----------
-function fx(o) { for (const k in o) { if (k === "money") S.money += o[k]; else S[k] = clamp(S[k] + o[k]); } }
+// 능력치(지식·관계·힘·솜씨)는 높을수록 오르기 어려워요
+const SKILL = { smart: 1, social: 1, fit: 1, art: 1 };
+function fx(o) { for (const k in o) { if (k === "money") { S.money += o[k]; continue; } let d = o[k]; if (d > 0 && SKILL[k] && S.started) d = Math.floor(d * .55 * Math.max(.12, 1 - S[k] / 115) + Math.random()); S[k] = clamp(S[k] + d); } }
+// 돌발 상황과 선택 결과를 창으로 보여 줘요
+function resPop(r, title) { const t = typeof r === "string" ? r : r && r.t; if (!t) return; Q.unshift({ t: title || "📋 결과", p: t, ch: [{ t: "확인", f: () => null }], minor: true, res: 1 }); }
+const SNAME = Object.fromEntries(STATS);
+function roll(k, need) { const luck = R(0, 30), sc = S[k] + luck; return { ok: sc >= need, line: `[${SNAME[k]} ${S[k]} + 운 ${luck} = ${sc} / 목표 ${need}] ` }; }
+function trial(k, need, okT, okF, noT, noF) { const r = roll(k, need); if (r.ok) { okF(); return `✅ 성공! ${r.line}\n${okT}`; } noF(); return `❌ 실패… ${r.line}\n${noT}`; }
+// 능력치 판정 사건 (시대와 상관없이 일어날 만한 일)
+const CHECK = [
+  { a: [8, 15], w: 3, q: "마을 아이들끼리 글 솜씨 겨루기를 해요.", ch: [
+    { t: "나가 본다 (지식 판정)", f: () => trial("smart", 55, "어른들도 놀랄 만큼 글을 잘 써서 칭찬을 들었어요. 📜", () => fx({ joy: 5 }), "글자를 몇 개 틀려서 아이들이 놀렸어요.", () => fx({ joy: -3 })) },
+    { t: "구경한다", f: () => "다른 아이들의 글을 구경했어요." }] },
+  { a: [16, 60], w: 2, q: "어려운 셈과 기록을 맡아 달라는 부탁을 받았어요.", ch: [
+    { t: "맡는다 (지식 판정)", f: () => trial("smart", 68, "꼼꼼하게 해내서 믿음을 얻었어요. 🧮", () => fx({ joy: 4, social: 2 }), "셈이 틀려 꾸중을 들었어요.", () => fx({ joy: -4, social: -2 })) },
+    { t: "사양한다", f: () => "자신이 없어 정중히 사양했어요." }] },
+  { a: [10, 70], w: 2, q: "이웃 두 집이 땅 경계 때문에 크게 다퉈요.", ch: [
+    { t: "나서서 화해시킨다 (관계 판정)", f: () => trial("social", 62, "두 집을 잘 달래 화해시켰어요. 마을의 칭찬을 들었어요. 🤝", () => fx({ joy: 4 }), "말리다가 양쪽 모두에게 미움을 샀어요.", () => fx({ joy: -4, social: -3 })) },
+    { t: "모른 척한다", f: () => "괜히 끼지 않고 지나갔어요." }] },
+  { a: [14, 50], w: 2, q: "마을 잔치에서 힘겨루기 대회가 열려요!", ch: [
+    { t: "나간다 (힘 판정)", f: () => trial("fit", 62, "상대를 넘어뜨리고 우승했어요! 상으로 곡식을 받았어요. 💪", () => fx({ joy: 6 }), "첫판에서 넘어져 엉덩이만 아팠어요.", () => fx({ hp: -2, joy: -3 })) },
+    { t: "응원한다", f: () => { fx({ joy: 2 }); return "목이 쉬도록 응원했어요."; } }] },
+  { a: [12, 70], w: 2, f: () => trial("fit", 52, "무거운 짐을 지고 먼 길을 거뜬히 다녀왔어요.", () => fx({ joy: 2 }), "먼 길을 가다 발목을 삐었어요. 🩹", () => fx({ hp: -5, joy: -2 })), st: 1 },
+  { a: [10, 70], w: 2, q: "장터에서 솜씨 자랑 대회가 열렸어요.", ch: [
+    { t: "솜씨를 뽐낸다 (솜씨 판정)", f: () => trial("art", 62, "내 솜씨에 구경꾼들이 감탄했어요! 🎨", () => fx({ joy: 6, social: 2 }), "손이 떨려서 망치고 말았어요.", () => fx({ joy: -4 })) },
+    { t: "구경한다", f: () => "솜씨 좋은 사람들을 구경했어요." }] },
+  { a: [3, 90], w: 3, f: () => trial("hp", 55, "돌림병이 돌았지만 나는 무사히 넘겼어요.", () => fx({ joy: 1 }), "돌림병에 걸려 한참을 앓아누웠어요. 🤒", () => fx({ hp: -7, joy: -3 })), st: 1 },
+  { a: [15, 70], w: 2, f: () => trial("joy", 50, "힘든 일이 겹쳤지만 씩씩하게 버텼어요. 🌤️", () => fx({ hp: 1 }), "걱정이 쌓여 밤잠을 설쳤어요.", () => fx({ hp: -3, joy: -3 })), st: 1 },
+];
 function log(t, big, bad, fact) { S.log.push({ a: S.age, y: S.year, t, big: !!big, bad: !!bad, fact: !!fact, n: S.log.length }); if (bad) S.hit = true; }
 function give(id) { if (!S.ach.includes(id) && cfg.ach[id]) { S.ach.push(id); log(`${cfg.ach[id][0]} 이룬 일: ${cfg.ach[id][1]}`, true); } }
 function ask(item) { Q.push(item); }
@@ -155,6 +183,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .fam{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;text-align:left;font-size:.88rem;margin-top:12px;border-top:1px dashed color-mix(in oklab,var(--mute) 40%,transparent);padding-top:10px}
 .fam .gone{color:#A3A9BA;text-decoration:line-through}
 .sec-t{font-size:1.25rem;margin-bottom:8px}
+.act small.gain{display:block;margin-top:3px;font-size:.78rem;font-weight:700;color:#2C7A4B;line-height:1.3}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .act{display:grid;gap:2px;padding:8px 6px;justify-items:center}
 .act .ic{font-size:1.5rem;line-height:1.1}
@@ -232,6 +261,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sum b{display:block;font-family:"${t.head}";font-weight:400;font-size:1.5rem}
 .achs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .achs span{padding:4px 10px;border:2px solid var(--line);border-radius:6px;background:#FFF7E0;font-size:.92rem}
+#dP{white-space:pre-line}
 dialog{margin:auto;border:3px solid var(--line);border-radius:10px;box-shadow:6px 6px 0 rgb(0 0 0 / .35);padding:18px;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 32px);background:var(--panel);color:var(--ink);text-align:center}
 dialog::backdrop{background:rgb(20 20 30 / .6)}
 dialog h3{font-family:"${t.head}";font-weight:400;font-size:1.5rem}
@@ -340,12 +370,12 @@ function planYear() {
 // ---------- 사건 ----------
 function randomEvent() {
   const a = S.age;
-  const pool = cfg.events.filter(e => a >= e.a[0] && a <= e.a[1] && !(e.o && S.once[e.o]) && (!e.y || (S.year >= e.y[0] && S.year <= e.y[1])) && (!e.c || e.c(S)));
+  const pool = cfg.events.concat(CHECK).filter(e => a >= e.a[0] && a <= e.a[1] && !(e.o && S.once[e.o]) && (!e.y || (S.year >= e.y[0] && S.year <= e.y[1])) && (!e.c || e.c(S)));
   if (!pool.length) return;
   const e = wpick(pool, pool.map(x => x.w || 1));
   if (e.o) S.once[e.o] = 1;
-  if (e.f) { logR(e.f(S)); return; }
-  ask({ t: `${a}세, ${S.year}년 어느 날`, p: e.q, ch: e.ch, minor: true });
+  if (e.f) { const r = e.f(S); logR(r); resPop(r, e.st ? "🎲 도전 결과" : "⚡ 돌발 상황"); return; }
+  ask({ t: `${a}세, ${S.year}년 어느 날`, p: e.q, ch: e.ch, minor: true, ev: 1 });
 }
 function badLuck() {
   const pool = cfg.bad.filter(e => S.age >= e.a[0] && S.age <= e.a[1] && (!e.c || e.c(S)));
@@ -517,14 +547,14 @@ function runQ(done) {
     b.innerHTML = `<span></span>${c.sub ? "<small></small>" : ""}`;
     b.firstChild.textContent = c.t;
     if (c.sub) b.lastChild.textContent = typeof c.sub === "function" ? c.sub(S) : c.sub;
-    b.onclick = () => { clearInterval(cdT); dlg.close(); logR(c.f && c.f(S)); if (S && !S.dead) render(); runQ(done); };
+    b.onclick = () => { clearInterval(cdT); dlg.close(); const r = c.f && c.f(S); logR(r); if (it.ev && r) resPop(r, /^[✅❌]/.test(typeof r === "string" ? r : r.t || "") ? "🎲 도전 결과" : "📋 결과"); if (S && !S.dead) render(); runQ(done); };
     box.appendChild(b);
   });
   const cd = $("dCd");
   clearInterval(cdT);
   if (it.minor && running) {
-    let left = 10;
-    const msg = () => cd.textContent = `작은 선택이에요. ${left}초 안에 고르지 않으면 저절로 정해져요.`;
+    let left = it.res ? 5 : 10;
+    const msg = () => cd.textContent = it.res ? `${left}초 뒤 저절로 닫혀요.` : `작은 선택이에요. ${left}초 안에 고르지 않으면 저절로 정해져요.`;
     cd.hidden = false; msg();
     cdT = setInterval(() => { if (--left > 0) return msg(); clearInterval(cdT); pick([...box.querySelectorAll("button:not([disabled])")]).click(); }, 1000);
   } else { cd.hidden = !!it.minor; cd.textContent = "중요한 결정이에요. 고를 때까지 시간이 멈춰 있어요."; }
@@ -599,13 +629,28 @@ function renderCert() {
   $("certBox").innerHTML = `<h2>${cfg.certTitle}</h2><p class="no">${S.year}년 · ${cfg.eraOf(S.year)}</p><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
   <p class="rand-note">${cfg.certNote}</p>
   <div class="years"><button class="btn go" id="startLife">삶을 시작하기</button></div>`;
-  $("startLife").onclick = () => { running = true; show("play"); lastLogN = -1; render(); schedule(); window.scrollTo(0, 0); };
+  $("startLife").onclick = () => { S.started = true; running = true; show("play"); lastLogN = -1; render(); schedule(); window.scrollTo(0, 0); };
 }
 function renderClock() {
   $("playBtn").textContent = running ? "⏸ 멈춤" : "▶ 흐르기";
   $("stepBtn").disabled = busy || running;
   $("spd").innerHTML = SPEEDS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === speed}">${v}배</button>`).join("");
   $("spdNote").textContent = `1년 ≈ ${+(36 / speed).toFixed(2)}초 · 중요한 결정이 오면 시간이 멈춰요`;
+}
+// 할 일을 복사본에서 여러 번 미리 해 보고, 능력치가 얼마나 바뀌는지 범위를 보여 줘요
+const gainCache = {};
+function gainTxt(x) {
+  const key = x.id + ":" + S.age + ":" + STATS.map(([k]) => S[k]).join(",");
+  if (gainCache[key] != null) return gainCache[key];
+  const keep = S, qn = Q.length, out = {};
+  try {
+    for (let i = 0; i < 30; i++) {
+      S = structuredClone(keep); x.f(S);
+      for (const [k] of STATS) { const d = S[k] - keep[k], o = out[k] ||= [d, d]; o[0] = Math.min(o[0], d); o[1] = Math.max(o[1], d); }
+    }
+  } catch (e) {} finally { S = keep; Q.length = qn; }
+  const f = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
+  return gainCache[key] = STATS.filter(([k]) => out[k] && (out[k][0] || out[k][1])).map(([k, n]) => { const [a, b] = out[k]; return `${n} ${a === b ? f(a) : f(a) + "~" + f(b)}`; }).join(" · ");
 }
 function render() {
   if (!S) return;
@@ -626,7 +671,7 @@ function render() {
   renderAssets();
   const acts = curActs();
   $("actT").textContent = S.age <= 2 ? "아기는 무엇을 하며 자랄까요?" : "올해 무엇에 힘쓸까요?";
-  $("acts").innerHTML = acts.map(x => `<button class="btn act" data-a="${x.id}" aria-pressed="${S.act === x.id}"><span class="ic">${x.ic}</span><span>${x.t}</span><small>${x.sub}</small></button>`).join("");
+  $("acts").innerHTML = acts.map(x => `<button class="btn act" data-a="${x.id}" aria-pressed="${S.act === x.id}"><span class="ic">${x.ic}</span><span>${x.t}</span><small>${x.sub}</small>${(() => { const g = gainTxt(x); return g ? `<small class="gain">${g}</small>` : ""; })()}</button>`).join("");
   const life = cfg.life.filter(x => x.ok(S));
   $("life").innerHTML = life.map(x => `<button class="btn" data-l="${x.id}" ${S.big || busy ? "disabled" : ""}>${x.t(S)}</button>`).join("");
   if (!$("hint").dataset.keep) $("hint").textContent = S.big ? "올해 큰 결정은 이미 했어요." : (S.act ? "고른 일은 바꿀 때까지 해마다 계속해요." : "할 일을 고르지 않으면 그냥 평범한 한 해를 보내요.");

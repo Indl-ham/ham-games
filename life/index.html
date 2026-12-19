@@ -75,6 +75,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media(max-width:430px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .sec-t{font-family:"Do Hyeon";font-size:1.25rem;margin-bottom:8px}
+.act small.gain{display:block;margin-top:3px;font-size:.78rem;font-weight:700;color:#2C7A4B;line-height:1.3}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .act{display:grid;gap:2px;padding:8px 6px;justify-items:center}
 .act .ic{font-size:1.5rem;line-height:1.1}
@@ -1353,7 +1354,7 @@ function renderCert() {
   </dl>
   <p class="rand-note">기대수명은 평균일 뿐이에요. 어떻게 사느냐, 그리고 운에 따라 더 길 수도 짧을 수도 있어요.</p>
   <div class="years"><button class="btn go" id="startLife">삶을 시작하기</button></div>`;
-  $("startLife").onclick = () => { running = true; show("play"); render(); schedule(); window.scrollTo(0, 0); };
+  $("startLife").onclick = () => { S.started = true; running = true; show("play"); render(); schedule(); window.scrollTo(0, 0); };
 }
 function show(id) { ["setup", "certS", "play", "end"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
 function renderSetup() {
@@ -1365,6 +1366,21 @@ function renderSetup() {
 $("gBtns").onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; setup.g = +b.dataset.g; renderSetup(); };
 let lastLogN = 0;
 function renderQuiet() { if (S && !S.dead) render(); }
+// 할 일을 복사본에서 여러 번 미리 해 보고, 능력치가 얼마나 바뀌는지 범위를 보여 줘요
+const gainCache = {};
+function gainTxt(x) {
+  const key = x.id + ":" + S.age + ":" + STATS.map(([k]) => S[k]).join(",");
+  if (gainCache[key] != null) return gainCache[key];
+  const keep = S, qn = Q.length, out = {};
+  try {
+    for (let i = 0; i < 30; i++) {
+      S = structuredClone(keep); x.f(S);
+      for (const [k] of STATS) { const d = S[k] - keep[k], o = out[k] ||= [d, d]; o[0] = Math.min(o[0], d); o[1] = Math.max(o[1], d); }
+    }
+  } catch (e) {} finally { S = keep; Q.length = qn; }
+  const f = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
+  return gainCache[key] = STATS.filter(([k]) => out[k] && (out[k][0] || out[k][1])).map(([k, n]) => { const [a, b] = out[k]; return `${n} ${a === b ? f(a) : f(a) + "~" + f(b)}`; }).join(" · ");
+}
 function render() {
   if (!S) return;
   $("scene").innerHTML = scene();
@@ -1392,7 +1408,7 @@ function render() {
   renderAssets();
   const acts = curActs();
   $("actT").textContent = S.age <= 2 ? "아기는 무엇을 하며 자랄까요?" : "올해 무엇에 힘쓸까요?";
-  $("acts").innerHTML = acts.map(x => `<button class="btn act" data-a="${x.id}" aria-pressed="${S.act === x.id}"><span class="ic">${x.ic}</span><span>${x.t}</span><small>${x.sub}</small></button>`).join("");
+  $("acts").innerHTML = acts.map(x => `<button class="btn act" data-a="${x.id}" aria-pressed="${S.act === x.id}"><span class="ic">${x.ic}</span><span>${x.t}</span><small>${x.sub}</small>${(() => { const g = gainTxt(x); return g ? `<small class="gain">${g}</small>` : ""; })()}</button>`).join("");
   const life = LIFE.filter(x => x.ok());
   $("life").innerHTML = life.map(x => `<button class="btn" data-l="${x.id}" ${S.big || busy ? "disabled" : ""}>${x.t()}</button>`).join("");
   if (!$("hint").dataset.keep) $("hint").textContent = S.big ? "올해 큰 결정은 이미 했어요." : (S.act ? "고른 일은 바꿀 때까지 해마다 계속해요." : "할 일을 고르지 않으면 그냥 평범한 한 해를 보내요.");

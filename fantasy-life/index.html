@@ -1134,16 +1134,16 @@ const canExam = () => S.cls && ((S.tier === 1 && S.lv >= 10) || (S.tier === 2 &&
 function acts() {
   const a = [];
   if (S.age < 16) {
-    a.push({ id: "play", ic: "🌳", t: "뛰어놀기", s: "민첩이 오를지도 · 행복 +3" });
-    a.push({ id: "wood", ic: "🪵", t: "나무칼 놀이", s: "힘이 오를지도 · 행복 +1" });
-    a.push({ id: "read", ic: "📖", t: "책 읽기", s: "지혜가 오를지도" });
+    a.push({ id: "play", ic: "🌳", t: "뛰어놀기", s: "민첩 +1 (확률 35%) · 행복 +3" });
+    a.push({ id: "wood", ic: "🪵", t: "나무칼 놀이", s: "힘 +1 (확률 35%) · 행복 +1" });
+    a.push({ id: "read", ic: "📖", t: "책 읽기", s: "지혜 +1 (확률 35%)" });
     a.push({ id: "errand", ic: "🧺", t: "심부름", s: "금화 조금 · 행복 +1" });
     if (S.age >= 10) a.push({ id: "adv", ic: "🐸", t: "들판 탐험", s: "몬스터와 겨뤄 보기" });
   } else {
     a.push({ id: "adv", ic: "⚔️", t: "모험 떠나기", s: S.injured ? "부상 중이라 쉬어야 해요" : "몬스터와 싸워 경험치·금화", dis: !!S.injured });
     if (canExam()) { const nm = CLS[S.cls].t[S.tier], wait = S.acts < S.examAt; a.push({ id: "exam", ic: "🎓", t: `${S.tier + 1}차 전직 시험`, s: wait ? "다음 해에 다시 도전할 수 있어요" : `${j(nm, "이", "가")} 되는 시험 (문제 3개)`, dis: wait }); }
     a.push({ id: "work", ic: "🔨", t: "마을 일 돕기", s: `금화 약 ${G(workPay())}` });
-    a.push({ id: "train", ic: "🏋️", t: "수련하기", s: S.cls ? `힘·민첩·지혜 중 골라 단련 · 경험치 조금` : "능력치가 오를지도" });
+    a.push({ id: "train", ic: "🏋️", t: "수련하기", s: S.cls ? `골라서 단련: 주 능력치 +1 (50%), 나머지 +1 (40%) · 경험치 조금` : "힘·민첩·지혜 중 하나 +1 (확률 50%)" });
     a.push({ id: "rest", ic: "🛌", t: "푹 쉬기", s: "HP 모두 회복 · 행복 +3" });
     if (S.age >= 50) a.push({ id: "fast", ic: "🌅", t: "조용히 5년", s: "마을 일하며 5년을 보내요" });
   }
@@ -1168,7 +1168,7 @@ async function doAct(id) {
     let k = pick(["str", "agi", "wis"]);
     if (S.cls) { const mk = CLS[S.cls].main, use = { str: "전사 공격", agi: "막기·도망·궁수·탐험가 공격", wis: "마법사·사제 공격, 치유" };
       k = await ask("🏋️ 무엇을 단련할까요?", `주 능력치(${statName(mk)})는 오를 확률이 조금 더 높아요. 민첩은 몬스터 공격을 막을 때와 도망칠 때 쓰여요.`,
-        ["str", "agi", "wis"].map(x => ({ t: `${statName(x)} ${S[x]} · ${use[x]}${x === mk ? " ⭐" : ""}`, v: x }))); }
+        ["str", "agi", "wis"].map(x => ({ t: `${statName(x)} ${S[x]} · ${use[x]} · 오를 확률 ${x === mk ? "50% ⭐" : "40%"}`, v: x }))); }
     const u = up(k, S.cls && k !== CLS[S.cls].main ? .4 : .5); const xp = gainXp(2 + Math.floor(S.lv / 2)); log(`수련장에서 땀 흘렸어요.${u || " 조금씩 몸에 익고 있어요."} (경험치 +${xp})`); }
   else if (id === "rest") { S.hp = maxHp(); fx({ joy: 3 }); log("푹 쉬며 몸과 마음을 돌봤어요."); }
   else if (id === "exam") await promoExam();

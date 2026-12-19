@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>넓이 땅따먹기 농장</title>
-<meta name="claude:search" content="주사위 두 개를 굴려 나온 가로와 세로만큼 직사각형 밭을 농장 모눈판에 일구는 수학 게임입니다. 밭을 놓기 전에 넓이(고학년은 넓이나 둘레)를 맞혀야 하고, 틀리면 차례를 넘깁니다. 모둠마다 다른 작물 무늬로 밭을 채우고, 일군 땅의 넓이가 가장 넓은 모둠이 이깁니다. 밭을 돌려 놓을 수 있고, 놓을 자리가 없으면 차례가 넘어갑니다.">
+<meta name="claude:search" content="주사위 두 개를 굴려 나온 가로와 세로만큼 직사각형 밭을 농장 모눈판에 일구는 수학 게임입니다. 넓이(고학년은 넓이나 둘레) 문제를 맞히면 주사위를 다시 굴려 최대 16칸짜리 밭을 받고, 틀리면 차례를 넘깁니다. 모둠마다 다른 작물 무늬로 밭을 채우고, 일군 땅의 넓이가 가장 넓은 모둠이 이깁니다. 밭을 돌려 놓을 수 있고, 놓을 자리가 없으면 차례가 넘어갑니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Hi+Melody&display=swap" rel="stylesheet">
 <style>
@@ -107,7 +107,8 @@ button:disabled{opacity:.4;cursor:default}
       <ul>
         <li>차례가 되면 주사위를 굴려요. 나온 수로 밭의 크기가 정해져요. 밭 모양은 직사각형·정사각형·ㄱ자 중에서 고를 수 있어요.</li>
         <li>밭을 놓기 전에 밭의 <b>넓이</b>를 맞혀요. 넓이로 한 변을 거꾸로 구하는 문제도 나와요. (고학년은 <b>둘레</b>도 나와요.)</li>
-        <li>맞히면 농장의 빈 땅을 골라 밭을 놓아요. 돌려 놓을 수도 있어요.</li>
+        <li>맞히면 주사위를 한 번 더 굴려 받을 밭을 정해요. 받는 밭은 <b>최대 16칸</b>이에요.</li>
+        <li>농장의 빈 땅을 골라 밭을 놓아요. 돌려 놓을 수도 있어요.</li>
         <li>틀리거나 놓을 자리가 없으면 차례가 넘어가요.</li>
         <li>끝났을 때 밭 넓이를 모두 더해 가장 넓은 모둠이 이겨요.</li>
       </ul>
@@ -118,7 +119,7 @@ button:disabled{opacity:.4;cursor:default}
     <div class="farm"><div id="grid" role="grid" aria-label="농장 모눈판"></div></div>
     <div class="side">
       <div class="who" id="who"></div>
-      <div class="dice"><div class="die" id="d1"></div>×<div class="die" id="d2"></div><button class="main" id="rollBtn">주사위 굴리기</button></div>
+      <div class="dice"><div class="die" id="d1"></div>×<div class="die" id="d2"></div><button class="main" id="rollBtn">주사위 굴리기</button><button class="main" id="landBtn" hidden>🎲 받을 땅 굴리기</button></div>
       <div class="ask" id="ask" hidden>
         <div class="fig" id="fig"></div>
         <div class="q" id="askQ"></div>
@@ -236,6 +237,7 @@ function render() {
   $("d1").innerHTML = dieHtml(G.a); $("d2").innerHTML = dieHtml(G.b);
   $("d1").setAttribute("aria-label", G.a ? `주사위 ${G.a}` : "주사위"); $("d2").setAttribute("aria-label", G.b ? `주사위 ${G.b}` : "주사위");
   $("rollBtn").hidden = G.phase !== "roll";
+  $("landBtn").hidden = G.phase !== "land";
   $("ask").hidden = G.phase !== "ask";
   $("placeRow").hidden = G.phase !== "place";
   $("nextBtn").hidden = G.phase !== "done";
@@ -264,18 +266,37 @@ function figSvg(F) {
   }
   return g + `</svg>`;
 }
-function roll() {
-  if (G.phase !== "roll") return;
-  const sh = setup.shape ? setup.shape : 1 + Math.floor(Math.random() * 3);
-  let F;
-  if (sh === 2) { const n = R(2, 6); G.a = n; G.b = n; F = { kind: "sq", a: n, b: n, m0: mRect(n, n) }; }
-  else if (sh === 3) { const a = R(3, 6), b = R(3, 6), cw = R(1, a - 2), ch = R(1, b - 2); G.a = a; G.b = b; F = { kind: "L", a, b, cw, ch, m0: mL(a, b, cw, ch) }; }
-  else { G.a = R(1, 6); G.b = R(1, 6); F = { kind: "rect", a: G.a, b: G.b, m0: mRect(G.a, G.b) }; }
-  F.area = F.m0.c.length; F.per = 2 * (F.a + F.b);
-  G.F = F; G.m = F.m0;
+/* 밭 모양 정하기 (cap: 가장 큰 넓이) */
+function genField(cap) {
+  for (let t = 0; t < 200; t++) {
+    const sh = setup.shape ? setup.shape : 1 + Math.floor(Math.random() * 3);
+    let F;
+    if (sh === 2) { const n = R(2, 6); F = { kind: "sq", a: n, b: n, m0: mRect(n, n) }; }
+    else if (sh === 3) { const a = R(3, 6), b = R(3, 6), cw = R(1, a - 2), ch = R(1, b - 2); F = { kind: "L", a, b, cw, ch, m0: mL(a, b, cw, ch) }; }
+    else { const a = R(1, 6), b = R(1, 6); F = { kind: "rect", a, b, m0: mRect(a, b) }; }
+    F.area = F.m0.c.length; F.per = 2 * (F.a + F.b);
+    if (F.area <= cap) return F;
+  }
+  const a = R(1, 4), b = R(1, 4); return { kind: "rect", a, b, m0: mRect(a, b), area: a * b, per: 2 * (a + b) };
+}
+function spin() {
+  G.a = G.F.a; G.b = G.F.b;
   $("d1").classList.remove("roll"); $("d2").classList.remove("roll"); void $("d1").offsetWidth;
   $("d1").classList.add("roll"); $("d2").classList.add("roll"); tone(300, .05); setTimeout(() => tone(420, .05), 120);
-  if (!anyFit(G.m)) { G.phase = "done"; $("fb").className = "fb no"; $("fb").textContent = `이 밭(${F.area}칸)을 놓을 자리가 없어요. 차례를 넘겨요.`; render(); return; }
+}
+/* 정답을 맞히면 받을 땅을 주사위로 새로 정해요 (최대 16칸) */
+function rollLand() {
+  if (G.phase !== "land") return;
+  const F = genField(16); G.F = F; G.m = F.m0; spin();
+  if (!anyFit(G.m)) { G.phase = "done"; $("fb").className = "fb no"; $("fb").textContent = `받을 밭(${F.area}칸)을 놓을 자리가 없어요. 차례를 넘겨요.`; render(); $("nextBtn").focus(); return; }
+  G.phase = "place"; G.anchor = null;
+  $("fb").className = "fb ok"; $("fb").textContent = `${F.kind === "L" ? "ㄱ자 " : F.kind === "sq" ? "정사각형 " : ""}밭 ${F.area}칸을 받았어요! 농장에서 밭을 놓을 곳을 눌러요.`;
+  render(); $("grid").children[0].focus();
+}
+function roll() {
+  if (G.phase !== "roll") return;
+  const F = genField(99);
+  G.F = F; spin();
   // 문제 고르기: 넓이 / 둘레(5~6학년) / 거꾸로(넓이로 한 변 구하기)
   const r = Math.random();
   G.q = setup.lv === 1 && r < .35 ? "둘레" : F.kind !== "L" && r > .75 ? "변" : "넓이";
@@ -295,10 +316,10 @@ function answer() {
   const v = +$("ans").value.trim(), right = G.ans, F = G.F;
   if (!$("ans").value.trim()) return;
   if (v === right) {
-    G.phase = "place"; G.anchor = null;
-    $("fb").className = "fb ok"; $("fb").textContent = `맞아요! ${G.q === "변" ? "한 변" : G.q} ${right}. 농장에서 밭을 놓을 곳을 눌러요.`;
+    G.phase = "land"; G.anchor = null;
+    $("fb").className = "fb ok"; $("fb").textContent = `맞아요! ${G.q === "변" ? "한 변" : G.q} ${right}. 주사위를 다시 굴려 받을 땅을 정해요. (최대 16칸)`;
     tone(660); setTimeout(() => tone(880), 90);
-    render(); $("grid").children[0].focus();
+    render(); $("landBtn").focus();
   } else {
     G.phase = "done"; $("fb").className = "fb no";
     $("fb").textContent = G.q === "넓이" ? (F.kind === "L" ? `아쉬워요. ${F.a} × ${F.b} − ${F.cw} × ${F.ch} = ${right}칸이에요. (큰 직사각형에서 떼어 낸 만큼 빼요)` : `아쉬워요. ${F.a} × ${F.b} = ${right}칸이에요.`)
@@ -343,6 +364,7 @@ $("grid").addEventListener("keydown", e => {
 $("rotBtn").onclick = () => { G.m = mRot(G.m); tone(500, .04); render(); };
 $("placeBtn").onclick = place;
 $("rollBtn").onclick = roll;
+$("landBtn").onclick = rollLand;
 $("ansBtn").onclick = answer;
 $("ans").addEventListener("keydown", e => { if (e.key === "Enter") answer(); });
 $("nextBtn").onclick = next;
@@ -351,6 +373,7 @@ $("againBtn").onclick = startGame;
 $("setupBtn").onclick = () => { show("setup"); renderSetup(); };
 $("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
 
+window.__FA = { get G() { return G; } };
 window.claude?.hot?.snapshot?.(() => ({ setup, G, fb: $("fb").textContent }));
 function boot(d) {
   if (d && d.setup) setup = d.setup;

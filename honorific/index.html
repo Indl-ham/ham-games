@@ -244,6 +244,17 @@ const ITEMS = [
   [1, "할아버지께", "할아버지[가|께서|께,께는] [준|주신|드린,드신] 용돈을 아껴 쓸게요."],
   [1, "선생님께", "선생님, [우리|저희|저희님,우리님] 아버지께서 내일 학교에 [와요|오세요|와 드려요,오게 해요]."],
 ];
+/* 같은 문장도 가족 낱말만 바꿔 새 문제로: 0 그대로, 1 할아버지↔할머니, 2 아버지↔어머니(엄마↔아빠), 3 둘 다 */
+function swapFam(t, sw) {
+  const pairs = [];
+  if (sw & 1) pairs.push(["할아버지", "할머니"]);
+  if (sw & 2) pairs.push(["(?<!할)아버지", "어머니"], ["아빠", "엄마"]);
+  for (const [a, b] of pairs) {
+    const A = a.replace("(?<!할)", "");
+    t = t.replace(new RegExp(a, "g"), "\u0001").replace(new RegExp(b, "g"), A).replace(/\u0001/g, b);
+  }
+  return t;
+}
 /* 한 문장을 어절 단위 조각으로 */
 function parse(src) {
   const out = []; let i = 0;
@@ -291,8 +302,8 @@ function newQ() {
     G.bag = shuffle(G.pool.slice());
     if (setup.lv === 2) G.bag.sort((a, b) => (ITEMS[a][0] === 2) - (ITEMS[b][0] === 2)); // 어려움: 사물 높임 문제를 자주
   }
-  const idx = G.bag.pop(), toks = parse(ITEMS[idx][2]);
-  G.Q = { idx, toks: toks.map(t => ({ ...t, state: t.ok ? "ok" : "wrong", opts: t.opts ? shuffle(t.opts.slice()) : null })), miss: 0, sel: -1 };
+  const idx = G.bag.pop(), sw = rnd(4), toks = parse(swapFam(ITEMS[idx][2], sw));
+  G.Q = { idx, sw, toks: toks.map(t => ({ ...t, state: t.ok ? "ok" : "wrong", opts: t.opts ? shuffle(t.opts.slice()) : null })), miss: 0, sel: -1 };
   G.res = null; render();
 }
 function render() {
@@ -300,7 +311,7 @@ function render() {
   $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";
   $("who").innerHTML = `<span style="color:${t.c}">${esc(t.name)}</span> 차례 · ${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째 · 고칠 곳 <b>${need}</b>군데 중 <b>${done}</b>군데 고침`;
   $("hearts").innerHTML = [0, 1].map(i => `<span class="${i < Q.miss ? "used" : ""}">💌</span>`).join("");
-  $("to").textContent = ITEMS[Q.idx][1];
+  $("to").textContent = swapFam(ITEMS[Q.idx][1], Q.sw);
   $("sent").innerHTML = Q.toks.map((x, i) => {
     const txt = x.state === "fixed" ? x.right : x.ok ?? x.wrong;
     const cls = ["w", x.state === "fixed" ? "fixed" : "", x.state === "missed" ? "missed" : "", G.res && x.state === "wrong" ? "reveal" : "", i === Q.sel ? "sel" : ""].join(" ");

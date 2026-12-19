@@ -450,7 +450,15 @@ function startGame() {
   show("play"); newQ();
 }
 const team = () => G.tm[G.k % G.tm.length];
-function newQ() { G.P = parse(S[G.deck[G.k]][1]); G.fill = []; G.res = null; render(); }
+/* 같은 문장도 이름만 바꿔 새 문제로 (받침 있는 이름끼리, 없는 이름끼리 바꿔서 ‘야/아’가 맞게) */
+const NM_V = ["준호", "민지", "민수", "지호", "은지", "서아", "하은", "도하", "유나", "태오", "지우", "예나", "소희", "재우"];
+const NM_B = ["수진", "서윤", "민준", "하준", "지안", "예린", "도윤", "시은", "다빈", "현수진"].filter(x => x.length === 2);
+function swapName(t) {
+  for (const [list, src] of [[NM_V, ["준호", "민지", "민수", "지호", "은지"]], [NM_B, ["수진"]]])
+    for (const n of src) if (t.includes(n)) { const to = list[rnd(list.length)]; t = t.split(n).join(to); }
+  return t;
+}
+function newQ() { G.P = parse(swapName(S[G.deck[G.k]][1])); G.fill = []; G.res = null; render(); }
 function slotHtml(i, side) {
   const P = G.P, b = P.blanks[i], f = G.fill[i];
   const glyph = v => v == null ? "&nbsp;" : MARK[v].o ? (side === "o" ? MARK[v].o : MARK[v].c) : esc(v);

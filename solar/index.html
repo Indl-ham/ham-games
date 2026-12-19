@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>태양계 탐사선</title>
+<meta name="claude:search" content="태양계 여덟 행성(수성·금성·지구·화성·목성·토성·천왕성·해왕성)의 특징, 태양에서의 거리 순서와 크기 순서, 지구와 견준 크기, 북두칠성·카시오페이아로 북극성 찾기를 익히는 초등 5학년 과학 모둠 게임입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sunflower:wght@500;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 밤하늘 관제실. 주인공은 태양에서 뻗어 나가는 궤도 지도 */
+:root{
+  --bg:#141638;--bg2:#1D2150;--panel:#232861;--ink:#F3F1FF;--muted:#AEB2DE;--line:#3D4390;--acc:#FFC64A;
+  --ok:#5BE3A0;--no:#FF7A6E;--glow:#FFE29A;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:18px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip;
+  background:radial-gradient(1200px 600px at 10% -10%,#2B2F78 0,transparent 60%),radial-gradient(900px 500px at 110% 110%,#3A1F5C 0,transparent 60%),var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.75;
+  background-image:radial-gradient(1.4px 1.4px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 37% 72%,#fff 50%,transparent 51%),radial-gradient(1.6px 1.6px at 64% 28%,#FFE9B8 50%,transparent 51%),radial-gradient(1px 1px at 82% 61%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 23% 88%,#CFE0FF 50%,transparent 51%),radial-gradient(1px 1px at 91% 12%,#fff 50%,transparent 51%),radial-gradient(1.3px 1.3px at 52% 46%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 5% 54%,#fff 50%,transparent 51%);
+  background-size:420px 380px}
+h1,h2,h3,button,.sf{font-family:Sunflower,system-ui,sans-serif;font-weight:700}
+main{max-width:1180px;margin:0 auto;padding:76px 18px 48px}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#231A00}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.top h1{margin:0;flex:1;font-size:clamp(32px,5.4vw,50px);line-height:1.05;letter-spacing:-.01em}
+.top h1 small{display:block;font:500 17px/1.4 "Gowun Dodum",sans-serif;color:var(--muted);letter-spacing:0;margin-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:color-mix(in oklab,var(--panel) 88%,transparent);border-radius:20px;padding:22px;border:2px solid var(--line)}
+.lab{font-family:Sunflower,sans-serif;font-weight:700;font-size:19px;margin:16px 0 8px}.lab:first-child{margin-top:0}
+
+#setup{display:grid;gap:20px;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);align-items:start}
+@media(max-width:900px){#setup{grid-template-columns:minmax(0,1fr)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px;background:var(--bg2)}
+.names i{width:14px;height:14px;border-radius:50%;flex:none}
+.names input{border:0;background:none;font:700 18px Sunflower,sans-serif;color:var(--ink);width:100%;padding:8px 0}
+.kinds button{font-size:16px}
+.note{color:var(--muted);font-size:15.5px;margin:8px 0 0}
+
+/* 도감 */
+.atlas svg{display:block;width:100%;height:auto}
+.atlas .pl{cursor:pointer}
+.atlas .pl:hover .hit,.atlas .pl:focus-visible .hit{stroke:var(--acc);stroke-width:3}
+.atlas .pl.sel .hit{stroke:var(--acc);stroke-width:3;stroke-dasharray:4 4}
+.atlas .pl:focus{outline:none}
+.card{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center;margin-top:12px;padding:14px 16px;border-radius:16px;background:var(--bg2);border:2px solid var(--line);text-align:left}
+.card svg{width:110px;height:110px}
+.card h3{margin:0;font-size:26px}
+.card .meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.card .meta span{font-size:14.5px;padding:2px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.card ul{margin:4px 0 0;padding-left:20px;font-size:16.5px}
+@media(max-width:520px){.card{grid-template-columns:1fr;justify-items:center;text-align:center}.card ul{text-align:left}}
+
+/* 놀이 */
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.tm{border-radius:12px;padding:4px 10px;text-align:center;background:var(--panel);border:3px solid transparent;line-height:1.3}
+.tm.now{border-color:var(--c);box-shadow:0 0 18px -4px var(--c)}
+.tm h3{margin:0;font-size:17px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:brightness(1.25)}
+.tm b{font-family:Sunflower,sans-serif;font-size:24px}
+.stage{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.scene{border-radius:20px;overflow:hidden;border:2px solid var(--line);background:#0E1030}
+.scene svg{display:block;width:100%;height:auto}
+.scene .star{cursor:pointer}
+.scene .star:hover .ring,.scene .star:focus-visible .ring{stroke:var(--acc);stroke-opacity:1}
+.scene .star:focus{outline:none}
+.who{color:var(--muted)}
+.q{font-family:Sunflower,sans-serif;font-weight:700;font-size:clamp(22px,2.7vw,28px);line-height:1.4;margin:4px 0 12px}
+.clues{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:8px;text-align:left}
+.clues li{padding:10px 14px;border-radius:12px;background:var(--bg2);border:2px solid var(--line);animation:pop .3s ease-out}
+.clues li b{color:var(--acc);font-family:Sunflower,sans-serif;margin-right:6px}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choices button{font-size:21px;min-height:58px}
+.choices.pics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.choices.pics button{padding:6px 4px 8px;display:grid;justify-items:center;gap:2px;font-size:17px}
+.choices.pics svg{width:100%;max-width:92px;height:auto}
+@media(max-width:520px){.choices.pics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.choices button.right{background:#1F5A47;border-color:var(--ok);border-width:3px}
+.choices button.wrong{background:#5E2A36;border-color:var(--no);border-width:3px}
+.choices button.done{opacity:.55}
+.choices button:disabled{opacity:1}
+.choices button .no{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#231A00;font-size:15px;margin-right:2px}
+.fb{min-height:60px;margin-top:12px}
+.fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
+.fb p{margin:2px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+#end{max-width:640px;margin:0 auto;text-align:center}
+#end h2{font-size:clamp(38px,7vw,56px);margin:4px 0;line-height:1.1}
+.rank{display:grid;gap:8px;margin:18px 0;text-align:left}
+.rank div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg2);border:2px solid var(--line)}
+.rank .n{font-family:Sunflower,sans-serif;font-size:24px;font-weight:700}
+.rank .nm{font-family:Sunflower,sans-serif;font-size:21px;font-weight:700;color:var(--c);filter:brightness(1.25)}
+
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .3);font:700 18px/1 Sunflower,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
+.back-pill:hover{transform:translateY(-1px)}
+.back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.spin{animation:spin 60s linear infinite;transform-origin:center;transform-box:fill-box}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back-pill" href="../">← 게임 모음</a>
+<main>
+  <div class="top"><h1>태양계 탐사선<small>여덟 행성을 찾아가고, 밤하늘에서 북극성을 찾아요</small></h1><button id="newBtn" hidden>그만하기</button></div>
+
+  <section id="setup">
+    <div class="box">
+      <div class="lab">모둠 수</div><div class="row" id="nBtns"></div>
+      <div class="lab">모둠 이름</div><div class="names" id="names"></div>
+      <div class="lab">모둠마다 몇 문제?</div><div class="row" id="qBtns"></div>
+      <div class="lab">나올 문제</div><div class="row kinds" id="kBtns"></div>
+      <p class="note" id="kNote"></p>
+      <div class="row" style="margin-top:22px"><button class="main" id="startBtn" style="font-size:24px;padding:10px 34px">발사!</button></div>
+    </div>
+    <div class="box atlas">
+      <div class="lab">행성 도감: 행성을 눌러 살펴봐요</div>
+      <div id="atlas"></div>
+      <div id="card"></div>
+      <p class="note">거리는 실제 비율이 아니에요. 실제로는 해왕성이 지구보다 태양에서 30배쯤 멀어서, 한 화면에 그리면 안쪽 행성들이 거의 겹쳐 보여요.</p>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="teams" id="teams"></div>
+    <div class="stage">
+      <div class="scene" id="scene"></div>
+      <div>
+        <div class="who" id="who"></div>
+        <div class="q" id="q"></div>
+        <ul class="clues" id="clues"></ul>
+        <div class="choices" id="choices"></div>
+        <div class="fb" id="fb" aria-live="polite"></div>
+        <div class="ctl"><button id="hintBtn" hidden>단서 하나 더 (점수 −1)</button><button class="main" id="nextBtn" hidden>다음</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="box" hidden>
+    <div class="sf" style="font-size:20px;color:var(--muted)">우주 탐사 대장</div>
+    <h2 id="winner"></h2>
+    <div class="rank" id="rank"></div>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="againBtn">같은 모둠으로 다시</button>
+      <button id="setupBtn">설정 바꾸기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#9B6BF0", "#14965A", "#D6418A"];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ── 행성 자료 (지구 = 1로 견준 값, 어림값) ── */
+const P = [
+  { k: "mer", n: "수성", d: 0.4, r: 0.4, moons: "없음", kind: "암석", ring: false, c: ["#C9C2BA", "#8E867E"],
+    f: ["태양에 가장 가까운 행성이에요.", "태양계에서 가장 작은 행성이에요.", "달처럼 표면에 충돌 구덩이가 많아요.", "공기가 거의 없어 낮엔 아주 뜨겁고 밤엔 아주 추워요."] },
+  { k: "ven", n: "금성", d: 0.7, r: 0.9, moons: "없음", kind: "암석", ring: false, c: ["#F6E3A8", "#D9AE5C"],
+    f: ["크기가 지구와 거의 비슷해요.", "두꺼운 이산화 탄소 대기가 열을 가둬 태양계에서 가장 뜨거워요.", "새벽이나 저녁 하늘에서 아주 밝게 빛나 '샛별'이라고도 불러요.", "다른 행성들과 반대 방향으로 자전해요."] },
+  { k: "ear", n: "지구", d: 1, r: 1, moons: "1개 (달)", kind: "암석", ring: false, c: ["#4D9BE8", "#2457A8"],
+    f: ["액체 상태의 물이 있고 생물이 살아요.", "위성이 하나 있는데, 바로 달이에요.", "태양에서 세 번째로 가까운 행성이에요.", "표면의 약 70%가 바다예요."] },
+  { k: "mar", n: "화성", d: 1.5, r: 0.5, moons: "2개", kind: "암석", ring: false, c: ["#E87A4D", "#A8432A"],
+    f: ["흙에 녹슨 철 성분이 많아 붉게 보여요.", "크기가 지구의 절반쯤이에요.", "태양계에서 가장 높은 화산이 있어요.", "작은 위성이 2개 있어요."] },
+  { k: "jup", n: "목성", d: 5.2, r: 11.2, moons: "아주 많음", kind: "기체", ring: true, c: ["#E8C79A", "#B07A4A"],
+    f: ["태양계에서 가장 큰 행성이에요.", "가로 줄무늬와 커다란 붉은 소용돌이 점이 있어요.", "주로 기체로 이루어져 있어 딛고 설 땅이 없어요.", "위성이 아주 많아요."] },
+  { k: "sat", n: "토성", d: 9.6, r: 9.4, moons: "아주 많음", kind: "기체", ring: true, c: ["#F1DDA6", "#C49A55"],
+    f: ["얼음과 돌 조각으로 된 크고 뚜렷한 고리가 있어요.", "태양계에서 두 번째로 큰 행성이에요.", "아주 가벼워서, 거대한 물통이 있다면 물에 뜰 거예요.", "주로 기체로 이루어져 있어요."] },
+  { k: "ura", n: "천왕성", d: 19.2, r: 4.0, moons: "많음", kind: "기체", ring: true, c: ["#A9E6E6", "#5AB3BF"],
+    f: ["옆으로 거의 누운 채로 자전해요.", "청록빛을 띠어요.", "지름이 지구의 4배쯤이에요.", "얼음 같은 물질이 많아 아주 차가워요."] },
+  { k: "nep", n: "해왕성", d: 30, r: 3.9, moons: "많음", kind: "기체", ring: true, c: ["#5C86F0", "#2A3FA8"],
+    f: ["태양에서 가장 먼 행성이에요.", "짙은 파란색을 띠어요.", "태양계에서 바람이 가장 세게 불어요.", "태양 둘레를 한 바퀴 도는 데 약 165년이 걸려요."] },
+];
+const byK = Object.fromEntries(P.map(p => [p.k, p]));
+
+/* ── 행성 그림 ── */
+let uid = 0;
+function planet(k, cx, cy, r) {
+  const p = byK[k], id = "p" + (uid++), [c1, c2] = p.c;
+  let g = `<defs><radialGradient id="${id}g" cx=".35" cy=".32" r=".8"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient><clipPath id="${id}c"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs>`;
+  const ringBack = (rx, ry, rot, col, w) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${cx} ${cy})" fill="none" stroke="${col}" stroke-width="${w}" clip-path="url(#${id}t)"/>`;
+  let ring = "", ringFront = "";
+  if (k === "sat" || k === "ura") {
+    const rot = k === "sat" ? -14 : 78, rx = r * (k === "sat" ? 1.9 : 1.6), ry = r * (k === "sat" ? .5 : .35);
+    const col = k === "sat" ? "#E3C98E" : "#CFF3F3", w = k === "sat" ? r * .28 : r * .08;
+    // 뒤쪽 반은 행성 뒤에, 앞쪽 반은 앞에
+    g = g.replace("</defs>", `<clipPath id="${id}t"><rect x="${cx - r * 3}" y="${cy - r * 3}" width="${r * 6}" height="${r * 3}" transform="rotate(${rot} ${cx} ${cy})"/></clipPath><clipPath id="${id}b"><rect x="${cx - r * 3}" y="${cy}" width="${r * 6}" height="${r * 3}" transform="rotate(${rot} ${cx} ${cy})"/></clipPath></defs>`);
+    ring = ringBack(rx, ry, rot, col, w) + (k === "sat" ? ringBack(rx * .8, ry * .8, rot, "#BFA266", w * .35) : "");
+    ringFront = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${cx} ${cy})" fill="none" stroke="${col}" stroke-width="${w}" clip-path="url(#${id}b)"/>` + (k === "sat" ? `<ellipse cx="${cx}" cy="${cy}" rx="${rx * .8}" ry="${ry * .8}" transform="rotate(${rot} ${cx} ${cy})" fill="none" stroke="#BFA266" stroke-width="${w * .35}" clip-path="url(#${id}b)"/>` : "");
+  }
+  g += ring + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}g)"/>`;
+  let s = "";
+  const u = r / 10;
+  if (k === "mer") s = [[-3, -2, 2], [3, 1, 1.6], [-1, 4, 1.2], [4, -4, 1], [-5, 2, .9]].map(([x, y, a]) => `<circle cx="${cx + x * u}" cy="${cy + y * u}" r="${a * u}" fill="#7C746C" opacity=".55"/>`).join("");
+  if (k === "ven") s = `<path d="M${cx - r} ${cy - 2 * u} q${r / 2} ${-3 * u} ${r} 0 t${r} 0" stroke="#FFF6D6" stroke-width="${1.6 * u}" fill="none" opacity=".7"/><path d="M${cx - r} ${cy + 3 * u} q${r / 2} ${3 * u} ${r} 0 t${r} 0" stroke="#C99A48" stroke-width="${1.4 * u}" fill="none" opacity=".5"/>`;
+  if (k === "ear") s = `<path d="M${cx - 6 * u} ${cy - 5 * u} q${3 * u} ${-3 * u} ${6 * u} ${-1 * u} q${-1 * u} ${3 * u} ${-4 * u} ${4 * u} q${-1 * u} ${3 * u} ${-4 * u} ${2 * u}z" fill="#5DBB63"/><path d="M${cx + 1 * u} ${cy + 1 * u} q${4 * u} ${-2 * u} ${6 * u} ${1 * u} q${-1 * u} ${5 * u} ${-4 * u} ${6 * u} q${-3 * u} ${-2 * u} ${-2 * u} ${-7 * u}z" fill="#5DBB63"/><ellipse cx="${cx}" cy="${cy - 9.2 * u}" rx="${4 * u}" ry="${1.3 * u}" fill="#fff" opacity=".9"/><path d="M${cx - 8 * u} ${cy + 2 * u} q${5 * u} ${-2 * u} ${9 * u} ${-5 * u}" stroke="#fff" stroke-width="${1.1 * u}" fill="none" opacity=".55" stroke-linecap="round"/>`;
+  if (k === "mar") s = `<ellipse cx="${cx - 2 * u}" cy="${cy + 1 * u}" rx="${4 * u}" ry="${2 * u}" fill="#8A3520" opacity=".5"/><ellipse cx="${cx + 4 * u}" cy="${cy - 3 * u}" rx="${2 * u}" ry="${1.2 * u}" fill="#8A3520" opacity=".45"/><ellipse cx="${cx}" cy="${cy - 9.3 * u}" rx="${3 * u}" ry="${1 * u}" fill="#fff" opacity=".85"/>`;
+  if (k === "jup") s = [[-6, 1.6, "#C9965F"], [-2.5, 1.2, "#F4DDB8"], [1, 2, "#B9824F"], [4.5, 1.2, "#E9C79B"], [7, 1.4, "#C29062"]].map(([y, h, c]) => `<rect x="${cx - r}" y="${cy + (y - h / 2) * u}" width="${2 * r}" height="${h * u}" fill="${c}" opacity=".85"/>`).join("") + `<ellipse cx="${cx + 3 * u}" cy="${cy + 3.3 * u}" rx="${2.3 * u}" ry="${1.3 * u}" fill="#C4492F"/>`;
+  if (k === "sat") s = [[-4, 1.4, "#DDBF83"], [0, 1, "#FFF0C8"], [3.5, 1.6, "#CDA968"]].map(([y, h, c]) => `<rect x="${cx - r}" y="${cy + (y - h / 2) * u}" width="${2 * r}" height="${h * u}" fill="${c}" opacity=".75"/>`).join("");
+  if (k === "ura") s = `<rect x="${cx - r}" y="${cy - 1 * u}" width="${2 * r}" height="${2 * u}" fill="#C6F2F2" opacity=".35" transform="rotate(78 ${cx} ${cy})"/>`;
+  if (k === "nep") s = `<ellipse cx="${cx - 2 * u}" cy="${cy + 2 * u}" rx="${2.4 * u}" ry="${1.4 * u}" fill="#1B2775" opacity=".8"/><path d="M${cx - r} ${cy - 4 * u} q${r} ${-2 * u} ${2 * r} 0" stroke="#9FB8FF" stroke-width="${.9 * u}" fill="none" opacity=".6"/>`;
+  g += `<g clip-path="url(#${id}c)">${s}<circle cx="${cx + r * .45}" cy="${cy + r * .4}" r="${r * 1.05}" fill="#000" opacity=".22"/></g>` + ringFront;
+  return g;
+}
+const pIcon = (k, size = 84) => `<svg viewBox="-50 -50 100 100" width="${size}" height="${size}" aria-hidden="true">${planet(k, 0, 0, byK[k].ring && (k === "sat" || k === "ura") ? 24 : 34)}</svg>`;
+
+/* ── 궤도 지도 (거리는 보기 좋게 줄인 값) ── */
+const OX = [118, 168, 222, 280, 380, 495, 600, 690];
+const OR = [7, 11, 12, 9, 30, 25, 17, 16];
+function sunG(x, y, r) {
+  return `<defs><radialGradient id="sunG"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".55" stop-color="#FFC64A"/><stop offset="1" stop-color="#FF8A3A"/></radialGradient><radialGradient id="sunH"><stop offset=".5" stop-color="#FFB547" stop-opacity=".45"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></radialGradient></defs><circle cx="${x}" cy="${y}" r="${r * 1.9}" fill="url(#sunH)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#sunG)"/>`;
+}
+function orbitSvg(o = {}) {
+  // o: { labels, sel, hide:Set, mark:{k:"ok"/"no"}, nums:{k:n}, ids:true }
+  const W = 760, H = 300, CY = 150;
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label || "태양계 지도")}"><rect width="${W}" height="${H}" fill="#0E1030"/>`;
+  for (let i = 0; i < 60; i++) { const x = (i * 137.5) % W, y = (i * 71.3 + 23) % H; g += `<circle cx="${x}" cy="${y}" r="${i % 7 ? .9 : 1.5}" fill="#fff" opacity="${.25 + (i % 5) * .1}"/>`; }
+  g += sunG(-40, CY, 120);
+  P.forEach((p, i) => { const rr = OX[i] + 40; g += `<path d="M${OX[i]} ${CY - 128} A${rr} ${rr * 1.15} 0 0 1 ${OX[i]} ${CY + 128}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.5" transform="translate(${-rr * .0} 0)"/>`; });
+  // 소행성대
+  for (let i = 0; i < 46; i++) { const y = 18 + (i * 5.9) % (H - 36), x = 328 + Math.sin(i * 2.1) * 10; g += `<circle cx="${x}" cy="${y}" r="${1 + (i % 3) * .5}" fill="#B9AE9F" opacity=".55"/>`; }
+  P.forEach((p, i) => {
+    if (o.hide && o.hide.has(p.k)) return;
+    const x = OX[i], r = OR[i], m = o.mark && o.mark[p.k];
+    g += `<g class="pl${o.sel === p.k ? " sel" : ""}" data-k="${p.k}" ${o.ids ? `tabindex="0" role="button" aria-label="${p.n}"` : ""}>${planet(p.k, x, CY, r)}<circle class="hit" cx="${x}" cy="${CY}" r="${Math.max(r + 9, 20)}" fill="transparent" stroke="${m === "ok" ? "#5BE3A0" : m === "no" ? "#FF7A6E" : "transparent"}" stroke-width="3"/>`;
+    if (o.labels) g += `<text x="${x}" y="${CY + Math.max(r, 14) + (p.k === "sat" ? 34 : 26)}" text-anchor="middle" fill="#E9E8FF" font-family="Sunflower" font-weight="700" font-size="16">${p.n}</text>`;
+    if (o.nums && o.nums[p.k]) g += `<circle cx="${x}" cy="${CY - Math.max(r, 14) - 24}" r="12" fill="#FFC64A"/><text x="${x}" y="${CY - Math.max(r, 14) - 19}" text-anchor="middle" font-family="Sunflower" font-weight="700" font-size="15" fill="#231A00">${o.nums[p.k]}</text>`;
+    if (o.q && o.q === p.k) g += `<circle cx="${x}" cy="${CY}" r="${Math.max(r + 10, 22)}" fill="none" stroke="#FFC64A" stroke-width="3" stroke-dasharray="5 5" class="${reduce ? "" : "spin"}"/><text x="${x}" y="${CY - Math.max(r, 14) - 18}" text-anchor="middle" font-family="Sunflower" font-weight="700" font-size="24" fill="#FFC64A">?</text>`;
+    g += `</g>`;
+  });
+  return g + `<text x="12" y="${H - 12}" fill="#FFE29A" font-family="Sunflower" font-weight="700" font-size="16">태양</text></svg>`;
+}
+
+/* ── 크기 견주기 그림 ── */
+function sizeSvg(k, showNum) {
+  const p = byK[k], W = 760, H = 300, base = 12, R = Math.min(130, base * p.r);
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="지구와 ${p.n}의 크기"><rect width="${W}" height="${H}" fill="#0E1030"/>`;
+  for (let i = 0; i < 50; i++) g += `<circle cx="${(i * 151.3) % W}" cy="${(i * 67.7 + 11) % H}" r="${i % 6 ? .8 : 1.4}" fill="#fff" opacity=".35"/>`;
+  const ex = 110, px = p.r > 2 ? 460 : 400;
+  g += planet("ear", ex, 160, base) + `<text x="${ex}" y="${160 + base + 30}" text-anchor="middle" fill="#E9E8FF" font-family="Sunflower" font-weight="700" font-size="18">지구</text>`;
+  g += planet(k, px, 160, R) + `<text x="${px}" y="${Math.min(H - 10, 160 + R * (k === "sat" ? .9 : 1) + 30)}" text-anchor="middle" fill="#E9E8FF" font-family="Sunflower" font-weight="700" font-size="18">${p.n}${showNum ? ` · 약 ${p.r}배` : ""}</text>`;
+  return g + `</svg>`;
+}
+
+/* ── 별자리 (북극성 찾기) ── */
+// 북두칠성: 국자 끝 두 별(메라크→두베)을 이은 거리의 약 5배 / 카시오페이아: W 바깥 두 선을 늘여 만난 점과 가운데 별을 이은 거리의 약 5배
+function starSet(type) {
+  const W = 760, H = 420;
+  const rot = (Math.random() - .5) * 1.4, sc = .9 + Math.random() * .25;
+  let pts, P1, P2, pole, lines;
+  if (type === "dip") {
+    // 기준 좌표: 두베(0,0), 메라크(0,60) 위쪽 방향이 북극성
+    const B = [[0, 0], [4, 62], [-62, 72], [-72, 22], [-120, 14], [-160, 30], [-205, 70]];
+    pts = B; lines = [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6]];
+    pole = [(0 - 4) * 5, (0 - 62) * 5]; // 메라크→두베 방향으로, 두베에서 두 별 거리의 5배
+    P1 = 1; P2 = 0;
+  } else {
+    const B = [[-120, 10], [-70, 60], [-15, 25], [35, 70], [95, 20]];
+    pts = B; lines = [[0, 1], [1, 2], [2, 3], [3, 4]];
+    // 바깥 두 선(0-1, 3-4)을 늘여 만나는 점
+    const X = inter(B[0], B[1], B[4], B[3]);
+    pole = [X[0] + (X[0] - B[2][0]) * 5, X[1] + (X[1] - B[2][1]) * 5];
+    P1 = { X };
+  }
+  // 회전·이동: 전체(별자리+북극성)가 화면 안에 들어오게
+  const tr = ([x, y]) => [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)].map(v => v * sc);
+  let all = pts.map(tr), pl = tr(pole), xP = type === "cas" ? tr(P1.X) : null;
+  const xs = all.concat([pl]).map(p => p[0]), ys = all.concat([pl]).map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const s2 = Math.min(1, (W - 140) / (maxX - minX), (H - 120) / (maxY - minY));
+  const ox = (W - (maxX - minX) * s2) / 2 - minX * s2, oy = (H - (maxY - minY) * s2) / 2 - minY * s2;
+  const place = ([x, y]) => [x * s2 + ox, y * s2 + oy];
+  all = all.map(place); pl = place(pl); if (xP) xP = place(xP);
+  // 헷갈리는 밝은 별 (북극성 근처 둘레에)
+  const cand = [[pl[0], pl[1]]];
+  let tries = 0;
+  while (cand.length < 6 && tries++ < 400) {
+    const a = Math.random() * Math.PI * 2, d = 55 + Math.random() * 120, c = [pl[0] + Math.cos(a) * d, pl[1] + Math.sin(a) * d];
+    if (c[0] < 30 || c[0] > W - 30 || c[1] < 30 || c[1] > H - 30) continue;
+    if (cand.some(q => Math.hypot(q[0] - c[0], q[1] - c[1]) < 60)) continue;
+    if (all.some(q => Math.hypot(q[0] - c[0], q[1] - c[1]) < 50)) continue;
+    cand.push(c);
+  }
+  return { type, W, H, pts: all, lines, pole: pl, cand: shuffle(cand.map((c, i) => ({ x: c[0], y: c[1], ans: i === 0 }))), P1, P2, xP };
+}
+function inter(a, b, c, d) { // 직선 ab와 cd의 교점
+  const x1 = a[0], y1 = a[1], x2 = b[0], y2 = b[1], x3 = c[0], y3 = c[1], x4 = d[0], y4 = d[1];
+  const den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+  const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / den;
+  return [x1 + t * (x2 - x1), y1 + t * (y2 - y1)];
+}
+function skySvg(S, st) {
+  // st: { picked, reveal }
+  const { W, H } = S;
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="밤하늘"><defs><radialGradient id="skyG" cx=".5" cy=".9" r="1"><stop offset="0" stop-color="#263072"/><stop offset="1" stop-color="#0B0D2A"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#skyG)"/>`;
+  for (let i = 0; i < 120; i++) g += `<circle cx="${(i * 97.13 + 7) % W}" cy="${(i * 53.71 + 13) % H}" r="${i % 9 ? .7 : 1.2}" fill="#fff" opacity="${.18 + (i % 4) * .08}"/>`;
+  g += `<path d="M0 ${H} L0 ${H - 26} Q 90 ${H - 48} 180 ${H - 30} T 380 ${H - 34} T 560 ${H - 24} T ${W} ${H - 38} L${W} ${H}Z" fill="#090A1E"/>`;
+  const L = S.lines.map(([a, b]) => `<line x1="${S.pts[a][0]}" y1="${S.pts[a][1]}" x2="${S.pts[b][0]}" y2="${S.pts[b][1]}" stroke="#9FB3FF" stroke-opacity=".45" stroke-width="2"/>`).join("");
+  g += L;
+  if (st.reveal) {
+    if (S.type === "dip") {
+      const a = S.pts[1], b = S.pts[0];
+      g += `<line x1="${a[0]}" y1="${a[1]}" x2="${S.pole[0]}" y2="${S.pole[1]}" stroke="#FFC64A" stroke-width="2.5" stroke-dasharray="7 6"/>`;
+      for (let i = 1; i <= 5; i++) { const x = b[0] + (b[0] - a[0]) * i, y = b[1] + (b[1] - a[1]) * i; g += `<circle cx="${x}" cy="${y}" r="3.5" fill="#FFC64A"/><text x="${x + 10}" y="${y + 5}" fill="#FFE29A" font-family="Sunflower" font-weight="700" font-size="14">${i}</text>`; }
+    } else {
+      const p = S.pts, X = S.xP;
+      g += [[p[0], X], [p[4], X]].map(([u, v]) => `<line x1="${u[0]}" y1="${u[1]}" x2="${v[0]}" y2="${v[1]}" stroke="#9FB3FF" stroke-width="2" stroke-dasharray="4 6"/>`).join("");
+      g += `<circle cx="${X[0]}" cy="${X[1]}" r="5" fill="none" stroke="#FFE29A" stroke-width="2"/>`;
+      g += `<line x1="${p[2][0]}" y1="${p[2][1]}" x2="${S.pole[0]}" y2="${S.pole[1]}" stroke="#FFC64A" stroke-width="2.5" stroke-dasharray="7 6"/>`;
+      for (let i = 1; i <= 5; i++) { const x = X[0] + (X[0] - p[2][0]) * i, y = X[1] + (X[1] - p[2][1]) * i; g += `<circle cx="${x}" cy="${y}" r="3.5" fill="#FFC64A"/><text x="${x + 10}" y="${y + 5}" fill="#FFE29A" font-family="Sunflower" font-weight="700" font-size="14">${i}</text>`; }
+    }
+  }
+  g += S.pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${S.type === "dip" && i < 2 ? 5.5 : 4.5}" fill="#fff"/><circle cx="${x}" cy="${y}" r="10" fill="#CFE0FF" opacity=".18"/>`).join("");
+  if (S.type === "dip" && st.reveal) g += [0, 1].map(i => `<text x="${S.pts[i][0] + 10}" y="${S.pts[i][1] - 8}" fill="#CFE0FF" font-size="13">${i ? "끝 별 ②" : "끝 별 ①"}</text>`).join("");
+  S.cand.forEach((c, i) => {
+    const m = st.reveal ? (c.ans ? "ok" : st.picked === i ? "no" : "") : st.picked === i ? "pk" : "";
+    g += `<g class="star" data-i="${i}" ${st.reveal ? "" : `tabindex="0" role="button" aria-label="${i + 1}번 별"`}><circle cx="${c.x}" cy="${c.y}" r="22" fill="transparent"/><circle cx="${c.x}" cy="${c.y}" r="${c.ans && st.reveal ? 7 : 5}" fill="${c.ans && st.reveal ? "#FFE29A" : "#fff"}"/><circle cx="${c.x}" cy="${c.y}" r="11" fill="#fff" opacity=".22"/><circle class="ring" cx="${c.x}" cy="${c.y}" r="17" fill="none" stroke="${m === "ok" ? "#5BE3A0" : m === "no" ? "#FF7A6E" : "#fff"}" stroke-opacity="${m ? 1 : .35}" stroke-width="${m ? 3.5 : 1.5}" ${m ? "" : 'stroke-dasharray="3 4"'}/>${st.reveal && c.ans ? `<text x="${c.x}" y="${c.y - 26}" text-anchor="middle" fill="#FFE29A" font-family="Sunflower" font-weight="700" font-size="18">북극성</text>` : ""}</g>`;
+  });
+  g += `<text x="${W / 2}" y="${H - 8}" text-anchor="middle" fill="#7F86C8" font-size="14">북쪽 하늘</text>`;
+  return g + `</svg>`;
+}
+
+/* ── 개념 문제 ── */
+const CONCEPT = [
+  ["태양계의 중심에 있으며 스스로 빛을 내는 것은?", ["태양", "지구", "달", "목성"], "태양은 스스로 빛을 내는 별이에요. 행성과 달은 햇빛을 받아 반사해서 빛나 보여요."],
+  ["행성과 별의 차이로 바른 것은?", ["별은 스스로 빛을 내고, 행성은 그렇지 않아요", "행성은 스스로 빛을 내고, 별은 그렇지 않아요", "둘 다 스스로 빛을 내요", "둘 다 스스로 빛을 내지 않아요"], "별은 스스로 빛을 내요. 행성은 별(태양) 둘레를 돌며 햇빛을 반사해요."],
+  ["밤하늘에서 여러 날 동안 보면, 별자리 사이를 조금씩 옮겨 다니는 것은?", ["행성", "북극성", "북두칠성", "카시오페이아"], "행성은 태양 둘레를 돌기 때문에 여러 날 관찰하면 별들 사이에서 위치가 바뀌어요."],
+  ["지구처럼 표면이 단단한 암석으로 된 행성끼리 묶은 것은?", ["수성·금성·화성", "목성·토성·천왕성", "토성·해왕성·화성", "목성·금성·해왕성"], "수성·금성·지구·화성은 표면이 암석으로 되어 있어요. 목성·토성·천왕성·해왕성은 주로 기체로 되어 있어요."],
+  ["달은 무엇일까요?", ["지구 둘레를 도는 위성", "스스로 빛을 내는 별", "태양 둘레를 도는 행성", "소행성"], "달은 지구 둘레를 도는 지구의 위성이에요."],
+  ["태양계에서 가장 큰 행성과 가장 작은 행성을 바르게 짝지은 것은?", ["목성 – 수성", "토성 – 화성", "목성 – 화성", "해왕성 – 수성"], "가장 큰 행성은 목성(지구 지름의 약 11배), 가장 작은 행성은 수성이에요."],
+  ["북극성을 찾을 때 길잡이로 쓰는 별자리 두 개는?", ["북두칠성과 카시오페이아", "오리온과 전갈", "백조와 거문고", "사자와 처녀"], "북쪽 하늘의 북두칠성과 카시오페이아자리로 북극성을 찾을 수 있어요."],
+  ["북극성이 길잡이가 되는 까닭은?", ["늘 북쪽 하늘의 거의 같은 자리에 있어서", "밤하늘에서 가장 밝아서", "색이 빨개서", "가장 가까운 별이라서"], "북극성은 가장 밝은 별은 아니지만, 늘 북쪽 하늘 거의 같은 자리에 있어서 방향을 찾는 데 쓰여요."],
+  ["행성의 크기를 지구와 견주어 보면, 지구보다 큰 행성은 몇 개일까요?", ["4개", "2개", "3개", "7개"], "목성·토성·천왕성·해왕성 4개가 지구보다 커요. 수성·금성·화성은 지구보다 작아요."],
+  ["태양에서 멀어질수록 행성 사이의 거리는 대체로 어떻게 될까요?", ["점점 멀어져요", "점점 가까워져요", "모두 같아요", "알 수 없어요"], "안쪽 행성들은 서로 가깝게 모여 있고, 바깥쪽으로 갈수록 행성 사이가 훨씬 멀어져요."],
+  ["화성과 목성 사이에 작은 천체가 많이 모여 있는 곳은?", ["소행성대", "은하수", "블랙홀", "오로라"], "화성과 목성 사이에는 작은 암석 천체(소행성)가 많이 모인 소행성대가 있어요."],
+  ["밤하늘의 별이 하늘에서 아주 작은 점으로 보이는 까닭은?", ["아주아주 멀리 있어서", "크기가 아주 작아서", "빛이 약해서", "구름에 가려서"], "별은 대부분 태양처럼 크지만, 지구에서 아주 멀리 떨어져 있어서 작은 점으로 보여요."],
+];
+
+/* ── 문제 만들기 ── */
+const KINDS = [
+  { k: "clue", n: "행성 탐정" },
+  { k: "order", n: "순서대로 콕" },
+  { k: "size", n: "크기 견주기" },
+  { k: "star", n: "북극성 찾기" },
+  { k: "concept", n: "개념 문제" },
+];
+const ord = (n) => ["첫", "두", "세", "네", "다섯", "여섯", "일곱", "여덟"][n - 1] + " 번째";
+function makeQ(kind) {
+  if (kind === "clue") {
+    const p = pick(P), fs = shuffle(p.f.slice()).slice(0, 3);
+    const others = shuffle(P.filter(x => x !== p)).slice(0, 3);
+    return { kind, p: p.k, clues: fs, shown: 1, q: "어느 행성일까요? 단서를 읽고 골라요.", opts: shuffle([p, ...others]).map(x => ({ v: x.k, t: x.n, pic: true })), ans: p.k, tip: `${p.n}: ${p.f[0]}` };
+  }
+  if (kind === "order") {
+    const by = Math.random() < .55 ? "d" : "r";
+    let set;
+    do set = shuffle(P.slice()).slice(0, 4); while (by === "r" && new Set(set.map(x => x.r)).size < 4);
+    const sorted = set.slice().sort(by === "d" ? (a, b) => a.d - b.d : (a, b) => b.r - a.r);
+    return { kind, by, set: set.map(x => x.k), ans: sorted.map(x => x.k), step: 0, q: by === "d" ? "태양에서 가까운 행성부터 차례로 눌러요." : "큰 행성부터 차례로 눌러요.", tip: by === "d" ? `가까운 순서: ${sorted.map(x => x.n).join(" → ")}` : `큰 순서: ${sorted.map(x => `${x.n}(${x.r})`).join(" → ")} · 지구 지름을 1로 봤을 때` };
+  }
+  if (kind === "size") {
+    const p = pick(P.filter(x => x.k !== "ear"));
+    const pool = [0.4, 0.5, 0.9, 2, 4, 6, 9.4, 11.2, 20, 100];
+    const near = p.r, wrong = shuffle(pool.filter(v => Math.abs(v - near) > (near > 3 ? 1.6 : .3))).slice(0, 3);
+    return { kind, p: p.k, q: `지구의 지름을 1이라고 하면, ${p.n}의 지름은 약 얼마일까요?`, opts: shuffle([near, ...wrong]).map(v => ({ v, t: `약 ${v}` })), ans: near, tip: `${p.n}의 지름은 지구의 약 ${p.r}배예요. ${p.r > 1 ? "지구보다 커요." : "지구보다 작아요."}` };
+  }
+  if (kind === "star") {
+    const t = Math.random() < .55 ? "dip" : "cas";
+    const S = starSet(t);
+    return { kind, S, q: t === "dip" ? "북두칠성으로 북극성을 찾아요. 어느 별이 북극성일까요?" : "카시오페이아자리로 북극성을 찾아요. 어느 별이 북극성일까요?",
+      clues: [t === "dip" ? "국자 모양 끝의 두 별을 이어요. 그 거리의 약 5배만큼 국자 입구 쪽으로 가요." : "W 모양 바깥 두 선을 늘여 만나는 점을 찾아요. 가운데 별에서 그 점까지 거리의 약 5배만큼, 그 점에서 더 나아가요."], shown: 0,
+      tip: t === "dip" ? "북두칠성 국자 끝 두 별 사이 거리를 5번 이어 가면 북극성이 있어요." : "카시오페이아의 바깥 두 선이 만나는 점에서, 가운데 별과 그 점 사이 거리의 5배쯤 더 가면 북극성이 있어요." };
+  }
+  const c = pick(CONCEPT);
+  return { kind: "concept", q: c[0], opts: shuffle(c[1].map((t, i) => ({ v: i, t }))), ans: 0, tip: c[2] };
+}
+
+/* ── 소리 ── */
+let ac;
+function tone(f, d = .14, type = "sine", v = .07, at = 0) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) {} }
+const sOk = () => { tone(660, .12, "triangle"); tone(990, .25, "triangle", .06, .1); };
+const sNo = () => { tone(220, .25, "sawtooth", .04); };
+const sTap = () => tone(520 + rnd(200), .08, "sine", .05);
+const sWin = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, "triangle", .06, i * .12));
+
+/* ── 설정 ── */
+let setup = { n: 4, names: [], per: 4, kinds: new Set(KINDS.map(x => x.k)) };
+let G = null, atlasSel = "ear";
+function opt(id, list, k) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${setup[k] == v}">${l}</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; setup[k] = +b.dataset.v; renderSetup(); };
+}
+function renderSetup() {
+  opt("nBtns", [1, 2, 3, 4, 5, 6].map(n => [n, n === 1 ? "혼자" : n + "모둠"]), "n");
+  opt("qBtns", [[3, "3문제"], [5, "5문제"], [8, "8문제"]], "per");
+  $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
+  $("kBtns").innerHTML = KINDS.map(x => `<button data-k="${x.k}" aria-pressed="${setup.kinds.has(x.k)}">${x.n}</button>`).join("");
+  const KN = { clue: "단서를 읽고 행성 맞히기", order: "가까운·큰 순서대로 누르기", size: "지구와 견준 지름", star: "별자리로 북극성 찾기", concept: "별·행성·위성 개념" };
+  $("kNote").textContent = [...setup.kinds].map(k => KN[k]).join(" · ");
+  $("startBtn").disabled = !setup.kinds.size;
+  renderAtlas();
+}
+$("kBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; setup.kinds.has(k) ? setup.kinds.delete(k) : setup.kinds.add(k); renderSetup(); };
+$("names").oninput = e => { const i = e.target.dataset.i; if (i != null) setup.names[i] = e.target.value; };
+function renderAtlas() {
+  $("atlas").innerHTML = orbitSvg({ labels: true, sel: atlasSel, ids: true, label: "행성 도감 지도" });
+  const p = byK[atlasSel], i = P.indexOf(p);
+  $("card").innerHTML = `<div class="card">${pIcon(p.k, 110)}<div><h3>${p.n}</h3><div class="meta"><span>태양에서 ${ord(i + 1)}</span><span>지름: 지구의 ${p.r}배</span><span>거리: 지구의 ${p.d}배</span><span>위성 ${p.moons}</span><span>${p.kind === "암석" ? "표면이 암석" : "주로 기체"}</span>${p.ring ? "<span>고리 있음</span>" : ""}</div><ul>${p.f.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`;
+}
+function atlasPick(e) { const g = e.target.closest(".pl"); if (!g) return; atlasSel = g.dataset.k; sTap(); renderAtlas(); $("atlas").querySelector(`.pl[data-k="${atlasSel}"]`)?.focus(); }
+$("atlas").onclick = atlasPick;
+$("atlas").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); atlasPick(e); } };
+function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; window.scrollTo(0, 0); }
+
+/* ── 진행 ── */
+function startGame() {
+  G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || (setup.n === 1 ? "나" : `${i + 1}모둠`), c: COLORS[i], score: 0 })), k: 0, total: setup.n * setup.per, bag: [], lastP: null };
+  show("play"); newQ();
+}
+const team = () => G.tm[G.k % G.tm.length];
+function nextKind() { if (!G.bag.length) G.bag = shuffle([...setup.kinds]); return G.bag.pop(); }
+function newQ() {
+  let Q, n = 0; do Q = makeQ(nextKind()); while (Q.p && Q.p === G.lastP && n++ < 5);
+  G.lastP = Q.p; G.Q = Q; G.res = null; G.picked = null; G.miss = 0; render();
+}
+const POINTS = { clue: [3, 2, 1], order: [2], size: [2], star: [2], concept: [1] };
+function render() {
+  const t = team(), Q = G.Q;
+  $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : `<div class="tm now" style="--c:${t.c}"><h3>${esc(t.name)}</h3><b>${t.score}</b>점</div>`;
+  $("who").innerHTML = `<span style="color:${t.c};filter:brightness(1.3)">${esc(t.name)}</span> 차례 · ${Math.floor(G.k / G.tm.length) + 1} / ${setup.per}번째 · ${KINDS.find(x => x.k === Q.kind).n}`;
+  $("q").textContent = Q.q;
+  // 장면
+  if (Q.kind === "clue") $("scene").innerHTML = G.res ? orbitSvg({ labels: true, sel: Q.p, label: "정답 행성" }) : orbitSvg({ label: "태양계 지도" });
+  else if (Q.kind === "order") {
+    const nums = {}; Q.ans.forEach((k, i) => { if (i < Q.step || G.res) nums[k] = i + 1; });
+    if (Q.by === "r") $("scene").innerHTML = sizeRow(Q);
+    else $("scene").innerHTML = G.res ? orbitSvg({ labels: true, nums, label: "정답 순서" }) : orbitSvg({ hide: new Set(P.map(p => p.k)), label: "행성이 숨은 태양계 지도" });
+  }
+  else if (Q.kind === "size") $("scene").innerHTML = G.res ? sizeSvg(Q.p, true) : orbitSvg({ q: Q.p, labels: true, label: "태양계 지도" });
+  else if (Q.kind === "star") $("scene").innerHTML = skySvg(Q.S, { picked: G.picked, reveal: !!G.res });
+  else $("scene").innerHTML = orbitSvg({ labels: true, label: "태양계 지도" });
+  // 단서
+  const cl = Q.clues ? Q.clues.slice(0, Q.shown) : [];
+  $("clues").innerHTML = cl.map((c, i) => `<li><b>단서 ${i + 1}</b>${esc(c)}</li>`).join("");
+  $("hintBtn").hidden = !(Q.kind === "clue" && !G.res && Q.shown < Q.clues.length) && !(Q.kind === "star" && !G.res && Q.shown < 1);
+  $("hintBtn").textContent = Q.kind === "star" ? "찾는 방법 보기 (점수 −1)" : "단서 하나 더 (점수 −1)";
+  // 보기
+  const cls = v => !G.res ? "" : v === Q.ans ? "right" : v === G.picked ? "wrong" : "";
+  if (Q.kind === "star") { $("choices").className = "choices"; $("choices").innerHTML = ""; }
+  else if (Q.kind === "order") {
+    $("choices").className = "choices pics";
+    $("choices").innerHTML = Q.set.map(k => { const i = Q.ans.indexOf(k), done = i < Q.step; return `<button data-v="${k}" class="${G.res ? (G.res === "no" && k === G.picked ? "wrong" : "right") : done ? "done" : ""}" ${G.res || done ? "disabled" : ""}>${pIcon(k)}<span>${(done || G.res) ? `<span class="no">${i + 1}</span>` : ""}${byK[k].n}</span></button>`; }).join("");
+  }
+  else if (Q.opts[0].pic) { $("choices").className = "choices pics"; $("choices").innerHTML = Q.opts.map(o => `<button data-v="${o.v}" class="${cls(o.v)}" ${G.res ? "disabled" : ""}>${pIcon(o.v)}<span>${esc(o.t)}</span></button>`).join(""); }
+  else { $("choices").className = "choices"; $("choices").innerHTML = Q.opts.map(o => `<button data-v="${o.v}" class="${cls(typeof Q.ans === "number" ? +o.v : o.v)}" ${G.res ? "disabled" : ""}>${esc(o.t)}</button>`).join(""); }
+  $("nextBtn").hidden = !G.res;
+  $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : "다음";
+}
+function sizeRow(Q) {
+  const W = 760, H = 300;
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="행성 크기 비교"><rect width="${W}" height="${H}" fill="#0E1030"/>`;
+  for (let i = 0; i < 50; i++) g += `<circle cx="${(i * 151.3) % W}" cy="${(i * 67.7 + 11) % H}" r="${i % 6 ? .8 : 1.4}" fill="#fff" opacity=".35"/>`;
+  if (!G.res) return g + `<text x="${W / 2}" y="${H / 2 - 10}" text-anchor="middle" fill="#E9E8FF" font-family="Sunflower" font-weight="700" font-size="26">어느 행성이 가장 클까요?</text><text x="${W / 2}" y="${H / 2 + 26}" text-anchor="middle" fill="#AEB2DE" font-size="17">오른쪽 그림은 모두 같은 크기로 그렸어요</text></svg>`;
+  const ks = Q.ans, gap = 34, hw = k => k === "sat" ? 1.9 : 1, sum = ks.reduce((a, k) => a + byK[k].r * 2 * hw(k), 0);
+  let sc = Math.min(9.5, (W - 60 - gap * (ks.length - 1)) / sum), rs, half, tot;
+  for (let t = 0; t < 6; t++) { rs = ks.map(k => Math.max(4, byK[k].r * sc)); half = rs.map((r, i) => Math.max(r * hw(ks[i]), 34)); tot = half.reduce((a, h) => a + 2 * h, 0) + gap * (ks.length - 1); if (tot <= W - 40) break; sc *= .9; }
+  let x = (W - tot) / 2;
+  ks.forEach((k, i) => { const r = rs[i]; x += half[i]; g += planet(k, x, 135, r) + `<text x="${x}" y="${Math.min(H - 34, 135 + Math.max(r * (k === "ura" ? 1.2 : 1), 10) + 26)}" text-anchor="middle" fill="#E9E8FF" font-family="Sunflower" font-weight="700" font-size="16">${i + 1}. ${byK[k].n}</text>`; x += half[i] + gap; });
+  return g + `<text x="${W - 12}" y="${H - 12}" text-anchor="end" fill="#AEB2DE" font-size="14">크기 비율대로 그렸어요</text></svg>`;
+}
+function award(ok, pts) {
+  G.res = ok ? "ok" : "no";
+  const t = team();
+  if (ok) { t.score += pts; sOk(); } else sNo();
+  const Q = G.Q;
+  $("fb").innerHTML = `<h2 class="${ok ? "ok" : "no"}">${ok ? `정답! +${pts}점` : "아쉬워요"}</h2><p>${esc(Q.tip)}</p>`;
+  render();
+}
+$("choices").onclick = e => {
+  const b = e.target.closest("button"); if (!b || G.res || b.disabled) return;
+  const Q = G.Q, v = b.dataset.v;
+  if (Q.kind === "order") {
+    if (v === Q.ans[Q.step]) { Q.step++; sTap(); if (Q.step >= Q.ans.length) award(true, 2); else render(); }
+    else { G.picked = v; award(false); }
+    return;
+  }
+  const val = typeof Q.ans === "number" ? +v : v;
+  G.picked = val;
+  if (val === Q.ans) award(true, Q.kind === "clue" ? Math.max(1, 4 - Q.shown) : Q.kind === "concept" ? 1 : 2);
+  else award(false);
+};
+function starPick(e) {
+  const g = e.target.closest(".star"); if (!g || G.res || G.Q.kind !== "star") return;
+  const i = +g.dataset.i; G.picked = i;
+  award(G.Q.S.cand[i].ans, G.Q.shown ? 1 : 2);
+}
+$("scene").onclick = starPick;
+$("scene").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); starPick(e); } };
+$("hintBtn").onclick = () => { const Q = G.Q; Q.shown++; sTap(); render(); };
+$("nextBtn").onclick = () => { $("fb").innerHTML = ""; G.k++; if (G.k >= G.total) finish(); else newQ(); };
+function finish() {
+  show("end"); sWin();
+  const r = G.tm.slice().sort((a, b) => b.score - a.score), top = r[0].score, win = r.filter(x => x.score === top);
+  $("winner").innerHTML = G.tm.length === 1 ? `${top}점!` : win.length > 1 ? "공동 우승!" : `<span style="color:${win[0].c};filter:brightness(1.3)">${esc(win[0].name)}</span> 우승!`;
+  $("rank").innerHTML = r.map((x, i) => `<div style="--c:${x.c}"><span class="n">${r.findIndex(y => y.score === x.score) + 1}</span><span class="nm">${esc(x.name)}</span><b class="sf">${x.score}점</b></div>`).join("");
+}
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = () => { G.tm.forEach(x => x.score = 0); G.k = 0; G.bag = []; show("play"); newQ(); };
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); };
+$("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; $("fb").innerHTML = ""; show("setup"); renderSetup(); } };
+renderSetup();
+window.__SOL = { get G() { return G; }, starSet, makeQ };
+}
+</script>
+<script src="../common/ux.js"></script>
+</body>
+</html>

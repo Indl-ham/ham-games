@@ -167,6 +167,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .lackmsg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;background:#2A2236;color:#fff;padding:10px 18px;border-radius:10px;box-shadow:0 6px 18px rgb(0 0 0 / .3);font-size:1rem;max-width:calc(100vw - 32px);text-align:center;animation:lackIn .25s ease-out}@keyframes lackIn{from{opacity:0;transform:translate(-50%,10px)}}
 .timebox{padding:12px 16px;position:sticky;top:8px;z-index:30;box-shadow:0 6px 18px rgb(20 26 44 / .18),4px 4px 0 var(--line)}
 @media(max-width:560px){.timebox{padding:8px 8px 6px}.timebox .clock{gap:6px;flex-wrap:nowrap}.timebox .clock .go{min-width:0;padding:6px 9px;font-size:.95rem}.timebox .clock .alt{padding:6px 8px;font-size:.9rem}.timebox .spd button{padding:6px 5px;font-size:.82rem}.timebox button{white-space:nowrap;letter-spacing:-.02em}.timebox .yrbar{margin-top:6px}.timebox #spdNote{display:none}}
+.clock .ctl{display:flex;gap:8px;align-items:center;justify-content:center;flex:none}
+.clock .tside{flex:1 1 0;font-family:inherit;font-size:1.05rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock .tside small{display:block;font-size:.8rem;opacity:.75}
+.clock .tside.l{text-align:left}.clock .tside.r{text-align:right}.clock .tside{font-weight:700}
+@media(max-width:560px){.timebox .clock{flex-wrap:wrap!important;row-gap:4px}.clock .tside{order:-1;flex:1 1 40%;font-size:.95rem}.clock .tside small{display:inline;margin-left:4px}.clock .ctl{flex:1 1 100%;gap:6px}}
 .clock{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .clock .go{font-size:1.2rem;padding:8px 14px;min-width:96px}
 .clock .alt{padding:8px 12px}
@@ -253,9 +258,13 @@ function markup() {
 <section id="play" class="hidden" style="display:grid;gap:14px">
   <div class="box timebox">
     <div class="clock">
-      <button class="btn go" id="playBtn">⏸ 멈춤</button>
-      <div class="spd" id="spd" role="group" aria-label="빠르기"></div>
-      <button class="btn alt" id="stepBtn">한 해 ▸</button>
+      <div class="tside l" id="tNm"></div>
+      <div class="ctl">
+        <button class="btn go" id="playBtn">⏸ 멈춤</button>
+        <div class="spd" id="spd" role="group" aria-label="빠르기"></div>
+        <button class="btn alt" id="stepBtn">한 해 ▸</button>
+      </div>
+      <div class="tside r" id="tAge"></div>
     </div>
     <div class="yrbar" aria-hidden="true"><i id="yrFill"></i></div>
     <div class="note" id="spdNote"></div>
@@ -588,6 +597,7 @@ function render() {
   $("stg").textContent = cfg.stage(S);
   $("ageT").textContent = `${S.age}세`;
   $("monT").textContent = `${S.year}년 ${S.m + 1}월`;
+  $("tNm").innerHTML = `${esc(S.name)}<small>${$("stg")?.textContent || ""}</small>`; $("tAge").innerHTML = `${S.age}세<small>${S.year}년 ${S.m + 1}월</small>`;
   $("eraT").textContent = cfg.eraOf(S.year);
   $("chips").innerHTML = cfg.chips(S).filter(Boolean).map(c => typeof c === "string" ? `<span class="chip">${c}</span>` : `<span class="chip ${c.cls || ""}">${c.t}</span>`).join("");
   $("stats").innerHTML = STATS.map(([k, n]) => `<div class="stat"><label>${n} <b>${S[k]}</b></label><div class="bar"><i style="width:${S[k]}%;background:var(--${k})"></i></div></div>`).join("");

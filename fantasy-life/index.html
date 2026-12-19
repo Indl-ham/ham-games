@@ -865,6 +865,19 @@ let S = null, setupG = 0, busy = false, lastGold = null, guideShown = false;
 const SEASON = ["봄", "여름", "가을", "겨울"];
 const hasT = id => S.talents.some(t => t.id === id);
 const tSum = k => S.talents.reduce((a, t) => a + (t[k] || 0), 0) + ((S.per && S.per[k]) || 0);
+// 고른 행동이 쌓이면 성격이 바뀔 수 있어요
+const ACT_PER = { play: "cheer", wood: "brave", read: "calm", errand: "kind", work: "steady", rest: "careful", fast: "calm" };
+const TRAIN_PER = { str: "brave", agi: "quick", wis: "calm" };
+function lean(id) { if (!id) return; const P = S.prs || (S.prs = {}); P[id] = (P[id] || 0) + 1; }
+async function personaYear() {
+  const P = S.prs || {}; let top = null, tv = 0;
+  for (const k in P) if (P[k] > tv) { tv = P[k]; top = k; }
+  if (top && S.per && top !== S.per.id && tv >= 6 && chance(.5)) {
+    const old = S.per, nw = FPERS.find(x => x.id === top); S.per = nw; S.prs = {};
+    log(`🌱 그동안 고른 일들이 쌓여 ${old.i} ${old.n} 성격에서 ${nw.i} ${nw.n} 성격으로 바뀌었어요.`, true);
+    render(); await ask("🌱 성격이 바뀌었어요", `그동안 고른 일들이 쌓여 ‘${old.n}’ 성격에서 ‘${nw.n}’ 성격이 되었어요.\n\n${nw.i} ${nw.n}: ${nw.d}`, [{ t: "확인", v: 1 }]);
+  } else if (tv >= 12) S.prs = {};
+}
 const perX = k => (S.per && S.per[k]) || 1;
 const lvB = () => Math.floor(S.lv / 2);
 const half = v => Math.floor(v / 2);
@@ -1199,12 +1212,13 @@ function renderActs() {
 $("chips").onclick = e => {
   const b = e.target.closest("[data-info]"); if (!b || $("dlg").open) return;
   const k = b.dataset.info, x = k === "per" ? S.per : S.talents[+k.slice(1)]; if (!x) return;
-  ask(`${x.i} ${x.n} ${k === "per" ? "성격" : "재능"}`, `${x.d}${k === "per" ? "\n\n성격은 태어날 때 100면 주사위로 정해졌어요." : "\n\n재능은 태어날 때 100면 주사위로 정해졌어요."}`, [{ t: "닫기", v: 1 }]);
+  ask(`${x.i} ${x.n} ${k === "per" ? "성격" : "재능"}`, `${x.d}${k === "per" ? "\n\n성격은 태어날 때 100면 주사위로 정해지고, 자주 고르는 일에 따라 바뀔 수 있어요.\n🌳 뛰어놀기 → 명랑한 · 🪵 나무칼 놀이·힘 수련·더 깊이 들어가기 → 용감한 · 📖 책 읽기·지혜 수련 → 침착한 · 🧺 심부름·치유 → 다정한 · 🔨 마을 일 → 끈기 있는 · 🛌 쉬기·도망·멈추기 → 신중한 · 민첩 수련 → 날쌘 · 🎁 상자·❓ 사건 → 호기심 많은" : "\n\n재능은 태어날 때 100면 주사위로 정해졌어요."}`, [{ t: "닫기", v: 1 }]);
 };
 $("acts").onclick = e => { const b = e.target.closest("[data-a]"); if (!b || busy) return; doAct(b.dataset.a); };
 async function doAct(id) {
   $("hint").textContent = "";
   if (id === "adv") { if (S.age < 16) return adventure(REG[0], true); return pickRegion(); }
+  lean(ACT_PER[id]);
   busy = true; renderActs();
   const up = (k, p) => { if (chance(p)) { fx({ [k]: 1 }); return ` ${statName(k)} +1!`; } return ""; };
   if (id === "play") { const u = up("agi", .35); fx({ joy: 3 }); log(pick(["들판을 뛰어다니며 술래잡기를 했어요.", "나무 위로 올라가 마을을 내려다봤어요.", "강가에서 물수제비를 떴어요.", "언덕에서 연을 날렸어요."]) + u); }
@@ -1217,7 +1231,7 @@ async function doAct(id) {
     if (S.cls) { const mk = CLS[S.cls].main, use = { str: "전사 공격, 막기 (힘÷4), 최대 HP +힘÷2", agi: "궁수·탐험가 공격, 막기 (민첩÷3), 도망", wis: "마법사·사제 공격, 치유, 경험치 +지혜×2%" };
       k = await ask("🏋️ 무엇을 단련할까요?", `주 능력치(${statName(mk)})는 오를 확률이 조금 더 높아요. 막기는 민첩과 힘이 함께 도와요.`,
         ["str", "agi", "wis"].map(x => ({ t: `${statName(x)} ${S[x]} · ${use[x]} · 오를 확률 ${x === mk ? "50% ⭐" : "40%"}`, v: x }))); }
-    const u = up(k, S.cls && k !== CLS[S.cls].main ? .4 : .5); const xp = gainXp(2 + Math.floor(S.lv / 2)); log(`수련장에서 땀 흘렸어요.${u || " 조금씩 몸에 익고 있어요."} (경험치 +${xp})`); }
+    lean(TRAIN_PER[k]); const u = up(k, S.cls && k !== CLS[S.cls].main ? .4 : .5); const xp = gainXp(2 + Math.floor(S.lv / 2)); log(`수련장에서 땀 흘렸어요.${u || " 조금씩 몸에 익고 있어요."} (경험치 +${xp})`); }
   else if (id === "rest") { S.hp = maxHp(); fx({ joy: 3 }); log("푹 쉬며 몸과 마음을 돌봤어요."); }
   else if (id === "exam") await promoExam();
   else if (id === "fast") { log("마을 일을 하며 조용히 5년을 보내기로 했어요."); for (let i = 0; i < 20 && !S.done; i++) { gainGold(workPay()); if (i < 19) await endSeason(true); } }
@@ -1343,6 +1357,7 @@ async function adventure(rg, kid) {
     const nx = `${REG.indexOf(ADV.rg) + 1}-${ADV.st + 1}`, lo = ADV.rg.lv[0] + ADV.up + STEP_UP, hi = ADV.rg.lv[1] + ADV.up + STEP_UP;
     const go = await ask(`👑 ${stageNo()} 정복!`, `${ADV.rg.n} ${stageNo()}의 주인을 물리쳤어요! 더 깊은 ${nx}로 계속 갈까요?\n${nx}: 몬스터 Lv.${lo}~${hi} (Lv +${STEP_UP}) · 보상도 그만큼 늘어요.\n지금 멈추면 모은 보상을 모두 받아요. 더 가다가 쓰러지거나 탈출하면 절반만 받아요.`,
       [{ t: `➡️ ${nx}로 계속 간다`, v: 1 }, { t: "🎒 여기서 멈추고 보상 받기", v: 0 }]);
+    lean(go ? "brave" : "careful");
     if (!go) { result = "clear"; break; }
     S.hp = Math.min(maxHp(), S.hp + Math.round(maxHp() * .3));
     await fade(async () => { ADV.st++; ADV.up += STEP_UP; ADV.zones++; renderScene(); });
@@ -1396,6 +1411,7 @@ async function visit(t) {
     await ask("⛲ 맑은 샘", `시원한 샘물을 마셨어요. HP가 ${h} 찼어요.`, [{ t: "다시 길을 떠난다", v: 1 }]);
     return "ok";
   }
+  if (t === "chest" || t === "event") lean("curious");
   if (t === "chest") {
     const d = await rollDlg("🎁 보물 상자", "상자를 열어요! 주사위 1개: 1~2 금화, 3~4 물약 2개, 5 능력치 +1, 6 장비 강화", 1, [], null);
     const v = d.dice[0]; let msg;
@@ -1558,6 +1574,7 @@ async function battle(m, kid, opt = {}) {
       $("vs").textContent = `💣 쾅! ${m.n}에게 ${dmg} 피해!`; $("vs").classList.add("good"); flog(`불꽃 폭탄: ${m.n}에게 ${dmg} 피해`);
       await hitAnim("m", dmg); upd(); await sleep(400);
     } else if (ch === "run") {
+      lean("careful");
       const r = await showRoll(box, "🏃 도망", "주사위 2개", rollDice(2), [["민첩 보정", half(S.agi)], ["레벨 보정", lvB()], ["재능·말", run]]);
       const need = 8 + Math.floor(m.lv / 2) + (m.boss ? 4 : 0);
       if (r.tot >= need) {
@@ -1569,6 +1586,7 @@ async function battle(m, kid, opt = {}) {
       const useSk = ch === "sk" && skLeft > 0; if (useSk) skLeft--;
       const mainK = cl ? cl.main : (S.str >= S.agi ? "str" : "agi");
       if (useSk && S.cls === "pri") {
+        lean("kind");
         const r = await showRoll(box, `${cl.i} ${cl.sk}`, "주사위 2개로 회복", rollDice(2), [["지혜", S.wis], ["레벨 보정", lvB()], ["재능", tSum("skill")], ["전직 보정", tierB() * 2]]);
         S.hp = Math.min(maxHp(), S.hp + r.tot); $("vs").textContent = `✨ HP +${r.tot}`; $("vs").classList.add("good"); flog(`치유의 빛으로 HP ${r.tot}를 채웠어요.`);
         await healAnim(r.tot); upd();
@@ -1665,6 +1683,7 @@ async function endSeason(quiet) {
 }
 async function newYear() {
   S.yrs++; S.joySum += S.joy; S.age++; S.year++;
+  await personaYear(); if (S.done) return;
   if (S.age > 50 && chance(.5)) fx({ [pick(["str", "agi"])]: -1 });
   let inc = 0;
   for (const a of ASSETS) { const n = S.assets[a.id] || 0; if (!n) continue; inc += a.inc() * n; if (a.risk && chance(a.risk)) { S.assets[a.id]--; log(a.lost, true, true); } }

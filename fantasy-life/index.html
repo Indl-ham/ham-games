@@ -68,6 +68,14 @@ input[type=text]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .st b{display:block;font-family:Gugi,sans-serif;font-size:1.3rem;line-height:1.2}
 .st small{font-size:.8rem;color:var(--mute)}
 .st.str b{color:var(--str)}.st.agi b{color:var(--agi)}.st.wis b{color:var(--wis)}.st.joy b{color:var(--joy)}.st.fame b{color:var(--fame)}
+/* 아래로 내려도 보이는 능력치 줄 */
+.ministat{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:min(828px,calc(100vw - 24px));z-index:40;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:center;background:var(--panel);border:3px solid var(--line);border-radius:8px;box-shadow:4px 4px 0 var(--line);padding:6px 12px;font-weight:700;font-size:.9rem;color:var(--ink);transition:opacity .2s,transform .2s}
+.ministat.off{opacity:0;pointer-events:none;transform:translate(-50%,12px)}
+.ministat .mh{display:inline-flex;align-items:center;gap:6px}.ministat .mh i{display:inline-block;width:70px;height:8px;border:2px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}.ministat .mh i b{display:block;height:100%;background:var(--hp)}
+.ministat .k{font-family:Gugi,sans-serif}
+@media(max-width:560px){.ministat{font-size:.8rem;gap:2px 8px;padding:5px 8px}.ministat .mh i{width:46px}}
+@media (prefers-reduced-motion:reduce){.ministat{transition:none}}
+#play{padding-bottom:64px}
 /* 장면 */
 .scene{position:relative;border:3px solid var(--line);border-radius:6px;box-shadow:5px 5px 0 var(--line);overflow:hidden;margin:0 0 18px;background:#000}
 .scene canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
@@ -277,6 +285,7 @@ dialog h3{margin:0 0 8px;font-size:1.4rem}
 
   <!-- 살아가기 -->
   <section id="play" class="hidden">
+    <div class="ministat off" id="miniSt" aria-hidden="true"></div>
     <div class="scene"><canvas id="cv" width="192" height="96"></canvas><span class="cap" id="cap"></span><span class="yr" id="yr"></span><div class="hud" id="hud"></div></div>
     <div class="box advbox hidden" id="mapBox">
       <div class="sec-t" id="mapT"></div>
@@ -303,7 +312,7 @@ dialog h3{margin:0 0 8px;font-size:1.4rem}
       <ul class="flog" id="flog"></ul>
     </div>
 
-    <div class="box">
+    <div class="box" id="statBox">
       <div class="top">
         <div class="who"><div class="nm" id="nm"></div><small id="sub"></small></div>
         <div class="bars">
@@ -1102,6 +1111,7 @@ function render() {
   $("hpI").style.width = (S.hp / mh * 100) + "%"; $("hpT").textContent = `HP ${S.hp} / ${mh}`;
   const quizNext = (S.lv + 1) % 3 === 0;
   $("xpI").style.width = (S.xp / xpNeed() * 100) + "%"; $("xpT").textContent = `경험치 ${S.xp} / ${xpNeed()} · 레벨 보정 +${lvB()}${quizNext ? " · 다음 레벨은 승급 문제!" : ""}`;
+  $("miniSt").innerHTML = `<span class="k">${S.name} Lv.${S.lv}</span><span class="mh">HP ${S.hp}/${mh}<i><b style="width:${S.hp / mh * 100}%"></b></i></span>` + [["str", "💪 힘"], ["agi", "🏃 민첩"], ["wis", "📘 지혜"], ["joy", "😊 행복"], ["fame", "⭐ 명성"]].map(([k, n]) => `<span>${n} <span style="color:var(--${k})">${S[k]}</span></span>`).join("") + `<span>💰 ${G(S.gold)}</span>`;
   $("stats").innerHTML = [["str", "힘"], ["agi", "민첩"], ["wis", "지혜"], ["joy", "행복"], ["fame", "명성"]].map(([k, n]) => `<div class="st ${k}"><b>${S[k]}</b><small>${n}${["str", "agi", "wis"].includes(k) ? ` · 보정 +${half(S[k])}` : ""}</small></div>`).join("");
   const ch = [`<span class="chip">${hearts()} 목숨</span>`, `<span class="chip">🧪 물약 ${S.pot}</span>`];
   if (S.cls) ch.push(`<span class="chip">🗡️ ${WEAP[S.wep].n} ${WNAME[S.cls]} +${WEAP[S.wep].atk}</span>`, `<span class="chip">🛡️ ${ARMOR[S.arm].n} +${ARMOR[S.arm].def}</span>`);
@@ -1779,5 +1789,8 @@ window.__FL = { get S() { return S; } };
 }
 </script>
 <script src="../common/ux.js"></script>
+<script>{ const box = document.getElementById("statBox"), ms = document.getElementById("miniSt");
+  if (box && ms && "IntersectionObserver" in window) new IntersectionObserver(([e]) => ms.classList.toggle("off", e.isIntersecting || e.boundingClientRect.top > 0 || !box.offsetParent)).observe(box); }
+</script>
 </body>
 </html>

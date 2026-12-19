@@ -268,6 +268,13 @@ button.chip.info{border:2px solid var(--line);font:inherit;font-size:.92rem;colo
 .timebox .clock .tside.l{grid-column:1;grid-row:1}.timebox .clock .tside.r{grid-column:2;grid-row:1}.timebox .clock .ctl{grid-column:1/-1;grid-row:2;justify-content:center;min-width:0}
 .timebox .clock .tside{min-width:0;overflow:hidden;text-overflow:ellipsis;order:0}
 .timebox .clock .tside small{display:inline;margin-left:6px}
+/* 아래로 내려도 보이는 작은 능력치 줄 */
+.timebox .mini{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 10px;margin-top:8px;font-size:.82rem;font-weight:700;color:var(--ink)}
+.timebox .mini div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.timebox .mini span{display:flex;justify-content:space-between;gap:4px;white-space:nowrap}
+.timebox .mini i{display:block;height:5px;border-radius:3px;background:rgb(0 0 0 / .12);overflow:hidden}.timebox .mini i b{display:block;height:100%}
+@media(max-width:560px){.timebox .mini{grid-template-columns:repeat(3,minmax(0,1fr));font-size:.76rem;margin-top:6px}}
+
 
 .clock{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .clock .go{font-size:1.2rem;padding:8px 14px;min-width:96px}
@@ -364,7 +371,8 @@ function markup() {
       </div>
       <div class="tside r" id="tAge"></div>
     </div>
-    <div class="yrbar" aria-hidden="true"><i id="yrFill"></i></div>
+    <div class="mini" id="miniSt" aria-label="능력치"></div>
+      <div class="yrbar" aria-hidden="true"><i id="yrFill"></i></div>
     <div class="note" id="spdNote"></div>
   </div>
   <div class="box stage">
@@ -751,7 +759,7 @@ function render() {
   $("tNm").innerHTML = `${esc(S.name)}<small>${$("stg")?.textContent || ""}</small>`; $("tAge").innerHTML = `${S.age}세<small>${S.year}년 ${S.m + 1}월 · ${SEA_T(S.m + 1)}</small>`;
   $("eraT").textContent = cfg.eraOf(S.year);
   $("chips").innerHTML = `<button type="button" class="chip info" data-info="per">${S.per} 성격 ⓘ</button><button type="button" class="chip info" data-info="tal">🎁 ${LTAL(S.tal).n} ⓘ</button>` + cfg.chips(S).filter(Boolean).map(c => typeof c === "string" ? `<span class="chip">${c}</span>` : `<span class="chip ${c.cls || ""}">${c.t}</span>`).join("");
-  $("stats").innerHTML = STATS.map(([k, n]) => `<div class="stat"><label>${n} <b>${S[k]}</b></label><div class="bar"><i style="width:${S[k]}%;background:var(--${k})"></i></div></div>`).join("");
+  $("miniSt").innerHTML = `${STATS.map(([k, n]) => `<div><span>${n}<em style="font-style:normal">${S[k]}</em></span><i><b style="width:${S[k]}%;background:var(--${k})"></b></i></div>`).join("")}`; $("stats").innerHTML = STATS.map(([k, n]) => `<div class="stat"><label>${n} <b>${S[k]}</b></label><div class="bar"><i style="width:${S[k]}%;background:var(--${k})"></i></div></div>`).join("");
   $("fam").innerHTML = S.fam.map(f => `<span class="${f.alive ? "" : "gone"}">${f.rel} ${f.alive ? f.age + "세" : "(떠나심)"}${f.job && f.alive ? " · " + f.job : ""}</span>`).join("")
     + (S.sibs ? `<span>형제자매 ${S.sibs}명</span>` : "")
     + (S.partner ? `<span class="${S.partner.alive ? "" : "gone"}">${cfg.spouseWord(S)} ${S.partner.name} ${S.partner.alive ? S.partner.age + "세" : "(떠남)"}</span>` : "")

@@ -157,6 +157,13 @@ button.chip.info:hover{background:#FFF3C4}
 .timebox .clock .tside.l{grid-column:1;grid-row:1}.timebox .clock .tside.r{grid-column:2;grid-row:1}.timebox .clock .ctl{grid-column:1/-1;grid-row:2;justify-content:center;min-width:0}
 .timebox .clock .tside{min-width:0;overflow:hidden;text-overflow:ellipsis;order:0}
 .timebox .clock .tside small{display:inline;margin-left:6px}
+/* 아래로 내려도 보이는 작은 능력치 줄 */
+.timebox .mini{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 10px;margin-top:8px;font-size:.82rem;font-weight:700;color:var(--ink)}
+.timebox .mini div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.timebox .mini span{display:flex;justify-content:space-between;gap:4px;white-space:nowrap}
+.timebox .mini i{display:block;height:5px;border-radius:3px;background:rgb(0 0 0 / .12);overflow:hidden}.timebox .mini i b{display:block;height:100%}
+@media(max-width:560px){.timebox .mini{grid-template-columns:repeat(3,minmax(0,1fr));font-size:.76rem;margin-top:6px}}
+
 
 .yrbar{height:8px;margin:10px auto 0;max-width:360px;border:2px solid var(--line);border-radius:4px;background:#fff;overflow:hidden}
 .yrbar i{display:block;height:100%;width:0;background:var(--acc2)}
@@ -217,6 +224,7 @@ dialog p{margin:6px 0 12px}
         </div>
         <div class="tside r" id="tAge"></div>
       </div>
+      <div class="mini" id="miniSt" aria-label="능력치"></div>
       <div class="yrbar" aria-hidden="true"><i id="yrFill"></i></div>
       <div class="lmap-k" id="spdNote">1년 ≈ 36초</div>
     </div>
@@ -1502,7 +1510,7 @@ function render() {
   ].join("");
   $("fam").innerHTML = (S.fam || []).map(f => `<span class="${f.alive ? "" : "gone"}">${f.rel} ${f.alive ? f.age + "세" : "(떠나심)"}${f.job && f.alive ? " · " + f.job : ""}</span>`).join("")
     + (S.siblings ? `<span>형제 ${S.siblings}명 (${S.cert ? S.cert.order : ""})</span>` : "");
-  $("stats").innerHTML = STATS.map(([k, n]) => `<div class="stat"><label>${n} <b>${S[k]}</b></label><div class="bar"><i style="width:${S[k]}%;background:var(--${k})"></i></div></div>`).join("");
+  $("miniSt").innerHTML = `${STATS.map(([k, n]) => `<div><span>${n}<em style="font-style:normal">${S[k]}</em></span><i><b style="width:${S[k]}%;background:var(--${k})"></b></i></div>`).join("")}`; $("stats").innerHTML = STATS.map(([k, n]) => `<div class="stat"><label>${n} <b>${S[k]}</b></label><div class="bar"><i style="width:${S[k]}%;background:var(--${k})"></i></div></div>`).join("");
   renderAssets();
   const acts = curActs();
   $("actT").textContent = S.age <= 2 ? "아기는 무엇을 하며 자랄까요?" : "올해 무엇에 힘쓸까요?";

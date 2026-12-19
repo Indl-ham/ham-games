@@ -21,13 +21,62 @@ let cfg, S = null, setup = { g: 0 }, busy = false, running = false, speed = 1, t
 const Q = [];
 
 // ---------- 상태 도우미 (설정에서도 LH.fx 처럼 씀) ----------
+// 성격과 타고난 재능 (설명 아이콘으로 볼 수 있어요. 성격은 고르는 선택에 따라 바뀌어요)
+const LPERS = [
+  ["씩씩한", { fit: 6 }, "넘어져도 툭툭 털고 일어나요. 힘이 잘 올라요.", { fit: 1.2 }],
+  ["차분한", { smart: 6 }, "조용히 생각하길 좋아해요. 지식이 잘 올라요.", { smart: 1.2 }],
+  ["호기심 많은", { smart: 3, art: 3 }, "궁금한 게 많아요. 지식과 솜씨가 조금 더 잘 올라요.", { smart: 1.15, art: 1.15 }],
+  ["다정한", { social: 6 }, "남을 잘 챙겨요. 관계가 잘 올라요.", { social: 1.2 }],
+  ["고집 센", { fit: 3, smart: 2 }, "한번 정하면 끝까지 해요. 힘이 조금 더 잘 올라요.", { fit: 1.15 }],
+  ["잘 웃는", { joy: 8 }, "작은 일에도 잘 웃어요. 행복이 잘 올라요.", { joy: 1.3 }],
+  ["부지런한", { fit: 3, smart: 3 }, "쉬지 않고 움직여요. 모든 능력치가 조금씩 더 올라요.", { smart: 1.1, social: 1.1, fit: 1.1, art: 1.1 }],
+  ["느긋한", { hp: 6 }, "서두르지 않아요. 건강이 잘 올라요.", { hp: 1.25 }],
+  ["용감한", { fit: 4, social: 2 }, "겁이 없어요. 도전 판정에서 운이 +4 더해져요.", { fit: 1.1 }],
+  ["신중한", { smart: 4, hp: 2 }, "돌다리도 두드려 보고 건너요. 지식이 잘 올라요.", { smart: 1.15 }],
+  ["꼼꼼한", { smart: 3, art: 3 }, "작은 것도 놓치지 않아요. 솜씨가 잘 올라요.", { art: 1.2 }],
+  ["수줍은", { art: 6 }, "낯을 가리지만 혼자 하는 일을 잘해요. 솜씨는 잘 오르고 관계는 덜 올라요.", { art: 1.2, social: .85 }],
+  ["활발한", { social: 6, joy: 2 }, "어디서나 먼저 말을 걸어요. 관계가 아주 잘 올라요.", { social: 1.3 }],
+  ["상상력 풍부한", { art: 7 }, "머릿속에 이야기가 가득해요. 솜씨가 아주 잘 올라요.", { art: 1.3 }],
+  ["성실한", { smart: 3, social: 2 }, "맡은 일은 꼭 해내요. 지식이 조금 더 올라요.", { smart: 1.1, social: 1.05 }],
+  ["장난꾸러기", { social: 3, joy: 5 }, "늘 장난칠 궁리를 해요. 행복·관계는 잘 오르고 지식은 덜 올라요.", { joy: 1.2, social: 1.1, smart: .9 }]
+];
+const LTALS = [
+  { id: "smart", n: "총명함", b: { smart: 15 }, m: { smart: 1.4 }, d: "한 번 들으면 잊지 않아요. 지식 +15, 지식이 더 잘 올라요." },
+  { id: "social", n: "사람 끄는 힘", b: { social: 15 }, m: { social: 1.4 }, d: "누구와도 금방 친해져요. 관계 +15, 관계가 더 잘 올라요." },
+  { id: "fit", n: "장사 기운", b: { fit: 15 }, m: { fit: 1.4 }, d: "힘이 남달리 세요. 힘 +15, 힘이 더 잘 올라요." },
+  { id: "art", n: "타고난 손재주", b: { art: 15 }, m: { art: 1.4 }, d: "손으로 하는 일은 무엇이든 잘해요. 솜씨 +15, 솜씨가 더 잘 올라요." },
+  { id: "hp", n: "튼튼한 몸", b: { hp: 12 }, m: { hp: 1.4 }, d: "잔병치레가 적어요. 건강 +12, 건강이 더 잘 올라요." },
+  { id: "music", n: "음악 귀", b: { art: 10, joy: 4 }, m: { art: 1.3, joy: 1.1 }, d: "한 번 들은 가락을 그대로 따라 해요. 솜씨 +10, 솜씨·행복이 잘 올라요." },
+  { id: "talk", n: "말솜씨", b: { social: 10, smart: 5 }, m: { social: 1.3 }, d: "말을 조리 있게 잘해요. 관계 +10, 지식 +5." },
+  { id: "grit", n: "끈기", b: { fit: 4, smart: 4 }, m: { smart: 1.15, social: 1.15, fit: 1.15, art: 1.15 }, d: "포기하지 않아요. 모든 능력치가 조금씩 더 잘 올라요." },
+  { id: "luck", n: "행운", b: { joy: 6 }, m: {}, d: "운이 좋아요. 도전 판정에서 운이 +8 더해져요." }
+];
+const LPER = n => LPERS.find(p => p[0] === n) || LPERS[0], LTAL = id => LTALS.find(t => t.id === id) || LTALS[0];
+const DRIFT = { social: ["다정한", "활발한"], smart: ["차분한", "신중한"], fit: ["씩씩한", "용감한"], art: ["상상력 풍부한", "꼼꼼한"], joy: ["잘 웃는", "느긋한"] };
+function drift(t, b) {
+  const P = S.prs ||= {}, add = n => P[n] = (P[n] || 0) + 1;
+  if (/판정|도전|나간다|맡는다|뽐낸다|화해시킨다/.test(t)) add("용감한");
+  else if (/모른 척|사양|양보|구경|넘어간다|미룬다|다음에|조용히|그만|응원/.test(t)) add(S.social < 40 ? "수줍은" : "신중한");
+  let best = null, bv = 1;
+  for (const k in DRIFT) { const d = S[k] - b[k]; if (d > bv) { bv = d; best = k; } }
+  if (best) add(pick(DRIFT[best]));
+}
+function personaYear() {
+  const P = S.prs || {}; let top = null, tv = 0;
+  for (const n in P) if (P[n] > tv) { tv = P[n]; top = n; }
+  if (top && top !== S.per && tv >= 5 && chance(.5)) {
+    const old = S.per; S.per = top; S.prs = {};
+    log(`그동안의 선택이 쌓여 ${old} 성격에서 ${top} 성격으로 바뀌었어요. 🌱`, true);
+    Q.push({ t: "🌱 성격이 바뀌었어요", p: `그동안 고른 선택들이 쌓여 ‘${old}’ 성격에서 ‘${top}’ 성격이 되었어요.\n${LPER(top)[2]}`, ch: [{ t: "확인", f: () => null }] });
+  } else if (tv >= 9) S.prs = {};
+}
 // 능력치(지식·관계·힘·솜씨)는 높을수록 오르기 어려워요
 const SKILL = { smart: 1, social: 1, fit: 1, art: 1 };
-function fx(o) { for (const k in o) { if (k === "money") { S.money += o[k]; continue; } let d = o[k]; if (d > 0 && SKILL[k] && S.started) d = Math.floor(d * .55 * Math.max(.12, 1 - S[k] / 115) + Math.random()); S[k] = clamp(S[k] + d); } }
+function fx(o) { for (const k in o) { if (k === "money") { S.money += o[k]; continue; } let d = o[k]; if (d > 0 && S.started) { const mul = (LPER(S.per)[3][k] || 1) * (S.tal ? LTAL(S.tal).m[k] || 1 : 1); if (SKILL[k]) d = Math.floor(d * .55 * mul * Math.max(.12, 1 - S[k] / 115) + Math.random()); else if (mul !== 1) d = Math.floor(d * mul + Math.random()); } S[k] = clamp(S[k] + d); } }
 // 돌발 상황과 선택 결과를 창으로 보여 줘요
 function resPop(r, title) { const t = typeof r === "string" ? r : r && r.t; if (!t) return; Q.unshift({ t: title || "📋 결과", p: t, ch: [{ t: "확인", f: () => null }], minor: true, res: 1 }); }
 const SNAME = Object.fromEntries(STATS);
-function roll(k, need) { const luck = R(0, 30), sc = S[k] + luck; return { ok: sc >= need, line: `[${SNAME[k]} ${S[k]} + 운 ${luck} = ${sc} / 목표 ${need}] ` }; }
+function roll(k, need) { const luck = R(0, 30) + (S.per === "용감한" ? 4 : 0) + (S.tal === "luck" ? 8 : 0), sc = S[k] + luck; return { ok: sc >= need, line: `[${SNAME[k]} ${S[k]} + 운 ${luck} = ${sc} / 목표 ${need}] ` }; }
 function trial(k, need, okT, okF, noT, noF) { const r = roll(k, need); if (r.ok) { okF(); return `✅ 성공! ${r.line}\n${okT}`; } noF(); return `❌ 실패… ${r.line}\n${noT}`; }
 // 능력치 판정 사건 (시대와 상관없이 일어날 만한 일)
 const CHECK = [
@@ -172,6 +221,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .tag small{display:block;color:var(--mute);font-size:.82rem;line-height:1.25}
 .era{position:absolute;left:10px;bottom:10px;padding:2px 10px;border-radius:999px;background:color-mix(in oklab,var(--ink) 78%,transparent);color:#fff;font-size:.85rem}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+button.chip.info{border:2px solid var(--line);font:inherit;font-size:.92rem;color:inherit;cursor:pointer;min-height:0}
+#infoDlg{max-width:380px}#infoDlg h3{margin:0 0 8px}#infoDlg p{margin:0 0 12px;white-space:pre-line}
 .chip{padding:3px 10px;border-radius:999px;background:var(--soft);font-size:.92rem;white-space:nowrap}
 .chip.neg{background:#FFE1E3;color:#B42335}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;margin-top:12px;text-align:left}
@@ -346,7 +397,7 @@ function markup() {
     <div class="note">한 칸 = 1년</div><div class="note">덜 행복 <b></b> 더 행복 · 굵은 테두리 = 그 시대 기대수명</div>
   </details>
 </section>
-<dialog id="dlg"><h3 id="dT"></h3><p id="dP"></p><div class="dch" id="dC"></div><p class="cd" id="dCd" hidden></p></dialog>`;
+<dialog id="infoDlg"><h3 id="iT"></h3><p id="iP"></p><button class="btn go" type="button" id="iOk">닫기</button></dialog><dialog id="dlg"><h3 id="dT"></h3><p id="dP"></p><div class="dch" id="dC"></div><p class="cd" id="dCd" hidden></p></dialog>`;
 }
 
 // ---------- 태어나기 ----------
@@ -359,6 +410,10 @@ function born(g) {
   S.year = R(cfg.years[0], cfg.years[1]);
   S.birthYear = S.year;
   cfg.born(S);           // 신분·이름·고향·가족·생김새·돈을 정하고 첫 기록을 남김
+  if (!LPERS.some(p => p[0] === S.per)) S.per = pick(LPERS)[0];
+  const tal = pick(LTALS); S.tal = tal.id; S.prs = {};
+  for (const k in tal.b) S[k] = clamp(S[k] + tal.b[k]);
+  log(`${S.per} 성격이에요. 타고난 재능은 '${tal.n}'!`);
   planYear();
 }
 function planYear() {
@@ -405,8 +460,8 @@ function monthStep(after) {
   if (S.m >= 12) {
     S.m = 0;
     const act = curActs().find(x => x.id === S.act);
-    if (act) logR(act.f(S));
-    S.joySum += S.joy; S.yrs++; S.joyHist.push(S.joy);
+    if (act) { const before = { ...S }; logR(act.f(S)); if (chance(.5)) drift("", before); }
+    S.joySum += S.joy; S.yrs++; if (S.age >= 6) personaYear(); S.joyHist.push(S.joy);
     if (!S.log.some(e => e.a === S.age)) S.log.push({ a: S.age, y: S.year, t: pick(cfg.quiet), quiet: true, n: S.log.length });
     if (chance(mort(S, true))) { S.dying = true; runQ(() => die()); return; }
     S.age++; S.year++; S.big = false;
@@ -547,7 +602,7 @@ function runQ(done) {
     b.innerHTML = `<span></span>${c.sub ? "<small></small>" : ""}`;
     b.firstChild.textContent = c.t;
     if (c.sub) b.lastChild.textContent = typeof c.sub === "function" ? c.sub(S) : c.sub;
-    b.onclick = () => { clearInterval(cdT); dlg.close(); const r = c.f && c.f(S); logR(r); if (it.ev && r) resPop(r, /^[✅❌]/.test(typeof r === "string" ? r : r.t || "") ? "🎲 도전 결과" : "📋 결과"); if (S && !S.dead) render(); runQ(done); };
+    b.onclick = () => { clearInterval(cdT); dlg.close(); const before = { ...S }; const r = c.f && c.f(S); if (it.ev) drift(c.t, before); logR(r); if (it.ev && r) resPop(r, /^[✅❌]/.test(typeof r === "string" ? r : r.t || "") ? "🎲 도전 결과" : "📋 결과"); if (S && !S.dead) render(); runQ(done); };
     box.appendChild(b);
   });
   const cd = $("dCd");
@@ -662,7 +717,7 @@ function render() {
   $("monT").textContent = `${S.year}년 ${S.m + 1}월`;
   $("tNm").innerHTML = `${esc(S.name)}<small>${$("stg")?.textContent || ""}</small>`; $("tAge").innerHTML = `${S.age}세<small>${S.year}년 ${S.m + 1}월 · ${SEA_N[SEASON(S.m + 1)]}</small>`;
   $("eraT").textContent = cfg.eraOf(S.year);
-  $("chips").innerHTML = cfg.chips(S).filter(Boolean).map(c => typeof c === "string" ? `<span class="chip">${c}</span>` : `<span class="chip ${c.cls || ""}">${c.t}</span>`).join("");
+  $("chips").innerHTML = `<button type="button" class="chip info" data-info="per">${S.per} 성격 ⓘ</button><button type="button" class="chip info" data-info="tal">🎁 ${LTAL(S.tal).n} ⓘ</button>` + cfg.chips(S).filter(Boolean).map(c => typeof c === "string" ? `<span class="chip">${c}</span>` : `<span class="chip ${c.cls || ""}">${c.t}</span>`).join("");
   $("stats").innerHTML = STATS.map(([k, n]) => `<div class="stat"><label>${n} <b>${S[k]}</b></label><div class="bar"><i style="width:${S[k]}%;background:var(--${k})"></i></div></div>`).join("");
   $("fam").innerHTML = S.fam.map(f => `<span class="${f.alive ? "" : "gone"}">${f.rel} ${f.alive ? f.age + "세" : "(떠나심)"}${f.job && f.alive ? " · " + f.job : ""}</span>`).join("")
     + (S.sibs ? `<span>형제자매 ${S.sibs}명</span>` : "")
@@ -756,6 +811,13 @@ function start(c) {
   };
   $("spd").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; speed = +b.dataset.s; renderClock(); schedule(); };
   $("dlg").addEventListener("cancel", e => e.preventDefault());
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-info]"); if (!b || !S) return;
+    if (b.dataset.info === "per") { const p = LPER(S.per); $("iT").textContent = `${p[0]} 성격`; $("iP").textContent = `${p[2]}\n\n성격은 살면서 고르는 선택에 따라 바뀔 수 있어요. 도전을 자주 하면 용감해지고, 사람을 챙기면 다정해져요.`; }
+    else { const t = LTAL(S.tal); $("iT").textContent = `🎁 타고난 재능: ${t.n}`; $("iP").textContent = `${t.d}\n\n재능은 태어날 때 정해지고 평생 바뀌지 않아요.`; }
+    $("infoDlg").showModal();
+  });
+  $("iOk").onclick = () => $("infoDlg").close();
   $("dlg").addEventListener("close", () => { if (!busy) setTimeout(() => { if (!$("dlg").open && !busy) schedule(); }, 0); });
   window.claude?.hot?.snapshot?.(() => ({ setup, S }));
   const boot = d => {

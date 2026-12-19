@@ -162,11 +162,82 @@ dialog h3{margin:0 0 8px;font-size:1.4rem}
   .rl{grid-template-columns:86px 64px 1fr}
   .top{grid-template-columns:1fr}
 }
+.topbtns{position:fixed;top:12px;right:12px;z-index:50;display:flex;gap:6px}
+.tbtn{min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid var(--line);background:color-mix(in oklab,#fff 92%,transparent);color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer;box-shadow:0 4px 14px rgb(0 0 0 / .12)}
+.tbtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tbtn.off{opacity:.55;text-decoration:line-through}
+.scene{scroll-margin-top:68px}
+.hud{position:absolute;left:8px;top:8px;display:flex;gap:5px;flex-wrap:wrap;max-width:70%}
+.hud span{background:rgb(255 255 255 / .92);border:2px solid var(--line);border-radius:4px;padding:1px 8px;font-family:Gugi,sans-serif;font-size:clamp(.78rem,2.1vw,1rem);line-height:1.5}
+.float{position:absolute;top:30%;transform:translateX(-50%);font-family:Gugi,sans-serif;font-size:clamp(1.3rem,4.5vw,2.2rem);color:#fff;text-shadow:2px 2px 0 #1E2340,-2px -2px 0 #1E2340,2px -2px 0 #1E2340,-2px 2px 0 #1E2340;animation:fup 1s ease-out forwards;pointer-events:none;white-space:nowrap}
+.float.dmg{color:#FF5D6C}.float.heal{color:#7CF08A}.float.blk{color:#BDE6FF}
+@keyframes fup{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-44px)}}
+.gpop{position:fixed;left:50%;top:42%;z-index:70;font-family:Gugi,sans-serif;font-size:1.35rem;padding:4px 16px;border:3px solid var(--line);border-radius:6px;background:#fff;box-shadow:3px 3px 0 var(--line);animation:gp 1.5s ease-out forwards;pointer-events:none}
+.gpop.up{color:#16946F}.gpop.down{color:var(--bad)}
+@keyframes gp{0%{opacity:0;transform:translate(-50%,-20%)}15%{opacity:1;transform:translate(-50%,-50%)}75%{opacity:1;transform:translate(-50%,-60%)}100%{opacity:0;transform:translate(-50%,-110%)}}
+.dicebox.one{grid-template-columns:1fr}
+.evres{margin-top:6px;font-size:1rem;color:var(--ink)}
+.quiz-q{font-family:Gugi,sans-serif;font-size:clamp(1.8rem,7vw,2.6rem);margin:6px 0 10px}
+.quiz-ch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quiz-ch .btn{font-family:Gugi,sans-serif;font-size:1.4rem}
+.quiz-ch .btn.right{opacity:1;background:var(--acc);color:#fff}
+.quiz-ch .btn.wrong{opacity:1;background:#FFE3E6;color:var(--bad)}
+.tbl{max-width:560px;margin:14px auto 0;text-align:left}
+.tbl>summary{cursor:pointer;font-family:Gugi,sans-serif;font-size:1.05rem;text-align:center;padding:8px;border:2px dashed var(--line);border-radius:6px;list-style:none}
+.tbl>summary::-webkit-details-marker{display:none}
+.tbl>summary::after{content:" · 펼치기";font-family:"Gowun Dodum",sans-serif;font-size:.85rem;color:var(--mute)}
+.tbl[open]>summary::after{content:" · 접기"}
+.tbls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.tb ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.tb li{display:grid;grid-template-columns:58px 1fr;gap:6px;font-size:.92rem;background:var(--soft);border-radius:4px;padding:4px 6px}
+.tb li small{display:block;color:var(--mute);font-size:.78rem;line-height:1.3}
+.tb li.me{outline:2px solid var(--acc);background:var(--acc2)}
+.tb .rg{font-family:Gugi,sans-serif;color:var(--mute)}
+.guide{max-width:min(640px,94vw);max-height:86vh;overflow:auto;text-align:left}
+.guide h3{text-align:center}
+.guide h4{font-family:Gugi,sans-serif;font-weight:400;font-size:1.1rem;margin:12px 0 4px}
+.guide p,.guide ul{margin:0;font-size:.98rem}
+.guide ul{padding-left:1.2em}
+.guide section{border-top:2px dashed #C9CEE3;padding-top:4px}
+.hist li .a small{display:block;font-family:"Gowun Dodum",sans-serif;font-size:.75rem}
+.sec-t small{margin-left:4px}
+@media (max-width:620px){.tbls{grid-template-columns:1fr}.tw{display:none}.scene .yr{top:auto;bottom:8px;font-size:.85rem}.hud{max-width:96%}}
+#play.adv>.box:not(.advbox),#play.adv>details{display:none!important}
+#fade{position:fixed;inset:0;background:#0B0D1A;opacity:0;pointer-events:none;transition:opacity .38s;z-index:90}
+#fade.on{opacity:1;pointer-events:auto}
+#dP{white-space:pre-line}
+.bag{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+.bag span{background:var(--soft);border:2px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.9rem}
+.map{position:relative;height:min(560px,70vh);border:3px solid var(--line);border-radius:6px;background:
+  radial-gradient(circle at 20% 30%,rgb(255 255 255 / .5) 0 2px,transparent 3px) 0 0/46px 46px,linear-gradient(180deg,#2B2740,#3F4A78 55%,#5A7AA8);overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map line{stroke:rgb(255 255 255 / .35);stroke-width:3;stroke-dasharray:6 6;vector-effect:non-scaling-stroke}
+.map line.on{stroke:#FFC94A;stroke-dasharray:none;stroke-width:4}
+.map line.nx{stroke:#fff;stroke-width:3.5;stroke-dasharray:none}
+.node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;cursor:default;font:inherit;color:#fff}
+.node .ni{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#fff;border:3px solid var(--line);box-shadow:3px 3px 0 rgb(0 0 0 / .35);font-size:1.45rem}
+.node .nn{font-size:.74rem;line-height:1.1;background:rgb(30 35 64 / .8);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.node:disabled{opacity:1}
+.node.done .ni{background:#C9CEE3;filter:grayscale(.6)}
+.node.here .ni{background:#FFC94A;outline:3px solid #fff;outline-offset:2px}
+.node.can{cursor:pointer}
+.node.can .ni{animation:pulse 1.1s ease-in-out infinite;outline:3px solid #7CF08A;outline-offset:2px}
+.node.can:hover .ni,.node.can:focus-visible .ni{transform:scale(1.1)}
+.node.can:focus-visible{outline:none}
+.node.t-boss .ni{width:64px;height:64px;font-size:2rem;background:#FFE3E6}
+.node.t-boss .nn{background:var(--bad);font-size:.82rem}
+.node.t-elite .ni{background:#F1E4FF}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.reward{display:grid;gap:6px;text-align:left;margin-bottom:10px}
+.reward div{display:flex;justify-content:space-between;gap:10px;background:var(--soft);border:2px solid var(--line);border-radius:6px;padding:6px 10px}
+.reward b{font-family:Gugi,sans-serif;font-size:1.1rem;text-align:right}
+.reward s{color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <a class="back-pill" href="../">← 게임 모음</a>
+<div class="topbtns"><button class="tbtn" id="guideBtn">📖<span class="tw"> 안내</span></button><button class="tbtn" id="sfxBtn">🔔<span class="tw"> 효과음</span></button><button class="tbtn" id="musicBtn">🎵<span class="tw"> 브금</span></button></div>
 <main>
   <!-- 첫 화면 -->
   <section id="setup">
@@ -197,20 +268,28 @@ dialog h3{margin:0 0 8px;font-size:1.4rem}
       <h2 class="ttl" id="birthT" style="font-size:1.8rem;margin:0 0 4px"></h2>
       <p class="lead" id="birthP"></p>
       <div class="rolls" id="rolls"></div>
+      <details class="tbl" id="tblWrap" hidden><summary>🎲 주사위 표 보기 · 몇이 나오면 무엇이 될까?</summary><div class="tbls" id="tbl"></div></details>
       <div class="row" style="margin-top:16px"><button class="btn go" id="startBtn" disabled>삶을 시작하기</button></div>
     </div>
   </section>
 
   <!-- 살아가기 -->
   <section id="play" class="hidden">
-    <div class="scene"><canvas id="cv" width="192" height="96"></canvas><span class="cap" id="cap"></span><span class="yr" id="yr"></span></div>
+    <div class="scene"><canvas id="cv" width="192" height="96"></canvas><span class="cap" id="cap"></span><span class="yr" id="yr"></span><div class="hud" id="hud"></div></div>
+    <div class="box advbox hidden" id="mapBox">
+      <div class="sec-t" id="mapT"></div>
+      <div class="bag" id="bag"></div>
+      <div class="map" id="map"></div>
+      <div class="note">⬆️ 반짝이는 칸 중 하나를 골라 올라가요. 맨 위 👑 구역 주인을 물리치면 구역 정복!<br>모험 중에 번 금화·경험치는 🎒 가방에 모였다가 끝날 때 받아요. 중간에 탈출하거나 쓰러지면 절반만 받아요.</div>
+      <div class="row"><button class="btn alt" id="escBtn">🚪 탈출하기 (보상 절반)</button></div>
+    </div>
     <div class="box hidden" id="regBox">
       <div class="sec-t">어디로 모험을 떠날까요?</div>
       <div class="regions" id="regs"></div>
       <div class="row"><button class="btn alt" id="regBack">← 돌아가기</button></div>
     </div>
 
-    <div class="box hidden" id="fightBox">
+    <div class="box advbox hidden" id="fightBox">
       <div class="fight">
         <div class="fside"><div class="nm" id="fMe"></div><div class="bar hp"><i id="fMeI"></i><span id="fMeT"></span></div></div>
         <div class="fside foe"><div class="nm" id="fFoe"></div><div class="bar hp"><i id="fFoeI"></i><span id="fFoeT"></span></div></div>
@@ -270,7 +349,39 @@ dialog h3{margin:0 0 8px;font-size:1.4rem}
   </section>
 </main>
 <dialog id="dlg"><h3 id="dT"></h3><p id="dP"></p><div class="dch" id="dC"></div></dialog>
+<dialog id="guide" class="guide" aria-labelledby="gT">
+  <h3 id="gT">📖 모험가 안내서</h3>
+  <section><h4>⏳ 시간</h4><p>행동 하나를 하면 <b>3개월(한 계절)</b>이 지나요. 봄·여름·가을·겨울, 네 번 하면 한 살을 먹어요.</p></section>
+  <section><h4>⭐ 레벨업하면 좋은 점</h4><ul>
+    <li>최대 HP가 <b>+4</b> 늘고, 레벨이 오르는 순간 HP가 가득 차요.</li>
+    <li>2레벨마다 <b>레벨 보정 +1</b>이 붙어요. 공격·막기·도망 주사위 합에 더해져요.</li>
+    <li>더 강한 지역에 가서 더 많은 경험치와 금화를 얻을 수 있어요.</li></ul></section>
+  <section><h4>❤️ 목숨과 승급 문제</h4><ul>
+    <li>목숨은 처음에 <b>3개</b>예요.</li>
+    <li><b>3레벨마다</b>(3·6·9·12…) 승급 문제를 풀어야 레벨이 올라요. 틀리면 <b>목숨 1개</b>를 잃고 경험치가 절반으로 줄어요.</li>
+    <li>목숨을 모두 잃으면 모험이 끝나요. 신전의 '생명의 별'이나 숲속 '별빛 샘'에서 다시 채울 수 있어요.</li></ul></section>
+  <section><h4>💪 능력치</h4><p>힘·민첩·지혜의 <b>절반</b>이 주사위 보정이 돼요. 직업마다 중심 능력치가 있어요(전사 힘, 궁수·탐험가 민첩, 마법사·사제 지혜). 민첩은 막기와 도망에도 쓰여요.</p></section>
+  <section><h4>🎓 직업과 전직 (3차까지)</h4><ul>
+    <li>16살에 1차 직업을 골라요. <b>Lv.10</b>에 2차, <b>Lv.20</b>에 3차 전직 시험을 볼 수 있어요.</li>
+    <li>시험은 문제 3개 중 2개를 맞히면 합격. 떨어지면 1년 뒤 다시 도전해요.</li>
+    <li>전직할 때마다 공격 보정 +2, 막기 +1, 최대 HP +8, 기술 사용 +1번.</li>
+    <li>⚔️ 전사→검사→검성 · 🏹 궁수→명사수→바람의 사수 · 🔮 마법사→대마법사→별의 현자 · ✨ 사제→대사제→빛의 성자 · 🗝️ 탐험가→보물 사냥꾼→전설의 탐험가</li></ul></section>
+  <section><h4>🗺️ 모험 지도</h4><ul>
+    <li>모험을 떠나면 갈림길 지도가 나와요. 맨 아래 🚩에서 시작해, 이어진 칸을 골라 맨 위 <b>👑 구역 주인</b>까지 올라가요.</li>
+    <li>⚔️ 몬스터 · 💀 강한 몬스터 · 🎁 보물 · 🛒 상점 · ⛲ 샘(회복) · ❓ 사건(좋은 일도, 나쁜 일도!)</li>
+    <li>번 금화·경험치는 🎒 가방에 모였다가 모험이 끝나면 받아요. <b>중간에 탈출하거나 쓰러지면 절반만</b> 받아요.</li>
+    <li>구역 주인을 이기면 다음 구역으로 더 갈지, 멈추고 보상을 받을지 골라요. 구역 하나에 한 계절이 지나요.</li></ul></section>
+  <section><h4>🎲 전투</h4><p>내 <b>공격 합</b>이 상대 <b>막기 합</b>보다 크면 그 차이만큼(조금 더) 피해를 줘요. 상대도 똑같이 공격해 와요. 지면 금화를 조금 잃고 다음 계절은 쉬어야 해요.</p></section>
+  <section><h4>💰 돈 쓰는 법</h4><ul>
+    <li><b>물약</b>(15G): 싸움 중 HP를 채워요. 늘 2~3개는 챙겨요.</li>
+    <li><b>무기·갑옷</b>: 바꿀수록 공격·막기 보정이 커져요. 무기를 먼저 바꾸면 좋아요.</li>
+    <li><b>자산</b>(밀밭·젖소·여관·무역선): 해마다 금화가 들어와요. 팔면 산 값의 80%.</li>
+    <li><b>돈 쓰기</b>: 이사하면 해마다 행복·HP가 오르고, 책·훈련 인형·장화는 능력치를 올려요. 여행·축제는 행복과 명성!</li></ul></section>
+  <section><h4>🧭 추천 순서</h4><p>어릴 때 원하는 직업의 능력치를 키워요 → 16살 직업 선택 → 들판·숲에서 레벨 올리기 → 무기·갑옷 바꾸기 → 남는 돈으로 밀밭·여관 → Lv.10 전직 → 용의 둥지 도전!</p></section>
+  <div class="row"><button class="btn go" id="guideClose">알겠어요!</button></div>
+</dialog>
 <div class="toast hidden" id="toast" role="status"></div>
+<div id="fade" aria-hidden="true"></div>
 
 <script>
 {
@@ -577,7 +688,7 @@ const MON = [
   { id: "lgol", n: "용암 골렘", s: "golem", pal: { s: "#5A4040", d: "#FF7A45", y: "#FFD166" }, lv: 22, r: "volcano", d: "몸속에 용암이 흘러요." },
   { id: "dragon", n: "붉은 용", s: "dragon", lv: 25, r: "nest", boss: 1, d: "별빛 대륙에서 가장 오래 산 전설의 용이에요." }
 ];
-const monStat = m => ({ hp: m.boss ? 200 : 8 + m.lv * 4, atk: m.boss ? 17 : Math.floor(m.lv * .95) + 1, def: m.boss ? 16 : Math.floor(m.lv * .85), dice: m.boss ? 3 : 2, xp: m.boss ? 300 : m.lv * 6 + 6, gold: m.boss ? 1500 : m.lv * 4 + R(0, m.lv * 3) });
+const monStat = m => ({ hp: m.boss ? 200 : 8 + m.lv * 4, atk: m.boss ? 17 : Math.floor(m.lv * .95) + 1, def: m.boss ? 16 : Math.floor(m.lv * .85), dice: m.boss ? 3 : 2, xp: m.boss ? 300 : m.lv * 3 + 4, gold: m.boss ? 1500 : m.lv * 2 + R(0, m.lv * 2) });
 
 // 출신 (100면 주사위)
 const ORIGIN = [
@@ -589,7 +700,7 @@ const ORIGIN = [
   { max: 78, id: "scholar", n: "학자의 집", i: "📚", d: "책이 벽을 가득 채운 집이에요.", st: { wis: 2 }, gold: 40 },
   { max: 88, id: "merchant", n: "상인 가문", i: "💰", d: "장부 계산을 놀이처럼 배웠어요.", st: { wis: 1 }, gold: 120 },
   { max: 95, id: "orphan", n: "숲속 고아원", i: "🏚️", d: "가진 건 없지만 누구보다 씩씩해요.", st: { str: 1, agi: 1, wis: 1 }, gold: 0 },
-  { max: 100, id: "knight", n: "기사 가문", i: "🛡️", d: "대대로 왕국을 지켜 온 집안이에요.", st: { str: 2, fame: 5 }, gold: 150, rare: 1 }
+  { max: 100, id: "knight", n: "기사 가문", i: "🛡️", d: "대대로 왕국을 지켜 온 집안이에요.", st: { str: 2, fame: 5 }, gold: 150, rare: 1, secret: 1 }
 ];
 // 타고난 재능 (100면 주사위)
 const TALENT = [
@@ -599,19 +710,19 @@ const TALENT = [
   { max: 40, id: "clover", n: "네잎 행운", i: "🍀", d: "공격 주사위 합이 5 이하면 한 번 다시 굴려요" },
   { max: 50, id: "warm", n: "따뜻한 손", i: "💗", d: "싸움이 끝나면 HP를 더 많이 회복해요" },
   { max: 60, id: "dheart", n: "용의 심장", i: "❤️‍🔥", d: "최대 HP +15", hp: 15 },
-  { max: 68, id: "owl", n: "올빼미 눈", i: "🦉", d: "상대의 막기 굴림 -1", pierce: 1 },
+  { max: 68, id: "owl", n: "올빼미 눈", i: "🦉", d: "상대의 막기 굴림 -1", pierce: 1, secret: 1 },
   { max: 76, id: "goldnose", n: "황금 냄새", i: "🪙", d: "벌어들이는 금화 +50%", goldx: 1.5 },
   { max: 84, id: "grow", n: "빠른 성장", i: "📈", d: "얻는 경험치 +50%", xpx: 1.5 },
   { max: 92, id: "hide", n: "단단한 피부", i: "🛡️", d: "받는 피해 -1", tough: 1 },
-  { max: 98, id: "song", n: "노래하는 목소리", i: "🎶", d: "행복 +10, 명성이 잘 올라요", st: { joy: 10 }, famex: 2 },
-  { max: 100, id: "starchild", n: "별빛 아이", i: "🌟", d: "모든 굴림 +1 (아주 드문 재능!)", atk: 1, def: 1, skill: 1, rare: 1 }
+  { max: 98, id: "song", n: "노래하는 목소리", i: "🎶", d: "행복 +10, 명성이 잘 올라요", st: { joy: 10 }, famex: 2, secret: 1 },
+  { max: 100, id: "starchild", n: "별빛 아이", i: "🌟", d: "모든 굴림 +1 (아주 드문 재능!)", atk: 1, def: 1, skill: 1, rare: 1, secret: 1 }
 ];
 const CLS = {
-  war: { n: "전사", i: "⚔️", main: "str", hp: 10, gear: "sword", col: "#D9363E", sk: "강타", skD: "주사위 3개로 내리쳐요", skN: 2 },
-  arc: { n: "궁수", i: "🏹", main: "agi", hp: 4, gear: "bow", col: "#2FBF98", sk: "겨누어 쏘기", skD: "두 번 굴려 높은 쪽을 써요", skN: 3 },
-  mag: { n: "마법사", i: "🔮", main: "wis", hp: -1, gear: "staff", col: "#7C6CFF", sk: "불꽃 마법", skD: "주사위 3개, 상대 막기 주사위를 무시해요", skN: 2 },
-  pri: { n: "사제", i: "✨", main: "wis", hp: 2, gear: "holy", col: "#F2EFE6", sk: "치유의 빛", skD: "주사위 2개 + 지혜만큼 HP를 채워요", skN: 2 },
-  exp: { n: "탐험가", i: "🗝️", main: "agi", hp: 0, gear: "dagger", col: "#8D5A3B", sk: "급소 찌르기", skD: "6이 하나라도 나오면 피해 2배", skN: 3 }
+  war: { t: ["전사", "검사", "검성"], n: "전사", i: "⚔️", main: "str", hp: 10, gear: "sword", col: "#D9363E", sk: "강타", skD: "주사위 3개로 내리쳐요", skN: 2 },
+  arc: { t: ["궁수", "명사수", "바람의 사수"], n: "궁수", i: "🏹", main: "agi", hp: 4, gear: "bow", col: "#2FBF98", sk: "겨누어 쏘기", skD: "두 번 굴려 높은 쪽을 써요", skN: 3 },
+  mag: { t: ["마법사", "대마법사", "별의 현자"], n: "마법사", i: "🔮", main: "wis", hp: -1, gear: "staff", col: "#7C6CFF", sk: "불꽃 마법", skD: "주사위 3개, 상대 막기 주사위를 무시해요", skN: 2 },
+  pri: { t: ["사제", "대사제", "빛의 성자"], n: "사제", i: "✨", main: "wis", hp: 2, gear: "holy", col: "#F2EFE6", sk: "치유의 빛", skD: "주사위 2개 + 지혜만큼 HP를 채워요", skN: 2 },
+  exp: { t: ["탐험가", "보물 사냥꾼", "전설의 탐험가"], n: "탐험가", i: "🗝️", main: "agi", hp: 0, gear: "dagger", col: "#8D5A3B", sk: "급소 찌르기", skD: "6이 하나라도 나오면 피해 2배", skN: 3 }
 };
 const WEAP = [
   { n: "나무", atk: 0, p: 0 }, { n: "쇠", atk: 1, p: 40 }, { n: "강철", atk: 2, p: 140 }, { n: "은빛", atk: 3, p: 380 }, { n: "별빛", atk: 5, p: 900 }
@@ -639,21 +750,93 @@ const SPEND = [
   { id: "trip", i: "⛵", n: "먼 나라 여행", price: 120, eff: { joy: 12, wis: 1 }, cd: 5, ok: () => S.age >= 16, t: "배를 타고 바다 건너 낯선 나라를 여행했어요. 신기한 것투성이였어요!" },
   { id: "gift", i: "🎁", n: "가족에게 선물", price: 30, eff: { joy: 6 }, cd: 2, ok: () => S.married || S.kids.length, t: "가족에게 선물을 했어요. 모두 활짝 웃었어요." },
   { id: "school", i: "🏫", n: "아이들 마법 학교", price: 150, eff: { joy: 5, fame: 1 }, cd: 3, ok: () => S.kids.some(k => k.age >= 7 && k.age <= 16), t: "아이를 마법 학교에 보냈어요. 편지가 자주 와요." },
+  { id: "life", i: "⭐", n: "생명의 별", price: 400, cd: 5, effT: "목숨 +1", ok: () => S.age >= 16 && S.lives < 3, run: () => { S.lives = Math.min(3, S.lives + 1); }, t: "신전에서 생명의 별을 받아 목숨이 1개 늘었어요! ❤️" },
   { id: "temple", i: "⛪", n: "신전에 기부", price: 50, eff: { joy: 4, fame: 2 }, cd: 2, ok: () => S.age >= 18, t: "가난한 사람들을 돕는 신전에 기부했어요." }
 ];
 const NAMES = [["아론", "카이", "레오", "테오", "루카", "도윤", "하람", "이든", "바람", "시온", "노아", "한결"], ["리아", "엘라", "세라", "루나", "미르", "하린", "아리", "노을", "윤슬", "다온", "소라", "이솔"]];
 const PNAMES = [["에반", "로완", "솔", "케일", "벨", "하늘", "도담", "마루"], ["엘린", "로즈", "다나", "새봄", "아라", "비비", "단비", "누리"]];
 
+// =================== 소리 (Web Audio로 직접 만든 소리) ===================
+const SND = { ctx: null, music: localStorage.getItem("fl-music") !== "0", sfx: localStorage.getItem("fl-sfx") !== "0", master: null, mGain: null, timer: null, mt: 0, ct: 0, step: 0, bar: 0 };
+function actx() {
+  if (!SND.ctx) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    SND.ctx = new C(); SND.master = SND.ctx.createGain(); SND.master.gain.value = 1; SND.master.connect(SND.ctx.destination);
+    SND.mGain = SND.ctx.createGain(); SND.mGain.gain.value = 0; SND.mGain.connect(SND.master);
+  }
+  if (SND.ctx.state === "suspended") SND.ctx.resume();
+  return SND.ctx;
+}
+const mtof = n => 440 * Math.pow(2, (n - 69) / 12);
+function tone(f, t, dur, type = "sine", vol = .1, dest, attack = .01) {
+  const c = SND.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + Math.max(dur, attack + .02));
+  o.connect(g); g.connect(dest || SND.master); o.start(t); o.stop(t + dur + .05);
+}
+function noise(t, dur, vol = .1, freq = 2000) {
+  const c = SND.ctx, b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq;
+  const g = c.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(SND.master); s.start(t);
+}
+function sfx(k) {
+  if (!SND.sfx) return; const c = actx(); if (!c) return; const t = c.currentTime + .01;
+  if (k === "dice") for (let i = 0; i < 6; i++) noise(t + i * .06 + Math.random() * .02, .04, .22, 1800 + Math.random() * 1500);
+  else if (k === "land") { noise(t, .06, .25, 1200); tone(520, t, .08, "square", .025); }
+  else if (k === "hit") { tone(170, t, .2, "sine", .3); noise(t, .12, .3, 600); }
+  else if (k === "swing") noise(t, .16, .18, 3200);
+  else if (k === "block") { tone(1200, t, .12, "square", .035); tone(1800, t + .02, .1, "square", .025); }
+  else if (k === "good") [72, 76, 79, 84].forEach((n, i) => tone(mtof(n), t + i * .08, .25, "triangle", .08));
+  else if (k === "bad") [64, 60].forEach((n, i) => tone(mtof(n), t + i * .16, .32, "triangle", .08));
+  else if (k === "coin") { tone(mtof(88), t, .08, "square", .025); tone(mtof(93), t + .07, .16, "square", .025); }
+  else if (k === "lose") { tone(mtof(79), t, .08, "square", .02); tone(mtof(72), t + .08, .14, "square", .02); }
+  else if (k === "level") [67, 72, 76, 79, 84, 88].forEach((n, i) => tone(mtof(n), t + i * .07, .32, "triangle", .09));
+  else if (k === "fire") { noise(t, .32, .3, 700); tone(260, t, .3, "sawtooth", .025); }
+  else if (k === "heal") [79, 83, 86, 91].forEach((n, i) => tone(mtof(n), t + i * .06, .3, "sine", .06));
+}
+// 브금: 평화로운 8마디 (다장조 5음 음계로 새로 지은 가락)
+const MEL = [[76, 1], [79, 1], [81, 1], [79, 1], [76, 2], [74, 1], [72, 1], [74, 1], [76, 1], [79, 1.5], [76, .5], [74, 3], [0, 1],
+  [79, 1], [81, 1], [84, 1], [81, 1], [79, 2], [76, 1], [74, 1], [72, 1], [74, 1], [76, 1], [79, 1], [74, 1], [76, 1], [72, 2]];
+const CH = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]];
+const BEAT = 60 / 76;
+function musicTick() {
+  const c = SND.ctx; if (!c || !SND.music) return;
+  const ahead = c.currentTime + 1.2;
+  while (SND.mt < ahead) { const [n, b] = MEL[SND.step]; if (n) tone(mtof(n), SND.mt, b * BEAT * .9, "triangle", .05, SND.mGain, .03); SND.mt += b * BEAT; SND.step = (SND.step + 1) % MEL.length; }
+  while (SND.ct < ahead) { const ch = CH[SND.bar % 4]; ch.forEach(m => tone(mtof(m), SND.ct, 4 * BEAT, "sine", .02, SND.mGain, .5)); tone(mtof(ch[0] - 12), SND.ct, 2 * BEAT, "sine", .04, SND.mGain, .05); tone(mtof(ch[0] - 12 + 7), SND.ct + 2 * BEAT, 2 * BEAT, "sine", .03, SND.mGain, .05); SND.ct += 4 * BEAT; SND.bar++; }
+}
+function startMusic() {
+  const c = actx(); if (!c) return;
+  SND.mGain.gain.cancelScheduledValues(c.currentTime); SND.mGain.gain.setTargetAtTime(.55, c.currentTime, .4);
+  SND.mt = SND.ct = c.currentTime + .15; SND.step = 0; SND.bar = 0;
+  clearInterval(SND.timer); SND.timer = setInterval(musicTick, 250); musicTick();
+}
+function stopMusic() { clearInterval(SND.timer); if (SND.ctx) SND.mGain.gain.setTargetAtTime(0, SND.ctx.currentTime, .15); }
+function soundBtns() {
+  $("musicBtn").classList.toggle("off", !SND.music); $("musicBtn").setAttribute("aria-pressed", SND.music);
+  $("sfxBtn").classList.toggle("off", !SND.sfx); $("sfxBtn").setAttribute("aria-pressed", SND.sfx);
+}
+$("musicBtn").onclick = () => { SND.music = !SND.music; localStorage.setItem("fl-music", SND.music ? "1" : "0"); SND.music ? startMusic() : stopMusic(); soundBtns(); };
+$("sfxBtn").onclick = () => { SND.sfx = !SND.sfx; localStorage.setItem("fl-sfx", SND.sfx ? "1" : "0"); soundBtns(); if (SND.sfx) sfx("coin"); };
+let audioOn = false;
+document.addEventListener("pointerdown", () => { if (audioOn) return; audioOn = true; actx(); if (SND.music) startMusic(); }, true);
+soundBtns();
+
 // =================== 상태 ===================
-let S = null, setupG = 0, busy = false, lastLog = -1;
+let S = null, setupG = 0, busy = false, lastGold = null, guideShown = false;
+const SEASON = ["봄", "여름", "가을", "겨울"];
 const hasT = id => S.talents.some(t => t.id === id);
 const tSum = k => S.talents.reduce((a, t) => a + (t[k] || 0), 0);
 const lvB = () => Math.floor(S.lv / 2);
 const half = v => Math.floor(v / 2);
+const tierB = () => S.cls ? S.tier - 1 : 0;
 const mainStat = () => S.cls ? S[CLS[S.cls].main] : Math.max(S.str, S.agi, S.wis);
-const xpNeed = () => S.lv * 12;
-function maxHp() { return 20 + S.lv * 4 + (S.cls ? CLS[S.cls].hp : 0) + tSum("hp") + (S.oHp || 0) - (S.age > 55 ? (S.age - 55) : 0); }
-function log(t, big, bad) { S.log.push({ a: S.age, t, big: !!big, bad: !!bad }); }
+const xpNeed = () => 4 * S.lv * S.lv + 8 * S.lv;
+const clsName = () => S.cls ? CLS[S.cls].t[S.tier - 1] : "";
+const hearts = () => "❤️".repeat(clamp(S.lives, 0, 3)) + "🤍".repeat(3 - clamp(S.lives, 0, 3));
+function maxHp() { return 20 + S.lv * 4 + (S.cls ? CLS[S.cls].hp + tierB() * 8 : 0) + tSum("hp") + (S.oHp || 0) - (S.age > 55 ? (S.age - 55) : 0); }
+function log(t, big, bad) { S.log.push({ a: S.age, q: S.q, t, big: !!big, bad: !!bad }); }
 function toast(t) { const e = $("toast"); e.textContent = t; e.classList.remove("hidden"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add("hidden"), 2600); }
 function fx(o) {
   for (const k in o) {
@@ -664,111 +847,248 @@ function fx(o) {
     else S[k] = clamp(S[k] + o[k], 0, 40);
   }
 }
-function gainGold(n) { const m = (hasT("goldnose") ? 1.5 : 1); const v = Math.round(n * m); S.gold += v; return v; }
-function gainXp(n) {
-  const v = Math.round(n * (hasT("grow") ? 1.5 : 1)); S.xp += v;
-  while (S.xp >= xpNeed()) { S.xp -= xpNeed(); S.lv++; S.hp = maxHp(); log(`⬆️ 레벨 ${S.lv}! 레벨 보정이 +${lvB()}${lvB() !== Math.floor((S.lv - 1) / 2) ? "로 올랐어요" : "예요"}. HP가 가득 찼어요.`, true); toast(`레벨 업! Lv.${S.lv}`); }
-  return v;
+function gainGold(n) { const v = Math.round(n * (hasT("goldnose") ? 1.5 : 1)); S.gold += v; return v; }
+function gainXp(n) { const v = Math.round(n * (hasT("grow") ? 1.5 : 1)); S.xp += v; return v; }
+function goldPop(d) {
+  const e = document.createElement("div"); e.className = "gpop " + (d > 0 ? "up" : "down");
+  e.textContent = `${d > 0 ? "+" : "−"}${G(Math.abs(d))}`; document.body.appendChild(e);
+  sfx(d > 0 ? "coin" : "lose"); setTimeout(() => e.remove(), 1500);
+}
+
+// =================== 문제 (승급·전직) ===================
+function genQ(d) {
+  let q, a;
+  switch (clamp(d, 1, 8)) {
+    case 1: { const x = R(11, 49), y = R(10, 39); if (chance(.5)) { q = `${x} + ${y}`; a = x + y; } else { const b = Math.max(x, y), s = Math.min(x, y); q = `${b} − ${s}`; a = b - s; } break; }
+    case 2: { const x = R(2, 9), y = R(2, 9); q = `${x} × ${y}`; a = x * y; break; }
+    case 3: { const x = R(25, 89), y = R(15, 69); if (chance(.5)) { q = `${x} + ${y}`; a = x + y; } else { const b = Math.max(x, y) + R(10, 30), s = Math.min(x, y); q = `${b} − ${s}`; a = b - s; } break; }
+    case 4: { const y = R(2, 9), k = R(2, 9); q = `${k * y} ÷ ${y}`; a = k; break; }
+    case 5: { const x = R(12, 48), y = R(3, 9); q = `${x} × ${y}`; a = x * y; break; }
+    case 6: { const x = R(2, 9), y = R(2, 9), z = R(5, 30); if (chance(.5)) { q = `${x} × ${y} + ${z}`; a = x * y + z; } else { q = `${z + x * y} − ${x} × ${y}`; a = z; } break; }
+    case 7: { const x = R(2, 9), y = R(2, 9), z = R(2, 6); q = `(${x} + ${y}) × ${z}`; a = (x + y) * z; break; }
+    default: { const x = R(120, 580), y = R(110, 390); if (chance(.5)) { q = `${x} + ${y}`; a = x + y; } else { q = `${x + y} − ${y}`; a = x; } }
+  }
+  const set = new Set([a]), offs = [1, -1, 2, -2, 10, -10, 5, -5, 3, -3];
+  while (set.size < 4) { const v = a + pick(offs) * (chance(.3) ? 2 : 1); if (v >= 0) set.add(v); }
+  return { q: q + " = ?", a, ch: [...set].sort(() => Math.random() - .5) };
+}
+const qDiff = lv => clamp(Math.floor(lv / 3), 1, 8);
+function quizDlg(title, intro, diffs, need) {
+  return new Promise(res => {
+    let i = 0, right = 0;
+    $("dT").textContent = title;
+    const next = () => {
+      if (i >= diffs.length) {
+        const ok = right >= need;
+        $("dP").innerHTML = `${intro}<br><b>${diffs.length}문제 중 ${right}개를 맞혔어요.</b>`;
+        $("dC").innerHTML = `<div class="vs ${ok ? "good" : "bad"}" style="font-size:1.4rem">${ok ? "🎉 합격!" : "😢 불합격…"}</div><button class="btn go" data-ok="1">확인</button>`;
+        sfx(ok ? "level" : "bad");
+        $("dC").onclick = e => { if (!e.target.closest("[data-ok]")) return; $("dlg").close(); res(ok); };
+        return;
+      }
+      const q = genQ(diffs[i]);
+      $("dP").innerHTML = `${intro}${diffs.length > 1 ? `<br><small>${i + 1} / ${diffs.length}번째 문제 · ${need}개 이상 맞히면 합격</small>` : ""}`;
+      $("dC").innerHTML = `<div class="quiz-q">${q.q}</div><div class="quiz-ch">${q.ch.map(v => `<button class="btn" data-v="${v}">${v}</button>`).join("")}</div><div class="vs" id="qFb"></div>`;
+      $("dC").onclick = e => {
+        const b = e.target.closest("[data-v]"); if (!b || b.disabled) return;
+        $("dC").querySelectorAll("[data-v]").forEach(x => { x.disabled = true; if (+x.dataset.v === q.a) x.classList.add("right"); });
+        const ok = +b.dataset.v === q.a; if (ok) right++; else b.classList.add("wrong");
+        $("qFb").textContent = ok ? "⭕ 정답!" : `❌ 아쉬워요. 정답은 ${q.a}`; $("qFb").className = "vs " + (ok ? "good" : "bad"); sfx(ok ? "good" : "bad");
+        i++; setTimeout(next, 1200);
+      };
+    };
+    next(); if (!$("dlg").open) $("dlg").showModal();
+  });
+}
+async function checkLevel() {
+  while (!S.done && S.xp >= xpNeed()) {
+    const nl = S.lv + 1;
+    if (nl % 3 === 0) {
+      render();
+      const ok = await quizDlg(`⭐ 레벨 ${nl} 승급 문제`, `3레벨마다 승급 문제를 풀어야 레벨이 올라요. 틀리면 목숨 1개를 잃어요.<br>남은 목숨 ${hearts()}`, [qDiff(nl)], 1);
+      if (!ok) {
+        S.lives--; S.xp = Math.floor(xpNeed() / 2);
+        log(`💔 레벨 ${nl} 승급 문제를 틀려 목숨을 1개 잃었어요. 경험치를 다시 모아 도전해요. (남은 목숨 ${Math.max(0, S.lives)}개)`, true, true);
+        toast(`목숨 -1 · ${hearts()}`);
+        if (S.lives <= 0) die("lives");
+        return;
+      }
+    }
+    S.xp -= xpNeed(); S.lv = nl; S.hp = maxHp(); sfx("level");
+    log(`⬆️ 레벨 ${S.lv}! 최대 HP +4${S.lv % 2 === 0 ? `, 레벨 보정이 +${lvB()}로 올랐어요` : ""}. HP가 가득 찼어요.`, true);
+    toast(`레벨 업! Lv.${S.lv}`);
+  }
 }
 
 // =================== 태어나기 ===================
-function d100() { return R(1, 100); }
 const fromTable = (t, r) => t.find(x => r <= x.max);
 function born() {
+  actx();
   const g = setupG, nm = $("nameIn").value.trim() || pick(NAMES[g]);
-  S = { name: nm, g, age: 0, year: R(300, 900), lv: 1, xp: 0, str: R(1, 3), agi: R(1, 3), wis: R(1, 3), joy: R(55, 70), fame: 0, gold: 0, hp: 1, oHp: 0,
-    cls: null, wep: 0, arm: 0, pot: 1, talents: [], kills: {}, seen: {}, log: [], assets: {}, spent: {}, perk: {}, married: null, kids: [], injured: 0, wins: 0, losses: 0, joySum: 0, yrs: 0, dragon: false, done: false };
-  S.rolls = [];
-  const ro = d100(), o = fromTable(ORIGIN, ro); S.origin = o; S.rolls.push(["출신", ro, o]);
-  const rt = d100(), t = fromTable(TALENT, rt); S.talents.push(t); S.rolls.push(["타고난 재능", rt, t]);
-  // 아주 드물게 재능이 하나 더
-  const r2 = d100(); if (r2 >= 92) { let t2; do t2 = fromTable(TALENT, d100()); while (t2.id === t.id); S.talents.push(t2); S.rolls.push(["두 번째 재능", r2, t2]); }
+  S = { name: nm, g, age: 0, q: 0, year: R(300, 900), lv: 1, xp: 0, str: R(1, 3), agi: R(1, 3), wis: R(1, 3), joy: R(55, 70), fame: 0, gold: 0, hp: 1, oHp: 0, lives: 3,
+    cls: null, tier: 1, examAt: 0, acts: 0, wep: 0, arm: 0, pot: 1, talents: [], kills: {}, seen: {}, log: [], assets: {}, spent: {}, perk: {}, married: null, kids: [], injured: 0, wins: 0, losses: 0, joySum: 0, yrs: 0, dragon: false, done: false };
+  lastGold = null; S.rolls = [];
+  const ro = R(1, 100), o = fromTable(ORIGIN, ro); S.origin = o; S.rolls.push(["출신", ro, o, ORIGIN]);
+  const rt = R(1, 100), t = fromTable(TALENT, rt); S.talents.push(t); S.rolls.push(["타고난 재능", rt, t, TALENT]);
+  const r2 = R(1, 100); if (r2 >= 92) { let t2, rr; do { rr = R(1, 100); t2 = fromTable(TALENT, rr); } while (t2.id === t.id); S.talents.push(t2); S.rolls.push(["두 번째 재능", rr, t2, TALENT]); }
   for (const tt of [o, ...S.talents]) for (const k in tt.st || {}) { if (k === "hp") S.oHp += tt.st[k]; else if (k === "joy") S.joy = clamp(S.joy + tt.st[k]); else S[k] += tt.st[k]; }
   S.gold = o.gold; S.hp = maxHp();
   log(`별빛력 ${S.year}년, ${o.n}에서 ${S.g ? "딸" : "아들"}로 태어났어요. 이름은 ${S.name}.`, true);
   log(`타고난 재능: ${S.talents.map(x => x.i + " " + x.n).join(", ")}`, true);
   showBirth();
 }
+function tableHtml(name, tbl) {
+  let lo = 1;
+  return `<div class="tb"><b>${name}</b><ul>${tbl.map(x => {
+    const rng = lo === x.max ? `${lo}` : `${lo}~${x.max}`; lo = x.max + 1;
+    const known = !x.secret || S.rolls.some(r => r[2] === x);
+    return `<li class="${S.rolls.some(r => r[2] === x) ? "me" : ""}"><span class="rg">${rng}</span><span>${known ? `${x.i} ${x.n}<small>${x.d}</small>` : "❓ ???<small>아주 드문 칸이에요. 직접 굴려서 알아내 보세요!</small>"}</span></li>`;
+  }).join("")}</ul></div>`;
+}
 async function showBirth() {
   show("birth");
   $("birthT").textContent = `${S.name}, 태어나다!`;
   $("birthP").textContent = `별빛력 ${S.year}년 · ${S.g ? "여자아이" : "남자아이"} · 100면 주사위를 굴려요…`;
-  $("startBtn").disabled = true;
+  $("startBtn").disabled = true; $("tblWrap").hidden = true;
   $("rolls").innerHTML = S.rolls.map(([k, , x], i) => `<div class="rl${x.rare ? " rare" : ""}"><span class="k">${k}</span><span class="d100" id="d${i}">?</span><span class="v" id="v${i}"><small>…</small></span></div>`).join("");
   for (let i = 0; i < S.rolls.length; i++) {
     const [, r, x] = S.rolls[i];
+    sfx("dice");
     for (let f = 0; f < 10; f++) { $("d" + i).textContent = R(1, 100); await sleep(55); }
-    $("d" + i).textContent = r;
+    $("d" + i).textContent = r; sfx(x.rare ? "level" : "land");
     $("v" + i).innerHTML = `<b>${x.i} ${x.n}${x.rare ? " ✨" : ""}</b><small>${x.d}</small>`;
-    await sleep(250);
+    await sleep(300);
   }
   $("birthP").textContent = `별빛력 ${S.year}년 · ${S.g ? "여자아이" : "남자아이"} · 처음 가진 돈 ${G(S.gold)}`;
+  $("tbl").innerHTML = tableHtml("🏡 출신표", ORIGIN) + tableHtml("✨ 재능표", TALENT);
+  $("tblWrap").hidden = false;
   $("startBtn").disabled = false;
 }
 
-// =================== 화면 ===================
+// =================== 화면·그림 ===================
 function show(id) { for (const s of ["setup", "birth", "play", "end"]) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); }
-let scene = { reg: null, mon: null, shakeM: 0, shakeH: 0, flash: 0 };
+const scene = { reg: null, mon: null };
+const FX = { hx: 0, hy: 0, mx: 0, my: 0, flashH: 0, flashM: 0, proj: null, spark: 0, mAlpha: 1, hAlpha: 1 };
+const tintCache = new WeakMap();
+function tinted(c, col) {
+  let m = tintCache.get(c); if (!m) { m = {}; tintCache.set(c, m); }
+  if (m[col]) return m[col];
+  const t = document.createElement("canvas"); t.width = c.width; t.height = c.height; const x = t.getContext("2d");
+  x.drawImage(c, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = col; x.fillRect(0, 0, t.width, t.height);
+  return (m[col] = t);
+}
+function animate(ms, f) {
+  if (reduce || $("autoF").checked && ms > 200) ms = Math.min(ms, reduce ? 0 : 160);
+  if (!ms) { f(1); renderScene(); return Promise.resolve(); }
+  return new Promise(res => {
+    const t0 = performance.now();
+    const step = now => { const t = Math.min(1, (now - t0) / ms); f(t); renderScene(); if (t < 1) requestAnimationFrame(step); else res(); };
+    requestAnimationFrame(step);
+  });
+}
+function floatText(who, txt, cls) {
+  const sc = $("cv").parentElement, e = document.createElement("span");
+  e.className = "float " + cls; e.textContent = txt; e.style.left = (who === "m" ? 74 : 24) + "%";
+  sc.appendChild(e); setTimeout(() => e.remove(), 1000);
+}
+async function heroAttack(kind) {
+  if (kind === "melee") { sfx("swing"); await animate(240, t => FX.hx = Math.sin(t * Math.PI) * 46); FX.hx = 0; }
+  else { sfx(kind === "fire" ? "fire" : "swing"); await animate(330, t => { FX.proj = { kind, t }; FX.hx = -Math.sin(t * Math.PI) * 4; }); FX.proj = null; FX.hx = 0; }
+}
+async function monAttack() { sfx("swing"); await animate(240, t => FX.mx = -Math.sin(t * Math.PI) * 46); FX.mx = 0; }
+async function hitAnim(who, dmg) {
+  sfx("hit"); floatText(who, `−${dmg}`, "dmg");
+  await animate(320, t => { const k = Math.sin(t * Math.PI); if (who === "m") { FX.mx = k * 12; FX.flashM = t < .55 ? 1 : 0; } else { FX.hx = -k * 12; FX.flashH = t < .55 ? 1 : 0; } });
+  FX.mx = FX.hx = 0; FX.flashM = FX.flashH = 0;
+}
+async function blockAnim(who) {
+  sfx("block"); floatText(who, "막기!", "blk");
+  await animate(280, t => { const k = Math.sin(t * Math.PI); if (who === "m") FX.my = -k * 9; else FX.hy = -k * 9; });
+  FX.my = FX.hy = 0;
+}
+async function healAnim(n) { sfx("heal"); floatText("h", `+${n}`, "heal"); await animate(450, t => FX.spark = t); FX.spark = 0; }
+const CAPE = { x: 2, y: 7, p: { c: "#3A2D6B" }, r: ["cc", "cc", "ccc", "ccc", "ccc", "cc"] };
+const CROWN = { x: 5, y: -2, p: { y: "#FFC94A", r: "#E5484D" }, r: ["y.yy.y", "yyryyy"] };
+function overlay(d, key) {
+  if (sprCache.has(key)) return sprCache.get(key);
+  const w = Math.max(...d.r.map(r => r.length)), h = d.r.length;
+  const c = document.createElement("canvas"); c.width = w + 2; c.height = h + 2; const x = c.getContext("2d");
+  const on = (cx, cy) => cy >= 0 && cy < h && d.r[cy][cx] && d.r[cy][cx] !== ".";
+  x.fillStyle = OUT;
+  for (let y = -1; y <= h; y++) for (let xx = -1; xx <= w; xx++) if (!on(xx, y) && (on(xx - 1, y) || on(xx + 1, y) || on(xx, y - 1) || on(xx, y + 1))) x.fillRect(xx + 1, y + 1, 1, 1);
+  for (let y = 0; y < h; y++) for (let xx = 0; xx < d.r[y].length; xx++) { const ch = d.r[y][xx]; if (ch !== ".") { x.fillStyle = d.p[ch]; x.fillRect(xx + 1, y + 1, 1, 1); } }
+  sprCache.set(key, c); return c;
+}
 function drawScene(cv, opts = {}) {
   const x = cv.getContext("2d"), W = cv.width, H = cv.height;
   x.imageSmoothingEnabled = false;
-  const rg = opts.reg || REG.find(r => r.id === "field");
-  const town = opts.town;
+  const rg = opts.reg || REG[0], town = opts.town;
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, rg.sky[0]); g.addColorStop(1, rg.sky[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
   if (rg.cave) { x.fillStyle = "#1E1B2E"; for (let i = 0; i < W; i += 8) x.fillRect(i, 0, 6, 4 + ((i * 7) % 11)); }
-  else { // 해·달
+  else {
     x.fillStyle = rg.lava ? "#FFB070" : "#FFF3B0"; x.fillRect(W - 34, 10, 10, 10); x.fillRect(W - 36, 12, 14, 6); x.fillRect(W - 32, 8, 6, 14);
-    x.fillStyle = "rgba(255,255,255,.85)"; if (!rg.lava) { x.fillRect(20, 14, 18, 4); x.fillRect(24, 11, 10, 3); x.fillRect(80, 20, 22, 4); x.fillRect(85, 17, 12, 3); }
+    if (!rg.lava) { x.fillStyle = "rgba(255,255,255,.85)"; x.fillRect(20, 14, 18, 4); x.fillRect(24, 11, 10, 3); x.fillRect(80, 20, 22, 4); x.fillRect(85, 17, 12, 3); }
   }
-  // 먼 언덕
   x.fillStyle = rg.far;
   for (let i = 0; i < W; i++) { const h = 22 + Math.sin(i / 13) * 6 + Math.sin(i / 5.3) * 2 + (rg.snow || rg.lava ? Math.abs(((i % 48) - 24)) * -.9 + 10 : 0); x.fillRect(i, H - 30 - h, 1, h + 30); }
   if (rg.snow) { x.fillStyle = "#fff"; for (let i = 0; i < W; i += 48) { x.fillRect(i + 20, H - 70, 8, 3); x.fillRect(i + 22, H - 72, 4, 2); } }
-  if (rg.lava) { x.fillStyle = "#FF7A45"; for (let i = 0; i < W; i += 48) { x.fillRect(i + 22, H - 66, 4, 8); } }
-  if (rg.tree) { for (let i = 6; i < W; i += 22) { x.fillStyle = "#24553A"; x.fillRect(i, H - 52, 12, 18); x.fillRect(i + 2, H - 58, 8, 6); x.fillStyle = "#5A3A22"; x.fillRect(i + 5, H - 34, 3, 6); } }
-  // 땅
+  if (rg.lava) { x.fillStyle = "#FF7A45"; for (let i = 0; i < W; i += 48) x.fillRect(i + 22, H - 66, 4, 8); }
+  if (rg.tree) for (let i = 6; i < W; i += 22) { x.fillStyle = "#24553A"; x.fillRect(i, H - 52, 12, 18); x.fillRect(i + 2, H - 58, 8, 6); x.fillStyle = "#5A3A22"; x.fillRect(i + 5, H - 34, 3, 6); }
   x.fillStyle = rg.gnd; x.fillRect(0, H - 26, W, 26);
   x.fillStyle = "rgba(0,0,0,.12)"; for (let i = 0; i < W; i += 6) x.fillRect(i, H - 26 + ((i * 3) % 7), 3, 1);
   if (rg.lava) { x.fillStyle = "#FF7A45"; x.fillRect(0, H - 6, W, 2); }
-  if (town) { // 마을 집들
-    const hx = [118, 146, 170];
-    hx.forEach((h, k) => { x.fillStyle = ["#F3E1C7", "#FFE4E1", "#E6F0FF"][k]; x.fillRect(h, H - 46, 18, 20); x.fillStyle = ["#C0504A", "#5A6BC0", "#4E9A5B"][k]; x.fillRect(h - 2, H - 52, 22, 6); x.fillRect(h + 2, H - 56, 14, 4); x.fillStyle = "#6B3E26"; x.fillRect(h + 7, H - 38, 5, 12); });
-  }
+  if (town) [118, 146, 170].forEach((h, k) => { x.fillStyle = ["#F3E1C7", "#FFE4E1", "#E6F0FF"][k]; x.fillRect(h, H - 46, 18, 20); x.fillStyle = ["#C0504A", "#5A6BC0", "#4E9A5B"][k]; x.fillRect(h - 2, H - 52, 22, 6); x.fillRect(h + 2, H - 56, 14, 4); x.fillStyle = "#6B3E26"; x.fillRect(h + 7, H - 38, 5, 12); });
   // 주인공
+  let hx = 0, hy = 0, sc = 3;
   if (opts.hero !== false && S) {
-    const pal = { c: S.cls ? CLS[S.cls].col : (S.g ? "#FF8FB1" : "#3F7DE0"), h: S.hair || "#6B3E26" };
-    if (S.age > 54) pal.h = "#D8D8D8";
-    const sp = sprite("hero", pal), sc = S.age < 12 ? 2 : 3, w = sp.width * sc, hh = sp.height * sc;
-    const hx = (opts.mon ? 28 : 40) + (scene.shakeH ? R(-2, 2) : 0), hy = H - 22 - hh;
+    const pal = { c: S.cls ? CLS[S.cls].col : (S.g ? "#FF8FB1" : "#3F7DE0"), h: S.age > 54 ? "#D8D8D8" : (S.hair || "#6B3E26") };
+    const sp = sprite("hero", pal); sc = S.age < 12 ? 2 : 3;
+    const w = sp.width * sc, hh = sp.height * sc;
+    hx = Math.round((opts.mon ? 28 : 40) + FX.hx); hy = Math.round(H - 22 - hh + FX.hy);
+    x.globalAlpha = FX.hAlpha;
+    if (S.cls && S.tier >= 2) { const cs = overlay(CAPE, "cape"); x.drawImage(cs, hx + CAPE.x * sc, hy + CAPE.y * sc, cs.width * sc, cs.height * sc); }
     x.drawImage(sp, hx, hy, w, hh);
+    if (FX.flashH) x.drawImage(tinted(sp, "rgba(255,70,90,.8)"), hx, hy, w, hh);
     const gk = S.cls ? CLS[S.cls].gear : (S.age >= 6 ? "stick" : null), gs = gk && gearSpr(gk);
     if (gs) { const d = GEAR[gk]; x.drawImage(gs, hx + d.x * sc, hy + d.y * sc, gs.width * sc, gs.height * sc); }
+    if (S.cls && S.tier >= 3) { const cr = overlay(CROWN, "crown"); x.drawImage(cr, hx + CROWN.x * sc, hy + CROWN.y * sc, cr.width * sc, cr.height * sc); }
+    x.globalAlpha = 1;
+    if (FX.spark) { x.fillStyle = "#B8FFB0"; for (let i = 0; i < 7; i++) { const px = hx + 6 + ((i * 13) % 40), py = hy + hh - FX.spark * (30 + i * 5); x.fillRect(px, py, 3, 3); } }
   }
   if (opts.mon) {
-    const m = opts.mon, sp = sprite(m.s, m.pal), sc = m.boss ? 3 : 3, w = sp.width * sc, hh = sp.height * sc;
-    const mx = W - w - 18 + (scene.shakeM ? R(-3, 3) : 0), my = H - 20 - hh;
-    if (scene.flash) { x.globalAlpha = .45; }
-    x.drawImage(sp, mx, my, w, hh); // 그림은 처음부터 왼쪽(주인공)을 봐요
+    const m = opts.mon, sp = sprite(m.s, m.pal), w = sp.width * 3, hh = sp.height * 3;
+    const mx = Math.round(W - w - 18 + FX.mx), my = Math.round(H - 20 - hh + FX.my);
+    x.globalAlpha = FX.mAlpha; x.drawImage(sp, mx, my, w, hh);
+    if (FX.flashM) x.drawImage(tinted(sp, "rgba(255,255,255,.85)"), mx, my, w, hh);
     x.globalAlpha = 1;
+    if (FX.proj) {
+      const sx = hx + 16 * sc, ex = mx + w * .4, px = sx + (ex - sx) * FX.proj.t, py = H - 22 - 9 * sc;
+      if (FX.proj.kind === "arrow") { x.fillStyle = OUT; x.fillRect(px - 12, py, 14, 3); x.fillStyle = "#D8DEE9"; x.fillRect(px - 11, py + 1, 12, 1); x.fillStyle = "#FFC94A"; x.fillRect(px + 1, py - 1, 3, 5); }
+      else { const col = FX.proj.kind === "fire" ? ["#FF6B35", "#FFD166"] : ["#9C7CFF", "#E7DEFF"]; x.fillStyle = col[0]; x.fillRect(px - 5, py - 5, 10, 10); x.fillStyle = col[1]; x.fillRect(px - 2, py - 2, 5, 5); x.globalAlpha = .5; x.fillStyle = col[0]; x.fillRect(px - 14, py - 3, 7, 6); x.fillRect(px - 22, py - 2, 5, 4); x.globalAlpha = 1; }
+    }
   }
 }
 function renderScene() {
+  if (!S) return;
   const rg = scene.reg || REG[0];
   drawScene($("cv"), { reg: rg, mon: scene.mon, town: !scene.mon && !scene.reg });
-  $("cap").textContent = scene.mon ? `${rg.i} ${rg.n}` : scene.reg ? `${rg.i} ${rg.n}` : "🏡 고향 마을";
-  $("yr").textContent = `별빛력 ${S.year}년 · ${S.age}살`;
+  $("cap").textContent = scene.reg ? `${rg.i} ${rg.n}` : "🏡 고향 마을";
+  $("yr").textContent = `별빛력 ${S.year}년 ${SEASON[S.q]} · ${S.age}살`;
+  $("hud").innerHTML = `<span>Lv.${S.lv}</span><span title="목숨">${hearts()}</span><span>💰 ${G(S.gold)}</span><span>🏦 자산 ${G(netWorth() - S.gold)}</span>`;
 }
-
 function render() {
+  if (!S || S.done) return;
   renderScene();
   $("nm").textContent = `${S.name} · Lv.${S.lv}`;
-  $("sub").textContent = `${S.age}살 · ${S.cls ? CLS[S.cls].i + " " + CLS[S.cls].n : S.age < 16 ? "견습 모험가" : "길을 고르는 중"} · ${S.origin.i} ${S.origin.n}`;
+  $("sub").textContent = `${S.age}살 ${SEASON[S.q]} · ${S.cls ? CLS[S.cls].i + " " + clsName() + (S.tier > 1 ? ` (${S.tier}차)` : "") : S.age < 16 ? "견습 모험가" : "길을 고르는 중"} · ${S.origin.i} ${S.origin.n}`;
   const mh = maxHp(); S.hp = Math.min(S.hp, mh);
   $("hpI").style.width = (S.hp / mh * 100) + "%"; $("hpT").textContent = `HP ${S.hp} / ${mh}`;
-  $("xpI").style.width = (S.xp / xpNeed() * 100) + "%"; $("xpT").textContent = `경험치 ${S.xp} / ${xpNeed()} · 레벨 보정 +${lvB()}`;
+  const quizNext = (S.lv + 1) % 3 === 0;
+  $("xpI").style.width = (S.xp / xpNeed() * 100) + "%"; $("xpT").textContent = `경험치 ${S.xp} / ${xpNeed()} · 레벨 보정 +${lvB()}${quizNext ? " · 다음 레벨은 승급 문제!" : ""}`;
   $("stats").innerHTML = [["str", "힘"], ["agi", "민첩"], ["wis", "지혜"], ["joy", "행복"], ["fame", "명성"]].map(([k, n]) => `<div class="st ${k}"><b>${S[k]}</b><small>${n}${["str", "agi", "wis"].includes(k) ? ` · 보정 +${half(S[k])}` : ""}</small></div>`).join("");
-  const ch = [`<span class="chip">💰 ${G(S.gold)}</span>`, `<span class="chip">🧪 물약 ${S.pot}</span>`];
+  const ch = [`<span class="chip">${hearts()} 목숨</span>`, `<span class="chip">🧪 물약 ${S.pot}</span>`];
   if (S.cls) ch.push(`<span class="chip">🗡️ ${WEAP[S.wep].n} ${WNAME[S.cls]} +${WEAP[S.wep].atk}</span>`, `<span class="chip">🛡️ ${ARMOR[S.arm].n} +${ARMOR[S.arm].def}</span>`);
+  if (tierB()) ch.push(`<span class="chip">🎓 전직 보정 공격 +${tierB() * 2} 막기 +${tierB()}</span>`);
   for (const t of S.talents) ch.push(`<span class="chip t" title="${t.d}">${t.i} ${t.n}</span>`);
   if (S.injured) ch.push(`<span class="chip" style="background:#FFE3E6">🤕 부상</span>`);
   $("chips").innerHTML = ch.join("");
@@ -777,55 +1097,68 @@ function render() {
   for (const k of S.kids) fam.push(`${k.g ? "👧" : "👦"} ${k.n} (${k.age}살)`);
   $("fam").innerHTML = fam.map(f => `<span class="chip">${f}</span>`).join("");
   renderActs(); renderShop(); renderHist(); renderDex($("dex"));
+  if (lastGold !== null && S.gold !== lastGold) goldPop(S.gold - lastGold);
+  lastGold = S.gold;
 }
 function renderHist(el = $("hist")) {
-  el.innerHTML = S.log.slice().reverse().map(l => `<li class="${l.big ? "big" : ""} ${l.bad ? "bad" : ""}"><span class="a">${l.a}살</span><span>${l.t}</span></li>`).join("");
+  el.innerHTML = S.log.slice().reverse().map(l => `<li class="${l.big ? "big" : ""} ${l.bad ? "bad" : ""}"><span class="a">${l.a}살${l.a >= 6 ? `<small>${SEASON[l.q || 0]}</small>` : ""}</span><span>${l.t}</span></li>`).join("");
 }
 function renderDex(el) {
   const n = Object.keys(S.seen).length;
   if (el.id === "dex") $("dexN").textContent = `· ${n} / ${MON.length}`;
   el.innerHTML = MON.map(m => `<div class="dx${S.seen[m.id] ? "" : " no"}"><canvas data-m="${m.id}" width="${sprite(m.s, m.pal).width}" height="${sprite(m.s, m.pal).height}"></canvas><b>${S.seen[m.id] ? m.n : "???"}</b>Lv.${m.lv}${S.kills[m.id] ? ` · 물리침 ${S.kills[m.id]}` : ""}</div>`).join("");
-  el.querySelectorAll("canvas").forEach(c => { const m = MON.find(v => v.id === c.dataset.m); const s = sprite(m.s, m.pal); const x = c.getContext("2d"); x.drawImage(s, 0, 0); });
+  el.querySelectorAll("canvas").forEach(c => { const m = MON.find(v => v.id === c.dataset.m); c.getContext("2d").drawImage(sprite(m.s, m.pal), 0, 0); });
 }
 
-// =================== 한 해의 할 일 ===================
+// =================== 계절마다 할 일 (행동 1번 = 3개월) ===================
+const statName = k => ({ str: "힘", agi: "민첩", wis: "지혜" })[k];
+const workPay = () => Math.round((12 + S.lv * 3 + mainStat() * 2) / 2.5);
+const canExam = () => S.cls && ((S.tier === 1 && S.lv >= 10) || (S.tier === 2 && S.lv >= 20));
 function acts() {
   const a = [];
   if (S.age < 16) {
-    a.push({ id: "play", ic: "🌳", t: "뛰어놀기", s: "민첩 +1 · 행복 +3" });
-    a.push({ id: "wood", ic: "🪵", t: "나무칼 놀이", s: "힘 +1 · 행복 +1" });
-    a.push({ id: "read", ic: "📖", t: "책 읽기", s: "지혜 +1" });
+    a.push({ id: "play", ic: "🌳", t: "뛰어놀기", s: "민첩이 오를지도 · 행복 +3" });
+    a.push({ id: "wood", ic: "🪵", t: "나무칼 놀이", s: "힘이 오를지도 · 행복 +1" });
+    a.push({ id: "read", ic: "📖", t: "책 읽기", s: "지혜가 오를지도" });
     a.push({ id: "errand", ic: "🧺", t: "심부름", s: "금화 조금 · 행복 +1" });
-    if (S.age >= 10) a.push({ id: "adv", ic: "🐸", t: "들판 탐험", s: "몬스터와 첫 싸움!" });
+    if (S.age >= 10) a.push({ id: "adv", ic: "🐸", t: "들판 탐험", s: "몬스터와 겨뤄 보기" });
   } else {
     a.push({ id: "adv", ic: "⚔️", t: "모험 떠나기", s: S.injured ? "부상 중이라 쉬어야 해요" : "몬스터와 싸워 경험치·금화", dis: !!S.injured });
+    if (canExam()) { const nm = CLS[S.cls].t[S.tier], wait = S.acts < S.examAt; a.push({ id: "exam", ic: "🎓", t: `${S.tier + 1}차 전직 시험`, s: wait ? "다음 해에 다시 도전할 수 있어요" : `${j(nm, "이", "가")} 되는 시험 (문제 3개)`, dis: wait }); }
     a.push({ id: "work", ic: "🔨", t: "마을 일 돕기", s: `금화 약 ${G(workPay())}` });
-    a.push({ id: "train", ic: "🏋️", t: "수련하기", s: S.cls ? `${statName(CLS[S.cls].main)} +1 · 경험치 조금` : "능력치 +1" });
-    a.push({ id: "rest", ic: "🛌", t: "푹 쉬기", s: "HP 모두 회복 · 행복 +4" });
+    a.push({ id: "train", ic: "🏋️", t: "수련하기", s: S.cls ? `${statName(CLS[S.cls].main)}이 오를지도 · 경험치 조금` : "능력치가 오를지도" });
+    a.push({ id: "rest", ic: "🛌", t: "푹 쉬기", s: "HP 모두 회복 · 행복 +3" });
     if (S.age >= 50) a.push({ id: "fast", ic: "🌅", t: "조용히 5년", s: "마을 일하며 5년을 보내요" });
   }
   return a;
 }
-const statName = k => ({ str: "힘", agi: "민첩", wis: "지혜" })[k];
-const workPay = () => 12 + S.lv * 3 + mainStat() * 2;
 function renderActs() {
-  $("actT").textContent = S.age < 16 ? `${S.age}살, 올해는 무엇을 할까요?` : `${S.age}살, 올해는 무엇을 할까요?`;
+  $("actT").innerHTML = `${S.age}살 ${SEASON[S.q]}, 무엇을 할까요? <small>행동 1번 = 3개월</small>`;
   $("acts").innerHTML = acts().map(x => `<button class="btn act" data-a="${x.id}" ${x.dis || busy ? "disabled" : ""}><span class="ic">${x.ic}</span><span>${x.t}</span><small>${x.s}</small></button>`).join("");
 }
 $("acts").onclick = e => { const b = e.target.closest("[data-a]"); if (!b || busy) return; doAct(b.dataset.a); };
-
 async function doAct(id) {
   $("hint").textContent = "";
-  if (id === "play") { fx({ agi: 1, joy: 3 }); log(pick(["들판을 뛰어다니며 술래잡기를 했어요.", "나무 위로 올라가 마을을 내려다봤어요.", "강가에서 물수제비를 떴어요."])); }
-  else if (id === "wood") { fx({ str: 1, joy: 1 }); log(pick(["나무칼로 허수아비를 상대로 연습했어요.", "친구들과 나무칼 시합을 했어요.", "장작 패기를 도우며 팔심을 길렀어요."])); }
-  else if (id === "read") { fx({ wis: 1 }); log(pick(["옛 영웅 이야기를 읽으며 꿈을 키웠어요.", "몬스터 도감을 읽으며 약점을 외웠어요.", "별자리 책을 읽고 밤하늘을 올려다봤어요."])); }
-  else if (id === "errand") { const g = gainGold(R(4, 9)); fx({ joy: 1 }); log(`이웃의 심부름을 도와 ${G(g)}을 받았어요.`); }
-  else if (id === "work") { const g = gainGold(workPay() + R(-4, 6)); fx({ joy: -1 }); log(`${pick(["대장간", "빵집", "농장", "여관", "항구"])} 일을 도와 ${G(g)}을 벌었어요.`); }
-  else if (id === "train") { const k = S.cls ? CLS[S.cls].main : pick(["str", "agi", "wis"]); fx({ [k]: 1 }); const xp = gainXp(3 + S.lv); log(`수련장에서 땀 흘려 ${statName(k)}이 1 올랐어요. (경험치 +${xp})`); }
-  else if (id === "rest") { S.hp = maxHp(); fx({ joy: 4 }); log("한 해 동안 푹 쉬며 몸과 마음을 돌봤어요."); }
-  else if (id === "fast") { for (let i = 0; i < 5 && !S.done; i++) { const g = gainGold(workPay()); fx({ joy: 1 }); if (i === 0) log(`마을 일을 하며 조용히 지냈어요. (해마다 약 ${G(g)})`); if (i < 4) { await endYear(true); } } }
-  else if (id === "adv") { if (S.age < 16) return adventure(REG[0], true); return pickRegion(); }
-  await endYear();
+  if (id === "adv") { if (S.age < 16) return adventure(REG[0], true); return pickRegion(); }
+  busy = true; renderActs();
+  const up = (k, p) => { if (chance(p)) { fx({ [k]: 1 }); return ` ${statName(k)} +1!`; } return ""; };
+  if (id === "play") { const u = up("agi", .35); fx({ joy: 3 }); log(pick(["들판을 뛰어다니며 술래잡기를 했어요.", "나무 위로 올라가 마을을 내려다봤어요.", "강가에서 물수제비를 떴어요.", "언덕에서 연을 날렸어요."]) + u); }
+  else if (id === "wood") { const u = up("str", .35); fx({ joy: 1 }); log(pick(["나무칼로 허수아비를 상대로 연습했어요.", "친구들과 나무칼 시합을 했어요.", "장작 패기를 도우며 팔심을 길렀어요."]) + u); }
+  else if (id === "read") { const u = up("wis", .35); log(pick(["옛 영웅 이야기를 읽으며 꿈을 키웠어요.", "몬스터 도감을 읽으며 약점을 외웠어요.", "별자리 책을 읽고 밤하늘을 올려다봤어요."]) + u); }
+  else if (id === "errand") { const g = gainGold(R(2, 5)); fx({ joy: 1 }); log(`이웃의 심부름을 도와 ${G(g)}을 받았어요.`); }
+  else if (id === "work") { const g = gainGold(workPay() + R(-2, 3)); log(`${pick(["대장간", "빵집", "농장", "여관", "항구"])} 일을 도와 ${G(g)}을 벌었어요.`); }
+  else if (id === "train") { const k = S.cls ? CLS[S.cls].main : pick(["str", "agi", "wis"]); const u = up(k, .5); const xp = gainXp(2 + Math.floor(S.lv / 2)); log(`수련장에서 땀 흘렸어요.${u || " 조금씩 몸에 익고 있어요."} (경험치 +${xp})`); }
+  else if (id === "rest") { S.hp = maxHp(); fx({ joy: 3 }); log("푹 쉬며 몸과 마음을 돌봤어요."); }
+  else if (id === "exam") await promoExam();
+  else if (id === "fast") { log("마을 일을 하며 조용히 5년을 보내기로 했어요."); for (let i = 0; i < 20 && !S.done; i++) { gainGold(workPay()); if (i < 19) await endSeason(true); } }
+  await endSeason();
+  busy = false; render();
+}
+async function promoExam() {
+  const c = CLS[S.cls], nt = S.tier + 1, nm = c.t[nt - 1];
+  const ok = await quizDlg(`🎓 ${nt}차 전직 시험: ${nm}`, `조합의 시험관이 문제 3개를 내요. 2개 이상 맞히면 ${j(nm, "이", "가")} 될 수 있어요!`, nt === 2 ? [4, 4, 5] : [6, 7, 8], 2);
+  if (ok) { S.tier = nt; S.hp = maxHp(); fx({ fame: 5, joy: 6 }); log(`🎓 ${nt}차 전직 성공! 이제 ${j(nm, "이에요", "예요")}. 공격 보정 +2, 막기 +1, 최대 HP +8, 기술을 한 번 더 쓸 수 있어요.`, true); toast(`전직! ${nm}`); }
+  else { S.examAt = S.acts + 4; log("🎓 전직 시험에 떨어졌어요. 1년 뒤에 다시 도전할 수 있어요.", false, true); }
 }
 
 // =================== 모험 ===================
@@ -835,64 +1168,276 @@ function pickRegion() {
     const lock = r.boss && S.lv < 18;
     return `<button class="btn reg" data-r="${r.id}" ${lock ? "disabled" : ""}><b>${r.i} ${r.n}</b><small>몬스터 Lv.${r.lv[0]}${r.lv[1] !== r.lv[0] ? "~" + r.lv[1] : ""} · ${lock ? "레벨 18부터 갈 수 있어요" : r.d}</small></button>`;
   }).join("");
-  $("regBox").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  document.querySelector("#play .scene").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 $("regBack").onclick = () => { $("regBox").classList.add("hidden"); $("actBox").classList.remove("hidden"); };
 $("regs").onclick = e => { const b = e.target.closest("[data-r]"); if (!b) return; $("regBox").classList.add("hidden"); adventure(REG.find(r => r.id === b.dataset.r)); };
-
-async function adventure(rg, kid) {
-  busy = true; scene.reg = rg; $("actBox").classList.add("hidden");
-  const pool = MON.filter(m => m.r === rg.id);
-  const fights = kid ? 1 : rg.boss ? 1 : R(1, 2) + (S.assets.horse ? 0 : 0);
-  log(`${rg.i} ${j(rg.n, "으로", "로")} 모험을 떠났어요.`);
-  let ok = true;
-  for (let i = 0; i < fights && ok; i++) {
-    const near = pool.filter(x => x.lv <= S.lv + 2);
-    const m = kid ? MON[R(0, 1)] : near.length && !chance(.12) ? pick(near) : pick(pool);
-    ok = await battle(m, kid);
-    if (ok && i < fights - 1) {
-      if (S.hp < maxHp() * .35) { log("힘이 빠져 더 깊이 들어가지 않고 돌아왔어요."); break; }
+// ----- 갈림길 지도 모험 -----
+// 아래 출발점에서 위쪽 '구역 주인'까지, 이어진 칸을 골라 올라가요.
+let ADV = null;
+const NODE = {
+  start: { i: "🚩", n: "출발" }, mon: { i: "⚔️", n: "몬스터" }, elite: { i: "💀", n: "강한 몬스터" }, chest: { i: "🎁", n: "보물" },
+  shop: { i: "🛒", n: "상점" }, spring: { i: "⛲", n: "샘" }, event: { i: "❓", n: "사건" }, boss: { i: "👑", n: "구역 주인" }
+};
+function wpickT(list) { let t = list.reduce((a, x) => a + x[1], 0) * Math.random(); for (const [k, w] of list) { t -= w; if (t <= 0) return k; } return list[0][0]; }
+function genMap(kid) {
+  const rows = kid ? 4 : 6, L = [[{ t: "start" }]];
+  for (let r = 1; r < rows; r++) {
+    const w = r === 1 ? 2 : R(2, 3), row = [];
+    for (let i = 0; i < w; i++) {
+      let t;
+      if (kid) t = wpickT([["mon", 5], ["chest", 2], ["event", 2], ["spring", 1]]);
+      else if (r === rows - 1) t = wpickT([["spring", 4], ["shop", 2], ["mon", 3], ["event", 1]]);
+      else t = wpickT([["mon", 45], ["event", 20], ["chest", 12], ["shop", r >= 2 ? 8 : 0], ["spring", 7], ["elite", r >= 3 ? 9 : 0]]);
+      row.push({ t });
     }
+    L.push(row);
   }
-  if (ok && !kid && chance(.35)) { const g = gainGold(R(5, 15) * rg.lv[0]); log(`돌아오는 길에 낡은 상자를 발견했어요! 💰 ${G(g)}`, true); }
-  scene.reg = null; scene.mon = null; busy = false;
-  $("fightBox").classList.add("hidden"); $("actBox").classList.remove("hidden");
-  await endYear();
+  L.push([{ t: "boss" }]);
+  // 길 잇기: 다음 줄의 가까운 칸으로 1~2갈래
+  for (let r = 0; r < L.length - 1; r++) {
+    const a = L[r], b = L[r + 1];
+    a.forEach((n, i) => {
+      const p = (i + .5) / a.length;
+      n.to = b.map((_, k) => k).filter(k => Math.abs((k + .5) / b.length - p) < .42);
+      if (!n.to.length) n.to = [Math.min(b.length - 1, Math.floor(p * b.length))];
+    });
+    b.forEach((_, k) => { if (!a.some(n => n.to.includes(k))) { let best = 0, bd = 9; a.forEach((n, i) => { const d = Math.abs((i + .5) / a.length - (k + .5) / b.length); if (d < bd) { bd = d; best = i; } }); a[best].to.push(k); } });
+  }
+  return L;
+}
+const npos = (L, r, i) => ({ x: (i + 1) / (L[r].length + 1) * 100, y: 92 - r * (84 / (L.length - 1)) });
+function bossOf(rg) {
+  if (rg.boss) return MON.find(m => m.boss);
+  if (ADV.kid) return MON[1];
+  return MON.filter(m => m.r === rg.id).sort((a, b) => b.lv - a.lv)[0];
+}
+function renderMap() {
+  const L = ADV.map, [cr, ci] = ADV.cur, can = new Set(L[cr][ci].to);
+  let lines = "";
+  L.forEach((row, r) => row.forEach((n, i) => (n.to || []).forEach(k => {
+    const a = npos(L, r, i), b = npos(L, r + 1, k), on = ADV.path.some(([pr, pi], idx) => pr === r && pi === i && ADV.path[idx + 1] && ADV.path[idx + 1][0] === r + 1 && ADV.path[idx + 1][1] === k);
+    const nx = r === cr && i === ci && can.has(k);
+    lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="${on ? "on" : nx ? "nx" : ""}"/>`;
+  })));
+  const boss = bossOf(ADV.rg);
+  const nodes = L.map((row, r) => row.map((n, i) => {
+    const p = npos(L, r, i), here = r === cr && i === ci, done = ADV.path.some(([pr, pi]) => pr === r && pi === i), ok = r === cr + 1 && can.has(i) && !ADV.lock;
+    const nm = n.t === "boss" ? `도착 · ${boss.n}` : NODE[n.t].n;
+    return `<button class="node t-${n.t}${here ? " here" : ""}${done && !here ? " done" : ""}${ok ? " can" : ""}" style="left:${p.x}%;top:${p.y}%" data-r="${r}" data-i="${i}" ${ok ? "" : "disabled"} aria-label="${nm}"><span class="ni">${here ? "🧑" : NODE[n.t].i}</span><span class="nn">${nm}</span></button>`;
+  }).join("")).join("");
+  $("map").innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}`;
+  const b = ADV.bag;
+  $("mapT").innerHTML = `${ADV.rg.i} ${ADV.rg.n} <small>${ADV.zones}번째 구역 · 몬스터 Lv.${ADV.rg.lv[0]}${ADV.rg.lv[1] !== ADV.rg.lv[0] ? "~" + ADV.rg.lv[1] : ""}</small>`;
+  $("bag").innerHTML = `<span>❤️ HP ${S.hp}/${maxHp()}</span><span>🧪 물약 ${S.pot}</span><span>🎒 모은 금화 ${G(b.gold)}</span><span>⭐ 모은 경험치 ${b.xp}</span><span>⚔️ 처치 ${b.kills}</span>`;
+}
+let mapRes = null;
+$("map").onclick = e => { const b = e.target.closest(".node.can"); if (!b || !mapRes) return; const r = mapRes; mapRes = null; r([+b.dataset.r, +b.dataset.i]); };
+$("escBtn").onclick = async () => {
+  if (!mapRes) return;
+  const ok = await ask("🚪 모험에서 탈출할까요?", "지금 탈출하면 이번 모험에서 모은 금화와 경험치의 절반만 받아요.", [{ t: "🚪 탈출한다 (보상 절반)", v: 1 }, { t: "계속 모험한다", v: 0 }]);
+  if (ok && mapRes) { const r = mapRes; mapRes = null; r("escape"); }
+};
+function fade(fn) {
+  return new Promise(async res => {
+    const f = $("fade"); f.classList.add("on"); await sleep(400);
+    await fn(); await sleep(120); f.classList.remove("on"); await sleep(400); res();
+  });
+}
+function enterAdv() {
+  $("play").classList.add("adv"); $("actBox").classList.add("hidden"); $("regBox").classList.add("hidden");
+  $("mapBox").classList.remove("hidden"); scene.reg = ADV.rg; renderScene(); window.scrollTo(0, 0);
+}
+function exitAdv() {
+  $("play").classList.remove("adv"); $("mapBox").classList.add("hidden"); $("fightBox").classList.add("hidden");
+  $("actBox").classList.remove("hidden"); scene.reg = null; scene.mon = null; render(); window.scrollTo(0, 0);
+}
+async function adventure(rg, kid) {
+  busy = true; renderActs();
+  ADV = { rg, kid, zones: 1, bag: { gold: 0, xp: 0, kills: 0, got: [] } };
+  log(`${rg.i} ${j(rg.n, "으로", "로")} 모험을 떠났어요.`);
+  await fade(enterAdv);
+  let result;
+  while (true) {
+    const r = await runMap();
+    if (r !== "boss") { result = r; break; }
+    const idx = REG.indexOf(ADV.rg), next = REG[idx + 1];
+    if (kid || ADV.rg.boss || !next || (next.boss && S.lv < 18)) { result = "clear"; break; }
+    const go = await ask("👑 구역 정복!", `${ADV.rg.n}의 주인을 물리쳤어요! 다음 구역 ${next.i} ${next.n}(몬스터 Lv.${next.lv[0]}${next.lv[1] !== next.lv[0] ? "~" + next.lv[1] : ""})으로 계속 갈까요?\n지금 멈추면 모은 보상을 모두 받아요. 더 가다가 쓰러지거나 탈출하면 절반만 받아요.`,
+      [{ t: `➡️ ${next.n}(으)로 계속 간다`, v: 1 }, { t: "🎒 여기서 멈추고 보상 받기", v: 0 }]);
+    if (!go) { result = "clear"; break; }
+    S.hp = Math.min(maxHp(), S.hp + Math.round(maxHp() * .3));
+    await fade(async () => { ADV.rg = next; ADV.zones++; scene.reg = next; renderScene(); });
+    log(`${next.i} 쉬지 않고 ${j(next.n, "으로", "로")} 더 들어갔어요.`);
+  }
+  await claim(result);
+  const z = ADV.zones;
+  await fade(exitAdv);
+  ADV = null;
+  for (let i = 0; i < z && !S.done; i++) await endSeason();
+  busy = false; render();
+}
+async function runMap() {
+  ADV.map = genMap(ADV.kid); ADV.cur = [0, 0]; ADV.path = [[0, 0]]; ADV.lock = false;
+  while (true) {
+    $("mapBox").classList.remove("hidden"); $("fightBox").classList.add("hidden");
+    renderMap(); renderScene();
+    const ch = await new Promise(r => { mapRes = r; });
+    if (ch === "escape") return "escape";
+    ADV.cur = ch; ADV.path.push(ch); ADV.lock = true; renderMap();
+    const node = ADV.map[ch[0]][ch[1]];
+    sfx("land"); await sleep(250);
+    const r = await visit(node.t);
+    ADV.lock = false;
+    if (r === "fail") return "fail";
+    if (node.t === "boss") return "boss";
+  }
+}
+function pickMon(strong) {
+  const rg = ADV.rg, pool = MON.filter(m => m.r === (rg.boss ? "volcano" : rg.id) && !m.boss);
+  if (ADV.kid) return MON[R(0, 1)];
+  if (strong) return pool.slice().sort((a, b) => b.lv - a.lv)[0];
+  const near = pool.filter(x => x.lv <= S.lv + 2);
+  return near.length && !chance(.12) ? pick(near) : pick(pool);
+}
+async function fightNode(m, opt) {
+  $("mapBox").classList.add("hidden");
+  const ok = await battle(m, ADV.kid, opt);
+  $("fightBox").classList.add("hidden");
+  return ok ? "ok" : "fail";
+}
+async function visit(t) {
+  const b = ADV.bag, lv0 = ADV.rg.lv[0];
+  if (t === "mon") return fightNode(pickMon(), { bag: 1 });
+  if (t === "elite") return fightNode(pickMon(true), { bag: 1, elite: 1 });
+  if (t === "boss") return fightNode(bossOf(ADV.rg), { bag: 1, boss: 1 });
+  if (t === "spring") {
+    const h = Math.round(maxHp() * .5); S.hp = Math.min(maxHp(), S.hp + h);
+    $("mapBox").classList.add("hidden"); await healAnim(h); $("mapBox").classList.remove("hidden");
+    await ask("⛲ 맑은 샘", `시원한 샘물을 마셨어요. HP가 ${h} 찼어요.`, [{ t: "다시 길을 떠난다", v: 1 }]);
+    return "ok";
+  }
+  if (t === "chest") {
+    const d = await rollDlg("🎁 보물 상자", "상자를 열어요! 주사위 1개: 1~2 금화, 3~4 물약 2개, 5 능력치 +1, 6 장비 강화", 1, [], null);
+    const v = d.dice[0]; let msg;
+    if (v <= 2) { const g = R(5, 9) * lv0 + 5; b.gold += g; msg = `🎒 금화 ${G(g)}을 가방에 넣었어요.`; }
+    else if (v <= 4) { S.pot += 2; msg = "🧪 물약 2개를 얻었어요."; b.got.push("물약 2개"); }
+    else if (v === 5) { const k = S.cls ? CLS[S.cls].main : pick(["str", "agi", "wis"]); fx({ [k]: 1 }); msg = `💪 신비한 열매를 먹고 ${statName(k)}이 1 올랐어요!`; b.got.push(`${statName(k)} +1`); }
+    else if (S.cls && WEAP[S.wep + 1]) { S.wep++; msg = `🗡️ ${WEAP[S.wep].n} ${WNAME[S.cls]}을 찾았어요! (공격 +${WEAP[S.wep].atk})`; b.got.push(`${WEAP[S.wep].n} ${WNAME[S.cls]}`); }
+    else if (S.cls && ARMOR[S.arm + 1]) { S.arm++; msg = `🛡️ ${ARMOR[S.arm].n}을 찾았어요! (막기 +${ARMOR[S.arm].def})`; b.got.push(ARMOR[S.arm].n); }
+    else { const g = R(12, 20) * lv0; b.gold += g; msg = `💎 보석을 찾았어요! 금화 ${G(g)}만큼의 값어치예요.`; }
+    sfx("good"); log(`🎁 보물 상자: ${msg}`); await d.done(msg); return "ok";
+  }
+  if (t === "shop") { await mapShop(); return "ok"; }
+  if (t === "event") return mapEvent();
+  return "ok";
+}
+async function mapShop() {
+  while (true) {
+    const opts = [{ t: `🧪 물약 사기 (${G(15)}) · 지금 ${S.pot}개`, v: "pot", dis: S.gold < 15 }];
+    if (S.cls && WEAP[S.wep + 1]) { const p = Math.round(WEAP[S.wep + 1].p * .8); opts.push({ t: `🗡️ ${WEAP[S.wep + 1].n} ${WNAME[S.cls]} (${G(p)}, 20% 할인)`, v: "wep", p, dis: S.gold < p }); }
+    if (S.cls && ARMOR[S.arm + 1]) { const p = Math.round(ARMOR[S.arm + 1].p * .8); opts.push({ t: `🛡️ ${ARMOR[S.arm + 1].n} (${G(p)}, 20% 할인)`, v: "arm", p, dis: S.gold < p }); }
+    opts.push({ t: "👋 떠나기", v: "go" });
+    const v = await ask("🛒 떠돌이 상점", `가진 금화 ${G(S.gold)} · 가방에 모은 금화는 모험이 끝나야 쓸 수 있어요.`, opts);
+    if (v === "go") return;
+    if (v === "pot" && S.gold >= 15) { S.gold -= 15; S.pot++; }
+    const o = opts.find(x => x.v === v);
+    if (v === "wep" && S.gold >= o.p) { S.gold -= o.p; S.wep++; log(`🛒 떠돌이 상점에서 ${WEAP[S.wep].n} ${WNAME[S.cls]}을 샀어요.`, true); }
+    if (v === "arm" && S.gold >= o.p) { S.gold -= o.p; S.arm++; log(`🛒 떠돌이 상점에서 ${ARMOR[S.arm].n}을 샀어요.`, true); }
+    sfx("coin"); renderMap(); renderScene();
+  }
+}
+async function mapEvent() {
+  const b = ADV.bag, lv0 = ADV.rg.lv[0];
+  const good = [
+    async () => { const g = R(4, 9) * lv0 + 6; b.gold += g; const d = await rollDlg("📦 버려진 짐수레", "길가에 짐수레가 있어요. 주사위 2개 + 지혜 보정이 8 이상이면 숨은 칸까지 찾아요!", 2, [["지혜 보정", half(S.wis)]], 8); const extra = d.ok ? Math.round(g * .6) : 0; b.gold += extra; log(`📦 짐수레에서 금화를 찾았어요. (${G(g + extra)})`); await d.done(`🎒 금화 ${G(g + extra)}`); },
+    async () => { const k = S.cls ? CLS[S.cls].main : pick(["str", "agi", "wis"]); const d = await rollDlg("🧘 명상의 바위", `이상하게 마음이 편해지는 바위예요. 주사위 2개가 7 이상이면 ${statName(k)} +1!`, 2, [], 7); if (d.ok) { fx({ [k]: 1 }); b.got.push(`${statName(k)} +1`); log(`🧘 명상의 바위에서 ${statName(k)}이 1 올랐어요.`, true); await d.done(`${statName(k)} +1`); } else { fx({ hp: 5 }); await d.done("마음이 차분해졌어요. HP +5"); } },
+    async () => { S.pot++; const h = Math.round(maxHp() * .2); S.hp = Math.min(maxHp(), S.hp + h); sfx("heal"); await ask("🧚 길 잃은 요정", `길을 알려 주었더니 요정이 물약 1개를 주고 HP를 ${h} 채워 주었어요.`, [{ t: "고마워!", v: 1 }]); b.got.push("물약 1개"); },
+    async () => { const d = await rollDlg("🔨 떠돌이 대장장이", "대장장이가 장비를 손봐 준대요. 주사위 2개 + 힘 보정이 9 이상이면 무기 강화!", 2, [["힘 보정", half(S.str)]], 9); if (d.ok && S.cls && WEAP[S.wep + 1]) { S.wep++; b.got.push(`${WEAP[S.wep].n} ${WNAME[S.cls]}`); log(`🔨 대장장이가 무기를 ${WEAP[S.wep].n} ${WNAME[S.cls]}(으)로 바꿔 주었어요!`, true); await d.done(`🗡️ ${WEAP[S.wep].n} ${WNAME[S.cls]}!`); } else { const g = 5 * lv0 + 5; b.gold += g; await d.done(d.ok ? `무기가 이미 최고예요. 대신 금화 ${G(g)}!` : `칼날만 갈아 주었어요. 금화 ${G(g)}을 주웠어요.`); } }
+  ];
+  const bad = [
+    async () => { const d = await rollDlg("🕳️ 함정이다!", "발밑이 꺼져요! 주사위 2개 + 민첩 보정이 9 이상이면 피해요.", 2, [["민첩 보정", half(S.agi)], ["레벨 보정", lvB()]], 9); if (d.ok) await d.done("휙! 가볍게 피했어요."); else { const h = 5 + lv0 * 2; S.hp = Math.max(1, S.hp - h); sfx("hit"); log(`🕳️ 함정에 빠져 HP ${h}를 잃었어요.`, false, true); await d.done(`HP −${h}`); } },
+    async () => { const d = await rollDlg("☠️ 독안개", "보라색 안개가 몰려와요. 주사위 2개 + 힘 보정이 9 이상이면 버텨요.", 2, [["힘 보정", half(S.str)], ["레벨 보정", lvB()]], 9); if (d.ok) await d.done("숨을 참고 무사히 지나갔어요."); else { const h = 4 + lv0 * 2; S.hp = Math.max(1, S.hp - h); log(`☠️ 독안개 때문에 HP ${h}를 잃었어요.`, false, true); await d.done(`HP −${h}`); } },
+    async () => { const d = await rollDlg("🦝 소매치기", "누군가 가방을 노려요! 주사위 2개 + 민첩 보정이 10 이상이면 붙잡아요.", 2, [["민첩 보정", half(S.agi)], ["레벨 보정", lvB()]], 10); if (d.ok) { const g = 4 * lv0 + 4; b.gold += g; await d.done(`붙잡았어요! 사과의 뜻으로 금화 ${G(g)}을 받았어요.`); } else { const l = Math.floor(b.gold * .3); b.gold -= l; log(`🦝 소매치기에게 모은 금화 ${G(l)}을 잃었어요.`, false, true); await d.done(l ? `🎒 모은 금화 −${G(l)}` : "다행히 가방이 비어 있었어요."); } },
+    async () => { const d = await rollDlg("🌧️ 거센 폭풍", "폭풍이 몰아쳐요. 주사위 2개가 7 이상이면 동굴로 피해요.", 2, [], 7); if (d.ok) await d.done("동굴에서 비를 피했어요."); else { const h = Math.round(maxHp() * .15); S.hp = Math.max(1, S.hp - h); await d.done(`비에 흠뻑 젖어 HP −${h}`); } }
+  ];
+  await pick(chance(.5) ? good : bad)();
+  return "ok";
+}
+async function claim(result) {
+  const b = ADV.bag, full = result === "clear";
+  const g = full ? b.gold : Math.floor(b.gold / 2), xp = full ? b.xp : Math.floor(b.xp / 2);
+  const head = result === "fail" ? "😵 모험에 실패했어요… 모은 보상의 절반만 얻습니다." : result === "escape" ? "🚪 중간에 탈출했어요. 모은 보상의 절반만 얻습니다." : "🏆 모험을 끝까지 마쳤어요! 모은 보상을 모두 받아요.";
+  $("dT").textContent = "🎒 모험 보상";
+  $("dP").textContent = head;
+  $("dC").innerHTML = `<div class="reward">
+    <div><span>💰 금화</span><b>${full ? G(g) : `<s>${G(b.gold)}</s> → ${G(g)}`}</b></div>
+    <div><span>⭐ 경험치</span><b>${full ? xp : `<s>${b.xp}</s> → ${xp}`}</b></div>
+    <div><span>⚔️ 물리친 몬스터</span><b>${b.kills}마리</b></div>
+    <div><span>🧭 지나온 구역</span><b>${ADV.zones}곳</b></div>
+    ${b.got.length ? `<div><span>🎁 얻은 것 (이미 받았어요)</span><b>${b.got.join(", ")}</b></div>` : ""}
+  </div><button class="btn go" data-ok="1">🎒 수령하기</button>`;
+  $("dC").onclick = null;
+  if (!$("dlg").open) $("dlg").showModal();
+  sfx(full ? "good" : "bad");
+  await new Promise(res => { $("dC").onclick = e => { if (!e.target.closest("[data-ok]")) return; $("dlg").close(); res(); }; });
+  S.gold += g; S.xp += xp;
+  log(`🎒 모험 보상을 받았어요: 금화 ${G(g)}, 경험치 ${xp}${full ? "" : " (절반)"}`, true, !full);
+  if (result === "fail") S.injured = 2;
 }
 
-// 주사위 그리기
+// 주사위
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 function dieHtml(v, rolling) { return `<span class="die${v === 6 ? " six" : ""}${rolling ? " roll" : ""}">${Array.from({ length: 9 }, (_, i) => `<i style="visibility:${PIPS[v].includes(i) ? "visible" : "hidden"}"></i>`).join("")}</span>`; }
 function rollDice(n) { return Array.from({ length: n }, () => R(1, 6)); }
-// 한 줄 굴림 보여 주기: who, 주사위들, 보정 목록 [이름, 값]
 async function showRoll(row, who, sub, dice, mods, foe) {
-  const id = "r" + Math.random().toString(36).slice(2, 8);
-  const el = document.createElement("div"); el.className = "dl" + (foe ? " foe" : ""); el.id = id;
+  const el = document.createElement("div"); el.className = "dl" + (foe ? " foe" : "");
   el.innerHTML = `<span class="who2">${who}<small>${sub}</small></span><span><span class="dice"></span><span class="plus"></span></span><span class="tot">?</span>`;
   row.appendChild(el);
   const dEl = el.querySelector(".dice"), pEl = el.querySelector(".plus"), tEl = el.querySelector(".tot");
-  if (!reduce && !$("autoF").checked) for (let f = 0; f < 6; f++) { dEl.innerHTML = dice.map(() => dieHtml(R(1, 6), true)).join(""); await sleep(55); }
-  dEl.innerHTML = dice.map(v => dieHtml(v)).join("");
+  if (!reduce && !$("autoF").checked) { sfx("dice"); for (let f = 0; f < 6; f++) { dEl.innerHTML = dice.map(() => dieHtml(R(1, 6), true)).join(""); await sleep(55); } }
+  dEl.innerHTML = dice.map(v => dieHtml(v)).join(""); sfx("land");
   const sum = dice.reduce((a, b) => a + b, 0), ms = mods.filter(m => m[1]);
   const tot = sum + ms.reduce((a, m) => a + m[1], 0);
   pEl.innerHTML = `주사위 <b>${sum}</b>${ms.map(([n, v]) => ` ${v > 0 ? "+" : "−"} ${n} <b>${Math.abs(v)}</b>`).join("")}`;
   tEl.textContent = tot;
   return { tot, el: tEl, dice };
 }
+// 돌발 사건 주사위: 대화 상자 안에서 굴려요
+function waitOk(label = "확인") {
+  return new Promise(res => {
+    const b = document.createElement("button"); b.className = "btn go"; b.textContent = label; b.dataset.ok = "1";
+    $("dC").appendChild(b); $("dC").onclick = e => { if (!e.target.closest("[data-ok]")) return; $("dlg").close(); res(); };
+  });
+}
+async function rollDlg(title, body, n, mods, need, who = "🎲 나의 굴림") {
+  $("dT").textContent = title; $("dP").innerHTML = body;
+  $("dC").innerHTML = `<div class="dicebox one" id="rdBox"></div><div class="vs" id="rdVs"></div>`; $("dC").onclick = null;
+  if (!$("dlg").open) $("dlg").showModal();
+  await sleep(250);
+  const r = await showRoll($("rdBox"), who, need != null ? `${need} 이상이면 성공` : `주사위 ${n}개`, rollDice(n), mods);
+  const ok = need == null || r.tot >= need;
+  if (need != null) { $("rdVs").textContent = ok ? `${r.tot} ≥ ${need} · 성공!` : `${r.tot} < ${need} · 실패…`; $("rdVs").className = "vs " + (ok ? "good" : "bad"); sfx(ok ? "good" : "bad"); if (ok) r.el.classList.add("win"); }
+  return { tot: r.tot, ok, dice: r.dice, done: async (msg) => { if (msg) $("rdVs").innerHTML += `<div class="evres">${msg}</div>`; await waitOk(); } };
+}
 
 let fightRes = null;
 function waitChoice() { return new Promise(r => { fightRes = r; }); }
 $("fbtns").onclick = e => { const b = e.target.closest("[data-f]"); if (!b || !fightRes) return; const r = fightRes; fightRes = null; r(b.dataset.f); };
 function flog(t) { const li = document.createElement("li"); li.textContent = t; $("flog").prepend(li); }
+const nameJ = (n, a, b) => j(n, a, b).slice(n.length);
 
-async function battle(m, kid) {
+async function battle(m, kid, opt = {}) {
   const ms = monStat(m), foe = { ...ms, hpMax: ms.hp };
   if (kid) { foe.hp = foe.hpMax = 6 + m.lv * 2; foe.atk = 0; foe.def = 0; }
-  S.seen[m.id] = 1; scene.mon = m; renderScene();
+  if (opt.boss && !m.boss) { foe.hp = foe.hpMax = Math.round(foe.hp * (kid ? 1.5 : 1.6)); if (!kid) { foe.atk++; foe.def++; } }
+  if (opt.elite) { foe.hp = foe.hpMax = Math.round(foe.hp * 1.3); foe.atk++; }
+  const loot = opt.boss && !m.boss ? 2.5 : opt.elite ? 1.8 : 1;
+  S.seen[m.id] = 1; scene.mon = m; FX.mAlpha = 1; FX.hAlpha = 1;
   $("fightBox").classList.remove("hidden"); $("flog").innerHTML = ""; $("dicebox").innerHTML = ""; $("vs").textContent = ""; $("vs").className = "vs";
   const cl = S.cls ? CLS[S.cls] : null;
-  let skLeft = cl ? cl.skN : 0;
-  $("fMe").textContent = `${S.name} · Lv.${S.lv}`; $("fFoe").textContent = `${m.n} · Lv.${m.lv}`;
+  let skLeft = cl ? cl.skN + tierB() : 0;
+  $("fMe").textContent = `${S.name} · Lv.${S.lv}`; $("fFoe").textContent = `${opt.boss && !m.boss ? "👑 " : opt.elite ? "💀 " : ""}${m.n} · Lv.${m.lv}${opt.boss && !m.boss ? " (구역 주인)" : opt.elite ? " (강한 녀석)" : ""}`;
   const upd = () => {
     $("fMeI").style.width = (S.hp / maxHp() * 100) + "%"; $("fMeT").textContent = `HP ${S.hp} / ${maxHp()}`;
     $("fFoeI").style.width = (Math.max(0, foe.hp) / foe.hpMax * 100) + "%"; $("fFoeT").textContent = `HP ${Math.max(0, foe.hp)} / ${foe.hpMax}`;
@@ -900,158 +1445,211 @@ async function battle(m, kid) {
   };
   upd();
   document.querySelector("#play .scene").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  flog(`${m.n}${j(m.n, "이", "가").slice(m.n.length)} 나타났어요! ${m.d}`);
+  flog(`${m.n}${nameJ(m.n, "이", "가")} 나타났어요! ${m.d}`);
+  sfx(m.boss ? "fire" : "block");
+  await animate(300, t => FX.mAlpha = t);
   const run = (S.assets.horse ? 3 : 0) + tSum("run");
-  let round = 0;
+  const atkKind = sk => S.cls === "arc" ? "arrow" : S.cls === "mag" ? (sk ? "fire" : "magic") : S.cls === "pri" ? "magic" : "melee";
   while (true) {
-    round++;
     const btns = [`<button class="btn go" data-f="atk">⚔️ 공격</button>`];
     if (cl) btns.push(`<button class="btn" data-f="sk" ${skLeft ? "" : "disabled"} title="${cl.skD}">${cl.i} ${cl.sk} (${skLeft})</button>`);
     btns.push(`<button class="btn" data-f="pot" ${S.pot && S.hp < maxHp() ? "" : "disabled"}>🧪 물약 (${S.pot})</button>`);
-    btns.push(`<button class="btn alt" data-f="run" ${m.boss ? "" : ""}>🏃 도망</button>`);
+    btns.push(`<button class="btn alt" data-f="run">🏃 도망</button>`);
     $("fbtns").innerHTML = btns.join("");
     let ch;
-    if ($("autoF").checked) { await sleep(350); ch = S.hp < maxHp() * .3 && S.pot ? "pot" : "atk"; }
+    if ($("autoF").checked) { await sleep(300); ch = S.hp < maxHp() * .3 && S.pot ? "pot" : "atk"; }
     else ch = await waitChoice();
-    $("fbtns").innerHTML = "";
-    $("dicebox").innerHTML = ""; $("vs").textContent = ""; $("vs").className = "vs";
+    $("fbtns").innerHTML = ""; $("dicebox").innerHTML = ""; $("vs").textContent = ""; $("vs").className = "vs";
     const box = $("dicebox");
     if (ch === "pot") {
-      S.pot--; const h = 15 + S.lv * 3; S.hp = Math.min(maxHp(), S.hp + h); flog(`🧪 물약을 마셔 HP ${h}를 채웠어요.`); $("vs").textContent = `🧪 HP +${h}`; $("vs").classList.add("good"); upd();
+      S.pot--; const h = 15 + S.lv * 3; S.hp = Math.min(maxHp(), S.hp + h); flog(`🧪 물약을 마셔 HP ${h}를 채웠어요.`); $("vs").textContent = `🧪 HP +${h}`; $("vs").classList.add("good");
+      await healAnim(h); upd();
     } else if (ch === "run") {
       const r = await showRoll(box, "🏃 도망", "주사위 2개", rollDice(2), [["민첩 보정", half(S.agi)], ["레벨 보정", lvB()], ["재능·말", run]]);
       const need = 8 + Math.floor(m.lv / 2) + (m.boss ? 4 : 0);
-      if (r.tot >= need) { $("vs").textContent = `${r.tot} ≥ ${need} · 무사히 도망쳤어요!`; $("vs").classList.add("good"); flog("무사히 도망쳤어요."); log(`${m.n}에게서 도망쳤어요. 🏃`); await sleep(900); return false; }
-      $("vs").textContent = `${r.tot} < ${need} · 도망치지 못했어요!`; $("vs").classList.add("bad"); await sleep(500);
+      if (r.tot >= need) {
+        $("vs").textContent = `${r.tot} ≥ ${need} · 무사히 도망쳤어요!`; $("vs").classList.add("good"); flog("무사히 도망쳤어요."); log(`${m.n}에게서 도망쳤어요. 🏃`);
+        sfx("swing"); await animate(450, t => FX.hx = -t * 140); FX.hx = 0; await sleep(500); scene.mon = null; render(); return false;
+      }
+      $("vs").textContent = `${r.tot} < ${need} · 도망치지 못했어요!`; $("vs").classList.add("bad"); sfx("bad"); await sleep(500);
     } else {
-      // 내 공격
       const useSk = ch === "sk" && skLeft > 0; if (useSk) skLeft--;
       const mainK = cl ? cl.main : (S.str >= S.agi ? "str" : "agi");
       if (useSk && S.cls === "pri") {
-        const r = await showRoll(box, `${cl.i} ${cl.sk}`, "주사위 2개로 회복", rollDice(2), [["지혜", S.wis], ["레벨 보정", lvB()], ["재능", tSum("skill")]]);
-        S.hp = Math.min(maxHp(), S.hp + r.tot); $("vs").textContent = `✨ HP +${r.tot}`; $("vs").classList.add("good"); flog(`치유의 빛으로 HP ${r.tot}를 채웠어요.`); upd(); await sleep(500);
+        const r = await showRoll(box, `${cl.i} ${cl.sk}`, "주사위 2개로 회복", rollDice(2), [["지혜", S.wis], ["레벨 보정", lvB()], ["재능", tSum("skill")], ["전직 보정", tierB() * 2]]);
+        S.hp = Math.min(maxHp(), S.hp + r.tot); $("vs").textContent = `✨ HP +${r.tot}`; $("vs").classList.add("good"); flog(`치유의 빛으로 HP ${r.tot}를 채웠어요.`);
+        await healAnim(r.tot); upd();
       } else {
         let dice = rollDice(useSk && (S.cls === "war" || S.cls === "mag") ? 3 : 2);
         if (useSk && S.cls === "arc") { const d2 = rollDice(2); if (d2[0] + d2[1] > dice[0] + dice[1]) dice = d2; }
         let lucky = false;
         if (hasT("clover") && dice.reduce((a, b) => a + b, 0) <= 5) { dice = rollDice(dice.length); lucky = true; }
-        const mods = [[`${statName(mainK)} 보정`, half(S[mainK])], ["레벨 보정", lvB()], ["무기", cl ? WEAP[S.wep].atk : 0], ["재능", tSum("atk") + (useSk ? tSum("skill") : 0)]];
+        const mods = [[`${statName(mainK)} 보정`, half(S[mainK])], ["레벨 보정", lvB()], ["무기", cl ? WEAP[S.wep].atk : 0], ["전직 보정", tierB() * 2], ["재능", tSum("atk") + (useSk ? tSum("skill") : 0)]];
         const who = useSk ? `${cl.i} ${cl.sk}` : "⚔️ 나의 공격";
         const mine = await showRoll(box, who, lucky ? "🍀 행운! 다시 굴렸어요" : `주사위 ${dice.length}개`, dice, mods);
         const ignore = useSk && S.cls === "mag";
-        const fd = ignore ? [] : rollDice(foe.dice === 3 ? 3 : 2);
-        const theirs = await showRoll(box, `🛡️ ${m.n}`, ignore ? "불꽃은 막을 수 없어요!" : "막기", fd, [["막기 보정", foe.def], ["올빼미 눈", -tSum("pierce")]], true);
+        const theirs = await showRoll(box, `🛡️ ${m.n}`, ignore ? "불꽃은 막을 수 없어요!" : "막기", ignore ? [] : rollDice(foe.dice), [["막기 보정", foe.def], ["올빼미 눈", -tSum("pierce")]], true);
+        await heroAttack(atkKind(useSk));
         if (mine.tot > theirs.tot) {
           let dmg = mine.tot - theirs.tot + 2 + Math.floor(S.lv * .35);
-          if (useSk && S.cls === "exp" && dice.includes(6)) { dmg *= 2; }
+          const crit = useSk && S.cls === "exp" && dice.includes(6); if (crit) dmg *= 2;
           foe.hp -= dmg; mine.el.classList.add("win");
-          $("vs").textContent = `${mine.tot} > ${theirs.tot} · ${m.n}에게 ${dmg} 피해!${useSk && S.cls === "exp" && dice.includes(6) ? " (급소! 2배)" : ""}`; $("vs").classList.add("good");
+          $("vs").textContent = `${mine.tot} > ${theirs.tot} · ${m.n}에게 ${dmg} 피해!${crit ? " (급소! 2배)" : ""}`; $("vs").classList.add("good");
           flog(`${who.replace(/^\S+ /, "")}: ${m.n}에게 ${dmg} 피해`);
-          scene.shakeM = 1; scene.flash = 1; upd(); await sleep(260); scene.shakeM = 0; scene.flash = 0; upd();
-        } else { theirs.el.classList.add("win"); $("vs").textContent = `${mine.tot} ≤ ${theirs.tot} · ${m.n}${j(m.n, "이", "가").slice(m.n.length)} 막아 냈어요.`; flog(`${m.n}${j(m.n, "이", "가").slice(m.n.length)} 공격을 막았어요.`); }
-        await sleep($("autoF").checked ? 450 : 700);
+          await hitAnim("m", dmg); upd();
+        } else {
+          theirs.el.classList.add("win"); $("vs").textContent = `${mine.tot} ≤ ${theirs.tot} · ${m.n}${nameJ(m.n, "이", "가")} 막아 냈어요.`; flog(`${m.n}${nameJ(m.n, "이", "가")} 공격을 막았어요.`);
+          await blockAnim("m");
+        }
+        await sleep($("autoF").checked ? 200 : 400);
       }
     }
     if (foe.hp <= 0) break;
-    // 몬스터 공격
+    // 몬스터 차례
     const mbox = document.createElement("div"); mbox.className = "dicebox"; $("dicebox").appendChild(mbox);
     const ma = await showRoll(mbox, `👊 ${m.n}`, "공격", rollDice(foe.dice), [["공격 보정", foe.atk]], true);
-    const md = await showRoll(mbox, "🛡️ 나의 막기", "주사위 2개", rollDice(2), [["민첩 보정", half(S.agi)], ["레벨 보정", lvB()], ["갑옷", S.cls ? ARMOR[S.arm].def : 0], ["재능", tSum("def")]]);
+    const md = await showRoll(mbox, "🛡️ 나의 막기", "주사위 2개", rollDice(2), [["민첩 보정", half(S.agi)], ["레벨 보정", lvB()], ["갑옷", S.cls ? ARMOR[S.arm].def : 0], ["전직 보정", tierB()], ["재능", tSum("def")]]);
     const prev = $("vs").textContent;
+    await monAttack();
     if (ma.tot > md.tot) {
       const dmg = Math.max(1, ma.tot - md.tot + 3 + Math.floor(m.lv * (kid ? 0 : .5)) - tSum("tough"));
       S.hp = Math.max(0, S.hp - dmg); ma.el.classList.add("win");
       $("vs").innerHTML = `${prev}<br><span style="color:var(--bad)">${ma.tot} > ${md.tot} · ${dmg} 피해를 받았어요!</span>`;
       flog(`${m.n}의 공격: ${dmg} 피해를 받았어요.`);
-      scene.shakeH = 1; upd(); await sleep(260); scene.shakeH = 0; upd();
-    } else { md.el.classList.add("win"); $("vs").innerHTML = `${prev}<br><span style="color:#16946F">${md.tot} ≥ ${ma.tot} · 공격을 막았어요!</span>`; flog("상대의 공격을 막았어요."); }
+      await hitAnim("h", dmg); upd();
+    } else {
+      md.el.classList.add("win"); $("vs").innerHTML = `${prev}<br><span style="color:#16946F">${md.tot} ≥ ${ma.tot} · 공격을 막았어요!</span>`; flog("상대의 공격을 막았어요.");
+      await blockAnim("h");
+    }
     if (S.hp <= 0) break;
-    await sleep($("autoF").checked ? 300 : 200);
+    await sleep($("autoF").checked ? 200 : 250);
   }
   $("fbtns").innerHTML = "";
   if (foe.hp <= 0) {
     S.kills[m.id] = (S.kills[m.id] || 0) + 1; S.wins++;
-    const xp = gainXp(kid ? 6 : ms.xp), g = gainGold((kid ? 4 : ms.gold) * (S.assets.horse ? 1.2 : 1));
+    sfx("good"); await animate(500, t => { FX.mAlpha = 1 - t; FX.my = t * 10; }); FX.my = 0;
+    const xpv = Math.round((kid ? 5 : ms.xp) * loot * (hasT("grow") ? 1.5 : 1)), gv = Math.round((kid ? 3 : ms.gold) * loot * (hasT("goldnose") ? 1.5 : 1) * (S.assets.horse ? 1.2 : 1));
+    if (opt.bag) { ADV.bag.xp += xpv; ADV.bag.gold += gv; ADV.bag.kills++; } else { S.xp += xpv; S.gold += gv; }
+    const xp = xpv, g = gv;
     const heal = Math.round(maxHp() * (hasT("warm") ? .3 : .12)); S.hp = Math.min(maxHp(), S.hp + heal);
     fx({ joy: 2, fame: m.boss ? 40 : m.lv >= 10 ? 1 : 0 });
-    $("vs").innerHTML = `🏆 ${m.n}${j(m.n, "을", "를").slice(m.n.length)} 물리쳤어요! 경험치 +${xp} · ${G(g)}`; $("vs").className = "vs good";
-    log(`${m.n}${j(m.n, "을", "를").slice(m.n.length)} 물리쳤어요! (경험치 +${xp}, ${G(g)})`, m.boss || m.lv >= 10);
-    if (m.boss) { S.dragon = true; log("🐉 전설의 붉은 용을 물리쳤어요! 온 대륙이 이 이름을 노래해요!", true); }
-    scene.mon = null; upd(); await sleep($("autoF").checked ? 700 : 1300);
+    $("vs").innerHTML = `🏆 ${m.n}${nameJ(m.n, "을", "를")} 물리쳤어요! ${opt.bag ? "🎒 가방에 " : ""}경험치 +${xp} · ${G(g)}`; $("vs").className = "vs good";
+    log(`${m.n}${nameJ(m.n, "을", "를")} 물리쳤어요! (경험치 +${xp}, ${G(g)})`, m.boss || m.lv >= 10);
+    if (m.boss) { S.dragon = true; log("🐉 전설의 붉은 용을 물리쳤어요! 온 대륙이 이 이름을 노래해요!", true); sfx("level"); }
+    upd(); render(); await sleep($("autoF").checked ? 700 : 1400);
+    scene.mon = null; FX.mAlpha = 1;
     return true;
   }
-  // 졌을 때: 목숨은 건지지만 금화를 잃고 다쳐요
   S.losses++;
+  if (opt.bag) {
+    S.hp = 1; fx({ joy: -4 }); sfx("bad"); await animate(500, t => { FX.hAlpha = 1 - t * .6; FX.hy = t * 6; }); FX.hy = 0;
+    $("vs").innerHTML = "💫 쓰러졌어요… 지나가던 여행자가 마을까지 데려다주었어요."; $("vs").className = "vs bad";
+    log(`${m.n}에게 져서 쓰러졌어요. 💫`, true, true);
+    upd(); await sleep(1600); scene.mon = null; FX.hAlpha = 1; return false;
+  }
   const lost = Math.floor(S.gold * .2); S.gold -= lost; S.hp = 1; S.injured = 2; fx({ joy: -6 });
+  sfx("bad"); await animate(500, t => { FX.hAlpha = 1 - t * .6; FX.hy = t * 6; }); FX.hy = 0;
   $("vs").innerHTML = `💫 쓰러졌어요… 지나가던 여행자가 마을까지 데려다주었어요. (${G(lost)} 잃음)`; $("vs").className = "vs bad";
-  log(`${m.n}에게 졌어요. 쓰러졌다가 마을로 실려 왔어요. 💫 (${G(lost)} 잃음, 다음 해는 쉬어야 해요)`, true, true);
-  scene.mon = null; upd(); await sleep(1500);
+  log(`${m.n}에게 졌어요. 쓰러졌다가 마을로 실려 왔어요. 💫 (${G(lost)} 잃음, 다음 계절은 쉬어야 해요)`, true, true);
+  upd(); render(); await sleep(1600);
+  scene.mon = null; FX.hAlpha = 1;
   return false;
 }
 
-// =================== 해가 바뀔 때 ===================
-async function endYear(quiet) {
+// =================== 계절·해가 바뀔 때 ===================
+async function endSeason(quiet) {
   if (S.done) return;
-  S.yrs++; S.joySum += S.joy;
-  S.age++; S.year++;
-  if (S.injured) S.injured--;
-  // 회복과 나이
-  S.hp = Math.min(maxHp(), S.hp + Math.round(maxHp() * .5));
-  if (S.age > 50 && chance(.5)) { const k = pick(["str", "agi"]); fx({ [k]: -1 }); }
-  // 자산 수입
+  await checkLevel(); if (S.done) return;
+  S.acts++; S.hp = Math.min(maxHp(), S.hp + Math.round(maxHp() * .25)); if (S.injured) S.injured--;
+  S.q++;
+  if (S.q >= 4) { S.q = 0; await newYear(); if (S.done) return; }
+  if (chance(quiet ? .05 : S.age < 16 ? .12 : .16)) { render(); await seasonEvent(); }
+  if (S.done) return;
+  await checkLevel();
+  render();
+}
+async function newYear() {
+  S.yrs++; S.joySum += S.joy; S.age++; S.year++;
+  if (S.age > 50 && chance(.5)) fx({ [pick(["str", "agi"])]: -1 });
   let inc = 0;
   for (const a of ASSETS) { const n = S.assets[a.id] || 0; if (!n) continue; inc += a.inc() * n; if (a.risk && chance(a.risk)) { S.assets[a.id]--; log(a.lost, true, true); } }
-  if (inc) S.gold += Math.round(inc);
+  if (inc) { S.gold += Math.round(inc); log(`🏦 한 해 동안 자산에서 ${G(Math.round(inc))}이 들어왔어요.`); }
   for (const g in S.perk) { const x = SPEND.find(v => v.id === S.perk[g]); if (x?.yearly) fx(x.yearly); }
   for (const k of S.kids) k.age++;
-  // 행복은 천천히 60 쪽으로
-  S.joy += Math.sign(60 - S.joy);
+  S.joy += Math.sign(60 - S.joy) * 2;
   if (S.age === 16 && !S.cls) { render(); await chooseClass(); }
-  // 사건
-  if (!quiet || chance(.5)) await yearEvent();
-  // 끝?
   const p = S.age < 50 ? 0 : S.age < 60 ? .012 : S.age < 70 ? .035 : S.age < 80 ? .08 : .18;
-  if (S.age >= 100 || chance(p)) return die();
-  render();
-  if (S.log.length !== lastLog) { lastLog = S.log.length; }
+  if (S.age >= 100 || chance(p)) die();
 }
-
 async function chooseClass() {
   const rec = ["str", "agi", "wis"].sort((a, b) => S[b] - S[a])[0];
-  const r = await ask("🎓 성년식: 어떤 길을 걸을까요?", `16살이 되었어요! 모험가 조합에서 길을 정해요. 지금 가장 높은 능력치는 ${statName(rec)}(${S[rec]})이에요.`,
-    Object.entries(CLS).map(([id, c]) => ({ t: `${c.i} ${c.n} — ${statName(c.main)} 중심 · 기술: ${c.sk} (${c.skD})`, v: id })));
-  S.cls = r; S.wep = S.origin.gear ? 1 : 0; S.hp = maxHp(); S.pot += 2;
+  const r = await ask("🎓 성년식: 어떤 길을 걸을까요?", `16살이 되었어요! 모험가 조합에서 1차 직업을 정해요. 지금 가장 높은 능력치는 ${statName(rec)}(${S[rec]})이에요. Lv.10과 Lv.20에 전직 시험을 볼 수 있어요.`,
+    Object.entries(CLS).map(([id, c]) => ({ t: `${c.i} ${c.n} → ${c.t[1]} → ${c.t[2]} · ${statName(c.main)} 중심 · 기술: ${c.sk}`, v: id })));
+  S.cls = r; S.tier = 1; S.wep = S.origin.gear ? 1 : 0; S.hp = maxHp(); S.pot += 2;
   log(`${CLS[r].i} ${j(CLS[r].n, "의", "의")} 길을 걷기로 했어요! 조합에서 ${WNAME[r]}과 물약 2개를 받았어요.`, true);
 }
-
+function nearMon() { const lv = clamp(S.lv + R(-1, 1), 1, 22); return MON.filter(x => !x.boss).reduce((b, x) => Math.abs(x.lv - lv) < Math.abs(b.lv - lv) ? x : b); }
 const EVENTS = [
-  { w: 3, ok: () => S.age >= 6 && S.age < 16, go: async () => { const r = await ask("🧙 떠돌이 마법사", "길에서 만난 마법사가 작은 수수께끼를 냈어요. 맞히면 선물을 준대요!", [{ t: "곰곰이 생각한다 (지혜 굴림)", v: 1 }, { t: "웃으며 지나간다", v: 0 }]); if (r) { const d = R(1, 6) + R(1, 6) + half(S.wis); if (d >= 9) { fx({ wis: 1 }); S.pot++; log(`🧙 마법사의 수수께끼를 맞혔어요! (주사위 합 ${d}) 지혜 +1, 물약을 선물 받았어요.`, true); } else log(`🧙 수수께끼를 못 맞혔어요. (주사위 합 ${d}) 마법사가 껄껄 웃었어요.`); } } },
-  { w: 3, ok: () => S.age >= 4 && S.age < 16, go: async () => { fx({ joy: 5 }); log(pick(["🎆 마을 축제에서 불꽃놀이를 봤어요!", "🐶 떠돌이 강아지와 친구가 되었어요.", "🍎 사과 따기 대회에서 1등을 했어요!"]), true); } },
-  { w: 3, ok: () => S.age >= 16, go: async () => { S.pot++; log("🧪 떠돌이 상인이 물약 하나를 덤으로 줬어요."); } },
-  { w: 2, ok: () => S.age >= 16 && S.gold > 30, go: async () => { const l = Math.floor(S.gold * R(10, 25) / 100); S.gold -= l; log(`🦝 밤사이 도둑이 들어 ${G(l)}을 잃었어요.`, true, true); } },
-  { w: 3, ok: () => S.age >= 18 && S.cls, go: async () => { const r = await ask("🚨 마을에 몬스터가 나타났어요!", "마을 사람들이 도움을 청해요. 함께 싸울까요?", [{ t: "⚔️ 싸운다", v: 1 }, { t: "문을 걸어 잠근다", v: 0 }]); if (r) { const lv = clamp(S.lv + R(-1, 1), 1, 22); const m = MON.filter(x => !x.boss).reduce((b, x) => Math.abs(x.lv - lv) < Math.abs(b.lv - lv) ? x : b); busy = true; $("actBox").classList.add("hidden"); scene.reg = REG.find(x => x.id === m.r); const win = await battle(m); scene.reg = null; busy = false; $("fightBox").classList.add("hidden"); $("actBox").classList.remove("hidden"); if (win) { fx({ fame: 5, joy: 4 }); log("🏅 마을을 지켜 낸 영웅이라며 모두가 고마워했어요!", true); } } else { fx({ joy: -3 }); log("문을 잠그고 숨어 있었어요. 다행히 몬스터는 지나갔어요."); } } },
-  { w: 3, ok: () => S.age >= 20 && S.age <= 40 && !S.married, go: async () => { const nm = pick(PNAMES[S.g ? 0 : 1]); const r = await ask("💞 좋은 사람을 만났어요", `함께 모험하던 ${j(nm, "과", "와")} 마음이 잘 맞아요. 결혼할까요?`, [{ t: "💍 결혼한다 (금화 30)", v: 1 }, { t: "아직은 아니에요", v: 0 }]); if (r) { S.married = nm; S.gold -= 30; fx({ joy: 15 }); log(`💍 ${j(nm, "과", "와")} 결혼했어요! 마을 사람들이 꽃을 뿌려 주었어요.`, true); } } },
-  { w: 3, ok: () => S.married && S.age <= 45 && S.kids.length < 4, go: async () => { const g = R(0, 1), nm = pick(NAMES[g]); S.kids.push({ n: nm, g, age: 0 }); fx({ joy: 12 }); log(`👶 ${g ? "딸" : "아들"} ${nm}${j(nm, "이", "가").slice(nm.length)} 태어났어요!`, true); } },
-  { w: 2, ok: () => S.age >= 16, go: async () => { const k = pick(["str", "agi", "wis"]); fx({ [k]: 1 }); log(`👴 은퇴한 모험가에게 비법을 배워 ${statName(k)}이 1 올랐어요.`, true); } },
-  { w: 2, ok: () => S.age >= 16, go: async () => { const r = await ask("🗺️ 보물 지도", "낡은 보물 지도를 주웠어요. 찾아가 볼까요? (주사위 2개 + 지혜 보정 ≥ 10이면 성공)", [{ t: "찾아간다", v: 1 }, { t: "그냥 둔다", v: 0 }]); if (r) { const d = R(1, 6) + R(1, 6) + half(S.wis); if (d >= 10) { const g = gainGold(R(30, 80) + S.lv * 10); log(`🗺️ 보물을 찾았어요! (주사위 합 ${d}) ${G(g)}`, true); } else { fx({ hp: -5 }); log(`🗺️ 길을 헤매다 돌아왔어요. (주사위 합 ${d})`); } } } },
-  { w: 2, ok: () => S.age >= 30, go: async () => { fx({ hp: -8, joy: -3 }); log("🤧 독한 감기에 걸려 한동안 앓았어요.", false, true); } },
-  { w: 2, ok: () => S.kids.some(k => k.age >= 16), go: async () => { const k = pick(S.kids.filter(k => k.age >= 16)); fx({ joy: 8 }); log(`🎓 ${k.n}${j(k.n, "이", "가").slice(k.n.length)} 모험가 조합에 들어갔어요. 자랑스러워요!`, true); } },
+  { w: 3, ok: () => S.age >= 6 && S.age < 16, go: async () => {
+    const r = await ask("🧙 떠돌이 마법사", "길에서 만난 마법사가 수수께끼를 냈어요. 맞히면 선물을 준대요!", [{ t: "🎲 곰곰이 생각한다 (지혜 굴림)", v: 1 }, { t: "웃으며 지나간다", v: 0 }]); if (!r) return;
+    const d = await rollDlg("🧙 마법사의 수수께끼", "주사위 2개 + 지혜 보정이 9 이상이면 정답!", 2, [["지혜 보정", half(S.wis)]], 9);
+    if (d.ok) { fx({ wis: 1 }); S.pot++; log(`🧙 마법사의 수수께끼를 맞혔어요! (주사위 합 ${d.tot}) 지혜 +1, 물약을 선물 받았어요.`, true); await d.done("지혜 +1 · 물약 +1"); }
+    else { log(`🧙 수수께끼를 못 맞혔어요. (주사위 합 ${d.tot}) 마법사가 껄껄 웃었어요.`); await d.done("마법사가 껄껄 웃으며 사라졌어요."); } } },
+  { w: 3, ok: () => S.age >= 6 && S.age < 16, go: async () => {
+    const d = await rollDlg("🍎 사과 따기 대회", "마을 축제에서 사과 따기 대회가 열렸어요! 주사위 2개 + 민첩 보정이 8 이상이면 우승!", 2, [["민첩 보정", half(S.agi)]], 8);
+    if (d.ok) { fx({ joy: 6, fame: 1 }); gainGold(5); log(`🍎 사과 따기 대회에서 우승했어요! (주사위 합 ${d.tot})`, true); await d.done("행복 +6 · 명성 +1 · 상금 5G"); }
+    else { fx({ joy: 2 }); log(`🍎 사과 따기 대회에 나갔어요. 우승은 못 했지만 재미있었어요. (주사위 합 ${d.tot})`); await d.done("행복 +2"); } } },
+  { w: 3, ok: () => S.age >= 16, go: async () => {
+    const d = await rollDlg("🧪 떠돌이 상인", "물약 장수가 지나가요. 흥정을 해 볼까요? 주사위 2개 + 지혜 보정이 8 이상이면 물약 2개, 아니면 1개를 덤으로 줘요.", 2, [["지혜 보정", half(S.wis)]], 8);
+    const n = d.ok ? 2 : 1; S.pot += n; log(`🧪 떠돌이 상인과 흥정해 물약 ${n}개를 얻었어요. (주사위 합 ${d.tot})`); await d.done(`물약 +${n}`); } },
+  { w: 2, ok: () => S.age >= 16 && S.gold > 30, go: async () => {
+    const d = await rollDlg("🦝 도둑이야!", "밤중에 도둑이 들었어요! 주사위 2개 + 민첩 보정 + 레벨 보정이 11 이상이면 잡을 수 있어요.", 2, [["민첩 보정", half(S.agi)], ["레벨 보정", lvB()]], 11);
+    if (d.ok) { const g = gainGold(10 + S.lv * 2); fx({ fame: 2 }); log(`🦝 도둑을 붙잡았어요! 마을에서 ${G(g)}을 상으로 줬어요. (주사위 합 ${d.tot})`, true); await d.done(`상금 ${G(g)} · 명성 +2`); }
+    else { const l = Math.floor(S.gold * R(10, 20) / 100); S.gold -= l; log(`🦝 도둑을 놓쳐 ${G(l)}을 잃었어요. (주사위 합 ${d.tot})`, true, true); await d.done(`${G(l)}을 잃었어요.`); } } },
+  { w: 3, ok: () => S.age >= 18 && S.cls, go: async () => {
+    const r = await ask("🚨 마을에 몬스터가 나타났어요!", "마을 사람들이 도움을 청해요. 함께 싸울까요?", [{ t: "⚔️ 싸운다", v: 1 }, { t: "문을 걸어 잠근다", v: 0 }]);
+    if (r) {
+      const m = nearMon(); busy = true; $("actBox").classList.add("hidden"); scene.reg = REG.find(x => x.id === m.r);
+      const win = await battle(m); scene.reg = null; $("fightBox").classList.add("hidden"); $("actBox").classList.remove("hidden");
+      if (win) { fx({ fame: 5, joy: 4 }); log("🏅 마을을 지켜 낸 영웅이라며 모두가 고마워했어요!", true); }
+    } else { fx({ joy: -3 }); log("문을 잠그고 숨어 있었어요. 다행히 몬스터는 지나갔어요."); } } },
+  { w: 3, ok: () => S.age >= 20 && S.age <= 40 && !S.married, go: async () => {
+    const nm = pick(PNAMES[S.g ? 0 : 1]);
+    const r = await ask("💞 좋은 사람을 만났어요", `함께 모험하던 ${j(nm, "과", "와")} 마음이 잘 맞아요. 결혼할까요?`, [{ t: "💍 결혼한다 (금화 30)", v: 1 }, { t: "아직은 아니에요", v: 0 }]);
+    if (r) { S.married = nm; S.gold -= 30; fx({ joy: 15 }); log(`💍 ${j(nm, "과", "와")} 결혼했어요! 마을 사람들이 꽃을 뿌려 주었어요.`, true); } } },
+  { w: 2, ok: () => S.married && S.age <= 45 && S.kids.length < 4, go: async () => { const g = R(0, 1), nm = pick(NAMES[g]); S.kids.push({ n: nm, g, age: 0 }); fx({ joy: 12 }); sfx("good"); log(`👶 ${g ? "딸" : "아들"} ${nm}${nameJ(nm, "이", "가")} 태어났어요!`, true); } },
+  { w: 2, ok: () => S.age >= 16, go: async () => {
+    const d = await rollDlg("👴 은퇴한 모험가의 비법", "은퇴한 모험가가 비법을 하나 알려 준대요. 주사위 1개: 1~2 힘, 3~4 민첩, 5~6 지혜", 1, [], null);
+    const k = d.dice[0] <= 2 ? "str" : d.dice[0] <= 4 ? "agi" : "wis"; fx({ [k]: 1 }); sfx("good");
+    log(`👴 은퇴한 모험가에게 비법을 배워 ${statName(k)}이 1 올랐어요.`, true); await d.done(`${statName(k)} +1`); } },
+  { w: 2, ok: () => S.age >= 16, go: async () => {
+    const r = await ask("🗺️ 보물 지도", "낡은 보물 지도를 주웠어요. 찾아가 볼까요? (주사위 2개 + 지혜 보정 ≥ 10이면 성공)", [{ t: "🎲 찾아간다", v: 1 }, { t: "그냥 둔다", v: 0 }]); if (!r) return;
+    const d = await rollDlg("🗺️ 보물 찾기", "지도의 수수께끼를 풀며 길을 찾아요.", 2, [["지혜 보정", half(S.wis)]], 10);
+    if (d.ok) { const g = gainGold(R(20, 50) + S.lv * 6); log(`🗺️ 보물을 찾았어요! (주사위 합 ${d.tot}) ${G(g)}`, true); await d.done(`💰 ${G(g)}`); }
+    else { fx({ hp: -5 }); log(`🗺️ 길을 헤매다 돌아왔어요. (주사위 합 ${d.tot})`); await d.done("HP −5"); } } },
+  { w: 2, ok: () => S.age >= 20, go: async () => {
+    const d = await rollDlg("🤧 독한 감기", "마을에 감기가 돌아요. 주사위 2개 + 힘 보정이 8 이상이면 금방 나아요.", 2, [["힘 보정", half(S.str)]], 8);
+    if (d.ok) { fx({ hp: -2 }); log(`🤧 감기에 걸렸지만 금방 나았어요. (주사위 합 ${d.tot})`); await d.done("HP −2"); }
+    else { fx({ hp: -10, joy: -3 }); log(`🤧 독한 감기로 한동안 앓았어요. (주사위 합 ${d.tot})`, false, true); await d.done("HP −10 · 행복 −3"); } } },
+  { w: 1, ok: () => S.lives < 3 && S.age >= 10, go: async () => {
+    const d = await rollDlg("⛲ 별빛 샘", "숲속에서 반짝이는 샘을 발견했어요. 주사위 1개가 6이면 목숨이 1개 돌아와요!", 1, [], 6);
+    if (d.ok) { S.lives++; log("⛲ 별빛 샘의 물을 마시고 목숨이 1개 돌아왔어요! ❤️", true); await d.done(`목숨 +1 · ${hearts()}`); }
+    else { fx({ hp: 10 }); log("⛲ 별빛 샘의 물을 마셨어요. 몸이 가벼워졌어요."); await d.done("HP +10"); } } },
+  { w: 2, ok: () => S.kids.some(k => k.age >= 16), go: async () => { const k = pick(S.kids.filter(k => k.age >= 16)); fx({ joy: 8 }); log(`🎓 ${k.n}${nameJ(k.n, "이", "가")} 모험가 조합에 들어갔어요. 자랑스러워요!`, true); } },
   { w: 1, ok: () => S.lv >= 18 && !S.dragon, go: async () => { log("🐉 용의 둥지에서 붉은 용이 깨어났다는 소문이 돌아요…", true); } },
-  { w: 2, ok: () => S.fame >= 30, go: async () => { const g = gainGold(40 + S.fame); log(`🏰 이름이 알려져 왕궁에 초대받았어요! 상으로 ${G(g)}을 받았어요.`, true); } }
+  { w: 2, ok: () => S.fame >= 30, go: async () => { const g = gainGold(30 + S.fame); sfx("good"); log(`🏰 이름이 알려져 왕궁에 초대받았어요! 상으로 ${G(g)}을 받았어요.`, true); } }
 ];
-async function yearEvent() {
-  if (!chance(S.age < 6 ? .25 : .4)) return;
+async function seasonEvent() {
   const pool = EVENTS.filter(e => e.ok()); if (!pool.length) return;
   let t = pool.reduce((a, e) => a + e.w, 0) * Math.random();
   for (const e of pool) { t -= e.w; if (t <= 0) { await e.go(); return; } }
 }
-
 function ask(title, body, opts) {
   return new Promise(res => {
     $("dT").textContent = title; $("dP").textContent = body;
-    $("dC").innerHTML = opts.map((o, i) => `<button class="btn${i ? " alt" : ""}" data-i="${i}">${o.t}</button>`).join("");
+    $("dC").innerHTML = opts.map((o, i) => `<button class="btn${i ? " alt" : ""}" data-i="${i}" ${o.dis ? "disabled" : ""}>${o.t}</button>`).join("");
     $("dC").onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; $("dlg").close(); res(opts[+b.dataset.i].v); };
-    $("dlg").showModal();
+    if (!$("dlg").open) $("dlg").showModal();
   });
 }
 $("dlg").addEventListener("cancel", e => e.preventDefault());
@@ -1067,14 +1665,13 @@ function renderShop() {
     rows.push(`<div class="arow"><span class="ai">🛡️</span><span><b>${ARMOR[S.arm].n}</b> (막기 +${ARMOR[S.arm].def})<small>${na ? `다음: ${na.n} +${na.def} · ${G(na.p)}` : "가장 좋은 갑옷이에요!"}</small></span><span class="ab"><button class="btn mini" data-g="arm" ${na && S.gold >= na.p && !busy ? "" : "disabled"}>바꾸기</button></span></div>`);
   } else rows.push(`<div class="note">16살에 길을 고르면 무기와 갑옷을 바꿀 수 있어요.</div>`);
   $("gear").innerHTML = rows.join("");
-  const adult = S.age >= 16;
   $("netT").textContent = `· 순자산 ${G(netWorth())}`;
-  $("alist").innerHTML = adult ? ASSETS.map(a => { const n = S.assets[a.id] || 0, can = S.gold >= a.price && (!a.max || n < a.max) && !busy; return `<div class="arow"><span class="ai">${a.i}</span><span><b>${a.n}</b> ${n ? "× " + n : ""}<small>값 ${G(a.price)}${a.note ? " · " + a.note : a.risk ? "" : ""}${a.id !== "horse" ? ` · 해마다 수입` : ""}</small></span><span class="ab"><button class="btn mini" data-buy="${a.id}" ${can ? "" : "disabled"}>사기</button><button class="btn mini alt" data-sell="${a.id}" ${n && !busy ? "" : "disabled"}>팔기</button></span></div>`; }).join("") : `<div class="note">16살부터 자산을 살 수 있어요.</div>`;
+  $("alist").innerHTML = S.age >= 16 ? ASSETS.map(a => { const n = S.assets[a.id] || 0, can = S.gold >= a.price && (!a.max || n < a.max) && !busy; return `<div class="arow"><span class="ai">${a.i}</span><span><b>${a.n}</b> ${n ? "× " + n : ""}<small>값 ${G(a.price)}${a.note ? " · " + a.note : ""}${a.id !== "horse" ? " · 해마다 수입" : ""}</small></span><span class="ab"><button class="btn mini" data-buy="${a.id}" ${can ? "" : "disabled"}>사기</button><button class="btn mini alt" data-sell="${a.id}" ${n && !busy ? "" : "disabled"}>팔기</button></span></div>`; }).join("") : `<div class="note">16살부터 자산을 살 수 있어요.</div>`;
   const nm = { joy: "행복", hp: "HP", fame: "명성", str: "힘", agi: "민첩", wis: "지혜" };
   const eff = e => Object.entries(e || {}).map(([k, v]) => `${nm[k]} +${v}`).join(" ");
   $("slist").innerHTML = SPEND.filter(x => !x.ok || x.ok() || S.perk[x.group] === x.id).map(x => {
     const own = x.group && S.perk[x.group] === x.id, wait = S.spent[x.id] != null && S.age - S.spent[x.id] < (x.cd ?? 1);
-    const sub = own ? "지금 여기 살아요" : wait ? `${(x.cd ?? 1) - (S.age - S.spent[x.id])}년 뒤에 다시` : `${G(x.price)} · ${x.yearly ? eff(x.yearly) + " /해" : eff(x.eff)}`;
+    const sub = own ? "지금 여기 살아요" : wait ? `${(x.cd ?? 1) - (S.age - S.spent[x.id])}년 뒤에 다시` : `${G(x.price)} · ${x.yearly ? eff(x.yearly) + " /해" : x.effT || eff(x.eff)}`;
     return `<button class="btn alt sp${own ? " own" : ""}" data-sp="${x.id}" ${!own && !wait && !busy && S.gold >= x.price ? "" : "disabled"}><span>${x.i} ${x.n}</span><small>${sub}</small></button>`;
   }).join("");
 }
@@ -1082,7 +1679,7 @@ const netWorth = () => S.gold + ASSETS.reduce((t, a) => t + (S.assets[a.id] || 0
 $("gear").onclick = e => {
   const b = e.target.closest("[data-g]"); if (!b || busy) return;
   if (b.dataset.g === "pot" && S.gold >= 15) { S.gold -= 15; S.pot++; }
-  if (b.dataset.g === "wep") { const n = WEAP[S.wep + 1]; if (n && S.gold >= n.p) { S.gold -= n.p; S.wep++; log(`🗡️ ${n.n} ${WNAME[S.cls]}${j(WNAME[S.cls], "을", "를").slice(WNAME[S.cls].length)} 샀어요. (공격 +${n.atk})`, true); } }
+  if (b.dataset.g === "wep") { const n = WEAP[S.wep + 1]; if (n && S.gold >= n.p) { S.gold -= n.p; S.wep++; log(`🗡️ ${n.n} ${WNAME[S.cls]}${nameJ(WNAME[S.cls], "을", "를")} 샀어요. (공격 +${n.atk})`, true); } }
   if (b.dataset.g === "arm") { const n = ARMOR[S.arm + 1]; if (n && S.gold >= n.p) { S.gold -= n.p; S.arm++; log(`🛡️ ${j(n.n, "을", "를")} 샀어요. (막기 +${n.def})`, true); } }
   render();
 };
@@ -1096,17 +1693,19 @@ $("alist").onclick = e => {
 $("slist").onclick = e => {
   const b = e.target.closest("[data-sp]"); if (!b || busy) return;
   const x = SPEND.find(v => v.id === b.dataset.sp); if (!x || S.gold < x.price) return;
-  S.gold -= x.price; S.spent[x.id] = S.age; if (x.eff) fx(x.eff); if (x.group) S.perk[x.group] = x.id;
+  S.gold -= x.price; S.spent[x.id] = S.age; if (x.eff) fx(x.eff); if (x.group) S.perk[x.group] = x.id; if (x.run) x.run();
   log(`${x.i} ${x.t} (${G(x.price)})`, true); render();
 };
 
 // =================== 삶의 끝 ===================
-function die() {
-  S.done = true; $("toast").classList.add("hidden");
-  const cause = S.age >= 90 ? "아주 오래 살다가 가족들 곁에서 편안히 잠들었어요." : pick(["따뜻한 봄날, 편안히 눈을 감았어요.", "모험 이야기를 들려주다 스르르 잠들어 깨어나지 않았어요.", "병을 앓다가 가족들 곁에서 세상을 떠났어요."]);
+function die(reason) {
+  if (S.done) return;
+  S.done = true; busy = false; $("toast").classList.add("hidden"); if ($("dlg").open) $("dlg").close();
+  const cause = reason === "lives" ? "승급 문제에서 목숨을 모두 잃어, 모험가의 별이 하늘로 돌아갔어요." : S.age >= 90 ? "아주 오래 살다가 가족들 곁에서 편안히 잠들었어요." : pick(["따뜻한 봄날, 편안히 눈을 감았어요.", "모험 이야기를 들려주다 스르르 잠들어 깨어나지 않았어요.", "병을 앓다가 가족들 곁에서 세상을 떠났어요."]);
   log(`${S.age}살, ${cause}`, true);
   let title = "따뜻한 삶을 산 이웃";
   if (S.dragon) title = "🐉 용을 물리친 전설의 영웅";
+  else if (S.tier >= 3) title = `👑 전설의 ${clsName()}`;
   else if (S.lv >= 20) title = "⭐ 대륙 최고의 모험가";
   else if (S.fame >= 60) title = "📯 노래로 전해지는 영웅";
   else if (netWorth() >= 3000) title = "💰 별빛 대륙의 큰 부자";
@@ -1114,39 +1713,43 @@ function die() {
   else if (S.kids.length >= 3) title = "👨‍👩‍👧 큰 가족의 어른";
   else if (S.wins >= 20) title = "⚔️ 마을을 지킨 모험가";
   show("end");
-  scene.reg = REG[0]; scene.mon = null;
+  scene.reg = null; scene.mon = null; FX.hAlpha = 1;
   drawScene($("endCv"), { reg: REG[0], town: true });
   $("endT").textContent = `${S.name}의 ${S.age}년`;
   $("endB").textContent = title;
-  $("endC").textContent = `${cause} ${S.cls ? CLS[S.cls].n + "의 길을 걸었고, " : ""}몬스터 ${S.wins}마리를 물리쳤어요.`;
-  const dex = Object.keys(S.seen).length;
-  $("sum").innerHTML = `<div>최고 레벨<b>Lv.${S.lv}</b></div><div>물리친 몬스터<b>${S.wins}마리</b></div><div>몬스터 도감<b>${dex} / ${MON.length}</b></div><div>평균 행복<b>${S.yrs ? Math.round(S.joySum / S.yrs) : S.joy}</b></div><div>명성<b>${S.fame}</b></div><div>남긴 재산<b>${G(netWorth())}</b></div>`;
+  $("endC").textContent = `${cause} ${S.cls ? clsName() + "(으)로 살았고, " : ""}몬스터 ${S.wins}마리를 물리쳤어요.`;
+  $("sum").innerHTML = `<div>최고 레벨<b>Lv.${S.lv}</b></div><div>남은 목숨<b>${hearts()}</b></div><div>물리친 몬스터<b>${S.wins}마리</b></div><div>몬스터 도감<b>${Object.keys(S.seen).length} / ${MON.length}</b></div><div>평균 행복<b>${S.yrs ? Math.round(S.joySum / S.yrs) : S.joy}</b></div><div>명성<b>${S.fame}</b></div><div>남긴 재산<b>${G(netWorth())}</b></div>`;
   renderHist($("hist2")); renderDex($("dex2"));
+  sfx(reason === "lives" ? "bad" : "heal");
 }
+
+// =================== 안내 ===================
+function openGuide() { $("guide").showModal(); $("guide").scrollTop = 0; }
+$("guideBtn").onclick = openGuide;
+$("guideClose").onclick = () => $("guide").close();
+$("guide").addEventListener("click", e => { if (e.target === $("guide")) $("guide").close(); });
 
 // =================== 시작 ===================
 $("gBtns").onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; setupG = +b.dataset.g; $("gBtns").querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); };
 $("bornBtn").onclick = born;
-$("startBtn").onclick = async () => {
+$("startBtn").onclick = () => {
   show("play"); S.hair = pick(["#6B3E26", "#2B2B2B", "#C98B2B", "#A0522D", "#E8C070"]);
-  // 0~5살은 빠르게 지나가요
   for (let a = 1; a <= 5; a++) { S.age = a; S.year++; if (a === 3) log(pick(["처음으로 혼자 걸어 마을 우물까지 갔어요.", "말을 배우자마자 용 이야기를 해 달라고 졸랐어요."])); if (a === 5) log("다섯 살 생일에 나무 막대기를 선물 받았어요. 모험가 놀이를 시작했어요!", true); }
-  S.age = 6; S.year++; S.yrs = 0; S.joySum = 0;
+  S.age = 6; S.q = 0; S.year++; S.yrs = 0; S.joySum = 0;
   render();
+  if (!guideShown) { guideShown = true; openGuide(); }
 };
 $("againBtn").onclick = () => { $("nameIn").value = ""; show("setup"); drawTitle(); };
 function drawTitle() {
   const cv = $("titleCv"), x = cv.getContext("2d");
   drawScene(cv, { reg: REG[1], hero: false });
   x.imageSmoothingEnabled = false;
-  const pal = { c: "#3F7DE0" };
-  const hs = sprite("hero", pal); x.drawImage(hs, 26, cv.height - 22 - hs.height * 3, hs.width * 3, hs.height * 3);
+  const hs = sprite("hero", { c: "#3F7DE0" }); x.drawImage(hs, 26, cv.height - 22 - hs.height * 3, hs.width * 3, hs.height * 3);
   const gs = gearSpr("sword"); x.drawImage(gs, 26 + 12 * 3, cv.height - 22 - hs.height * 3 + 2 * 3, gs.width * 3, gs.height * 3);
   const ds = sprite("slime"); x.drawImage(ds, cv.width - 20 - ds.width * 3, cv.height - 20 - ds.height * 3, ds.width * 3, ds.height * 3);
   const ws = sprite("wolf"); x.drawImage(ws, cv.width - 84 - ws.width * 2, cv.height - 22 - ws.height * 2, ws.width * 2, ws.height * 2);
 }
 document.fonts?.ready.then(drawTitle); drawTitle();
-// 테스트용: window.__FL
 window.__FL = { get S() { return S; } };
 }
 </script>

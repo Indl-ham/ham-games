@@ -208,6 +208,10 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
 .btn.go{background:var(--acc);color:#fff;font-family:"${t.head}";font-size:1.5rem;padding:12px 22px}
 .btn.alt{background:var(--soft)}
+/* 선택지는 모두 밝게, 고를 수 없는 것은 살짝 붉게 */
+#dC .btn:disabled,.sp:disabled,.arow .btn:disabled,.acts .btn:disabled,.slist .btn:disabled{opacity:1;background:#FCE6E6!important;border-color:#C96A70;color:#9A4048;box-shadow:none}
+#dC .btn:disabled small,.sp:disabled small,.acts .btn:disabled small{color:#9A4048}
+
 #setup h1{font-size:clamp(2.2rem,8.5vw,3.2rem);line-height:1.1;color:${t.titleC || "#fff"};text-shadow:4px 4px 0 var(--acc)}
 #setup .lead{color:${t.leadC || "#E7E2D6"};margin-top:6px}
 .genders{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
@@ -561,14 +565,17 @@ function sellAsset(id) {
   log(`${a.i} ${a.n}${j(a.n, "을", "를").slice(a.n.length)} 팔아 ${cfg.money(got)}${j(cfg.money(got), "을", "를").slice(cfg.money(got).length)} 받았어요.`, true);
   render();
 }
+// 자산 수입의 가장 적은 값과 가장 큰 값 (여러 번 굴려 봐요)
+function incRange(a) { if (!a.inc) return [0, 0]; let lo = Infinity, hi = -Infinity; for (let k = 0; k < 400; k++) { const v = a.inc(S); lo = Math.min(lo, v); hi = Math.max(hi, v); } return [Math.round(lo), Math.round(hi)]; }
 function renderAssets() {
   const box = $("assetBox"); if ((!AS().length && !SP().length) || S.age < 12) { box.hidden = true; return; }
   box.hidden = false; renderSpend();
   const list = AS().filter(a => aCount(a.id) || !a.ok || a.ok(S));
   $("netT").textContent = `· 순자산 ${cfg.money(netWorth())}`;
+  const sgn = v => (v > 0 ? "+" : v < 0 ? "-" : "") + cfg.money(Math.abs(v));
   $("alist").innerHTML = list.map(a => {
-    const n = aCount(a.id), pr = a.price(S), inc = a.inc ? a.inc(S) : 0, canBuy = (!a.ok || a.ok(S)) && (!a.max || n < a.max);
-    return `<div class="arow"><span class="ai">${a.i}</span><span class="an"><b>${a.n}</b> ${n ? `× ${n}` : ""}<small>값 ${cfg.money(pr)}${inc ? ` · 해마다 ${inc > 0 ? "+" : ""}${cfg.money(inc)}` : ""}${a.note ? ` · ${a.note}` : ""}</small></span>
+    const n = aCount(a.id), pr = a.price(S), [lo, hi] = incRange(a), canBuy = (!a.ok || a.ok(S)) && (!a.max || n < a.max);
+    return `<div class="arow"><span class="ai">${a.i}</span><span class="an"><b>${a.n}</b> ${n ? `× ${n}` : ""}<small>값 ${cfg.money(pr)}${hi || lo ? ` · 해마다 ${lo === hi ? sgn(lo) : `${sgn(lo)} ~ ${sgn(hi)}`}` : ""}${a.risk ? ` · 해마다 ${Math.round(a.risk * 100)}% 확률로 잃어요` : ""}${a.note ? ` · ${a.note}` : ""}</small></span>
       <span class="ab"><button class="btn mini" data-buy="${a.id}" ${canBuy ? "" : "disabled"}>사기</button><button class="btn mini alt" data-sell="${a.id}" ${n ? "" : "disabled"}>팔기</button></span></div>`;
   }).join("");
 }

@@ -39,6 +39,10 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
 .btn.go{background:var(--acc);color:#fff;font-family:"Do Hyeon";font-size:1.5rem;padding:12px 22px}
 .btn.alt{background:var(--soft)}
+/* 선택지는 모두 밝게, 고를 수 없는 것은 살짝 붉게 */
+#dC .btn:disabled,.sp:disabled,.arow .btn:disabled,.acts .btn:disabled,.slist .btn:disabled{opacity:1;background:#FCE6E6!important;border-color:#C96A70;color:#9A4048;box-shadow:none}
+#dC .btn:disabled small,.sp:disabled small,.acts .btn:disabled small{color:#9A4048}
+
 
 /* 시작 화면 */
 #setup h1{font-size:clamp(2.4rem,9vw,3.4rem);line-height:1.05;color:#fff;text-shadow:4px 4px 0 var(--acc)}
@@ -1011,10 +1015,10 @@ function graduate() {
 // ---------- 해가 바뀔 때 ----------
 // ---------- 자산 ----------
 const ASSETS = [
-  { id: "dep", i: "🏦", n: "정기 예금", buy: () => 1000, price: () => 1000, inc: () => R(20, 35), note: "1,000만 원씩 · 이자 2~3.5%" },
-  { id: "stock", i: "📈", n: "주식·펀드", buy: () => S.stockP, price: () => S.stockP, inc: () => R(0, 20), note: "값이 크게 오르내려요" },
-  { id: "car", i: "🚗", n: "자동차", buy: () => 3000, price: () => S.carV, inc: () => -150, max: 1, note: "해마다 유지비 150만 원 · 행복 +2, 가족 나들이·급한 일에 도움" },
-  { id: "shopR", i: "🏬", n: "상가 (월세 받기)", buy: () => S.shopP, price: () => S.shopP, inc: () => Math.round(S.shopP * .04), ok: () => S.age >= 30, note: "월세가 들어와요" }
+  { id: "dep", i: "🏦", n: "정기 예금", buy: () => 1000, price: () => 1000, inc: () => R(20, 35), note: "1,000만 원씩 · 해마다 이자 +20만 ~ +35만 원" },
+  { id: "stock", i: "📈", n: "주식·펀드", buy: () => S.stockP, price: () => S.stockP, inc: () => R(0, 20), note: "1주당 해마다 배당 +0 ~ +20만 원 · 값이 해마다 크게 오르내려요" },
+  { id: "car", i: "🚗", n: "자동차", buy: () => 3000, price: () => S.carV, inc: () => -150, max: 1, note: "해마다 유지비 -150만 원 · 해마다 행복 +2 · 값이 해마다 12%씩 내려가요 · 나들이(행복 +5) 같은 좋은 일이 생겨요" },
+  { id: "shopR", i: "🏬", n: "상가 (월세 받기)", buy: () => S.shopP, price: () => S.shopP, inc: () => Math.round(S.shopP * .04), ok: () => S.age >= 30, get note() { return `해마다 월세 수입: 상가 값의 4%${S ? ` (지금 약 +${won(Math.round(S.shopP * .04))})` : ""}`; } }
 ];
 const aN = id => (S.assets || (S.assets = {}))[id] || 0;
 const netWorth = () => S.money + ASSETS.reduce((t, a) => t + aN(a.id) * a.price(), 0) + (S.house ? (S.houseV || housePrice()) - S.loan : 0);

@@ -33,6 +33,10 @@ h1,h2,h3,.ttl{font-family:Gugi,"Gowun Dodum",sans-serif;font-weight:400;letter-s
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.go{background:var(--acc);color:#fff;font-family:Gugi,sans-serif;font-size:1.25rem;padding:12px 28px}
 .btn.alt{background:var(--soft)}
+/* 선택지는 모두 밝게, 고를 수 없는 것은 살짝 붉게 */
+#dC .btn:disabled,.sp:disabled,.arow .btn:disabled,.acts .btn:disabled,.slist .btn:disabled{opacity:1;background:#FCE6E6!important;border-color:#C96A70;color:#9A4048;box-shadow:none}
+#dC .btn:disabled small,.sp:disabled small,.acts .btn:disabled small{color:#9A4048}
+
 .btn.mini{min-height:36px;padding:4px 12px;font-size:.95rem;box-shadow:2px 2px 0 var(--line)}
 .btn[aria-pressed="true"]{background:var(--acc2);outline:3px solid var(--acc);outline-offset:-6px}
 /* 첫 화면 */
@@ -1707,7 +1711,7 @@ async function seasonEvent() {
 function ask(title, body, opts, even) {
   return new Promise(res => {
     $("dT").textContent = title; $("dP").textContent = body;
-    $("dC").innerHTML = opts.map((o, i) => `<button class="btn${i && !even ? " alt" : ""}" data-i="${i}" ${o.dis ? "disabled" : ""}>${o.t}</button>`).join("");
+    $("dC").innerHTML = opts.map((o, i) => `<button class="btn" data-i="${i}" ${o.dis ? "disabled" : ""}>${o.t}</button>`).join("");
     $("dC").onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; $("dlg").close(); res(opts[+b.dataset.i].v); };
     if (!$("dlg").open) $("dlg").showModal();
   });
@@ -1733,7 +1737,7 @@ function renderShop() {
   if (S.age >= 16) { const done = S.betAt === S.acts; rows.push(`<div class="arow"><span class="ai">🎲</span><span><b>광장 주사위 내기</b><small>${done ? "이번 계절에는 이미 했어요" : "상인과 주사위 2개씩 굴려 더 크면 건 돈만큼 벌고, 작으면 잃어요. 같으면 돌려받아요."}</small></span><span class="ab">${[10, 30, 100].map(v => `<button class="btn mini" data-bet="${v}" ${!done && !busy && S.gold >= v ? "" : "disabled"}>${v}</button>`).join(" ")}</span></div>`); }
   $("gear").innerHTML = rows.join("");
   $("netT").textContent = `· 순자산 ${G(netWorth())}`;
-  $("alist").innerHTML = S.age >= 16 ? ASSETS.map(a => { const n = S.assets[a.id] || 0, can = S.gold >= a.price && (!a.max || n < a.max) && !busy; return `<div class="arow"><span class="ai">${a.i}</span><span><b>${a.n}</b> ${n ? "× " + n : ""}<small>값 ${G(a.price)}${a.note ? " · " + a.note : ""}${a.id !== "horse" ? " · 해마다 수입" : ""}</small></span><span class="ab"><button class="btn mini" data-buy="${a.id}" ${can ? "" : "disabled"}>사기</button><button class="btn mini alt" data-sell="${a.id}" ${n && !busy ? "" : "disabled"}>팔기</button></span></div>`; }).join("") : `<div class="note">16살부터 자산을 살 수 있어요.</div>`;
+  $("alist").innerHTML = S.age >= 16 ? ASSETS.map(a => { const n = S.assets[a.id] || 0, can = S.gold >= a.price && (!a.max || n < a.max) && !busy; return `<div class="arow"><span class="ai">${a.i}</span><span><b>${a.n}</b> ${n ? "× " + n : ""}<small>값 ${G(a.price)}${a.note ? " · " + a.note : ""}${(() => { let lo = Infinity, hi = -Infinity; for (let k = 0; k < 400; k++) { const v = a.inc(); lo = Math.min(lo, v); hi = Math.max(hi, v); } return hi || lo ? ` · 해마다 ${lo === hi ? (lo > 0 ? "+" : "") + G(lo) : `${lo < 0 ? "-" + G(-lo) : "+" + G(lo)} ~ +${G(hi)}`}` : ""; })()}${a.risk ? ` · 해마다 ${Math.round(a.risk * 100)}% 확률로 잃어요` : ""}</small></span><span class="ab"><button class="btn mini" data-buy="${a.id}" ${can ? "" : "disabled"}>사기</button><button class="btn mini alt" data-sell="${a.id}" ${n && !busy ? "" : "disabled"}>팔기</button></span></div>`; }).join("") : `<div class="note">16살부터 자산을 살 수 있어요.</div>`;
   const nm = { joy: "행복", hp: "HP", fame: "명성", str: "힘", agi: "민첩", wis: "지혜" };
   const eff = e => Object.entries(e || {}).map(([k, v]) => `${nm[k]} +${v}`).join(" ");
   $("slist").innerHTML = SPEND.filter(x => !x.ok || x.ok() || S.perk[x.group] === x.id).map(x => {

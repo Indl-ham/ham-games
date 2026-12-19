@@ -6,6 +6,7 @@
 - 스타일은 `word-chain/index.html`의 `.back-pill`을 그대로 쓰고, 색은 그 게임의 `--panel`, `--ink`, `--line`, `--acc` 변수를 따른다.
 - 버튼이 제목을 가리지 않도록 첫 화면 위쪽에 여백(약 72px)을 둔다.
 - 구구단·더하기·나눗셈·햄틀의 기존 `.hub-wrap` 버튼은 그대로 둔다.
+- 인생 시뮬레이터(`life/`, `common/lifehist.js`를 쓰는 시뮬)는 예외: 버튼을 `position:absolute`로 두어 스크롤하면 사라지게 하고, 시간 막대(`.timebox`)가 `sticky`로 맨 위에 붙는다.
 
 ## 새 게임 추가
 - 게임마다 폴더 하나(`이름/index.html`), 첫 화면 `index.html`의 `GAMES` 배열과 README에 한 줄씩 추가.

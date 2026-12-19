@@ -153,7 +153,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const won = n => n.toLocaleString("ko-KR") + "원";
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 /* [그림, 일, 수입이면 1, 금액 범위(최소, 최대, 단위)] — 직접 지은 생활 장면 */
 const EV = [
   ["👵", "할머니께서 용돈을 주셨어요.", 1, [2000, 5000, 1000]],

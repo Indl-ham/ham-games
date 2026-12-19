@@ -160,7 +160,7 @@ button:disabled{opacity:.4;cursor:default}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#16956A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 const SEASONS = ["봄", "여름", "가을", "겨울"];
 const RANGE = { G: [300, 900, 1000], R: [20, 100, 160], F: [4, 20, 32] };
 const SP = { G: { k: "풀", ic: "🌿", c: "var(--grass)" }, R: { k: "토끼", ic: "🐇", c: "var(--rabbit)" }, F: { k: "여우", ic: "🦊", c: "var(--fox)" } };

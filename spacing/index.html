@@ -143,7 +143,7 @@ button:disabled{opacity:.4;cursor:default}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 /* 띄어쓰기가 하나로 정해진 문장만 고른다 (붙여 써도 되는 보조 용언 같은 것은 빼 둠). [문장, 도움말] */
 const LV = [
   { name: "기초", desc: "낱말과 낱말 사이 띄어 쓰기 (1~3학년)", S: [

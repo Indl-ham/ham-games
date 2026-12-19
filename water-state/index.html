@@ -148,7 +148,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 /* 상태: s 고체(얼음), l 액체(물), g 기체(수증기) */
 const ST = { s: { x: 120, y: 330, n: "얼음", sub: "고체" }, l: { x: 480, y: 330, n: "물", sub: "액체" }, g: { x: 300, y: 92, n: "수증기", sub: "기체" } };
 /* 화살표: 시작→끝, 경로, 이름, 열 */

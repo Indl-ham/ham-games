@@ -134,7 +134,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 const ig = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? "이" : "가";
 const eun = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? "은" : "는";
 const DIRS = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];

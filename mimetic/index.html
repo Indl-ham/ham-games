@@ -185,7 +185,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#FF7A6E", "#7FB2FF", "#F2B84B", "#C59BFF", "#6FD69A", "#FF8BC4"];
+const COLORS = ["#FF8A5B", "#3CC79A", "#F0E442", "#B9A3FF", "#E59AC6", "#EDEDED"];
 /* [말, 0 소리 / 1 모양, 배우, 움직임, 문장, 효과음] */
 const W = [
   ["멍멍", 0, "🐶", "bark", "강아지가 ___ 짖어요."],

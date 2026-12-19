@@ -161,7 +161,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 const PLACES = [
   ["school", "🏫", "학교"], ["hospital", "🏥", "병원"], ["bank", "🏦", "은행"], ["library", "📚", "도서관"],
   ["park", "🌳", "공원"], ["bakery", "🥐", "빵집"], ["post office", "📮", "우체국"], ["museum", "🏛️", "박물관"],

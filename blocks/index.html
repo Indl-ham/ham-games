@@ -153,7 +153,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 const N = 3; // 바닥판 3×3. h[r][c], r=0 뒤 ~ 2 앞, c=0 왼쪽 ~ 2 오른쪽
 const LEVELS = [
   { name: "쉬움", max: 2, cells: [3, 5], desc: "2층까지, 쌓기나무 적게" },

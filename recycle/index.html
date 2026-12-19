@@ -145,7 +145,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 const BINS = [
   { id: "paper", n: "종이", ic: "📄", c: "#2F74C0", tip: "물기 없이 펴서 묶어요. 상자는 테이프를 떼요." },
   { id: "plastic", n: "플라스틱", ic: "🧴", c: "#E58A1F", tip: "내용물을 비우고 헹궈요. 라벨은 떼요." },

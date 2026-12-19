@@ -134,7 +134,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
-const COLORS = ["#FF6B5E", "#5B9BFF", "#FFC23F", "#B48CFF", "#53D392", "#FF7FC4"];
+const COLORS = ["#FF8A5B", "#3CC79A", "#F0E442", "#B9A3FF", "#E59AC6", "#EDEDED"];
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
 const LEVELS = [
   { name: "자연수", desc: "0~100, 0~1000 사이의 수" },

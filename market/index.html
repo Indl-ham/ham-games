@@ -196,7 +196,7 @@ aside h2{margin:0 0 10px;font-size:24px}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const won = n => n.toLocaleString("ko-KR") + "원";
-const COLORS = ["#e0533a", "#2f7fd8", "#1f9d57", "#9056d6", "#d98c0b", "#d9438a"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 
 const ICON = {
   rice: `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 18h28l6 36a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" fill="#e9d3a6" stroke="#9c7a3c" stroke-width="2.5"/><path d="M20 18c2-6 22-6 24 0" fill="#f6ead0" stroke="#9c7a3c" stroke-width="2.5"/><path d="M20 22h24" stroke="#9c7a3c" stroke-width="3"/><text x="32" y="46" text-anchor="middle" font-family="Jua" font-size="15" fill="#7a5a22">쌀</text></svg>`,

@@ -128,7 +128,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#FF7A6E", "#7FB2FF", "#F2C14B", "#C59BFF", "#6FD69A", "#FF8BC4"];
+const COLORS = ["#FF8A5B", "#3CC79A", "#F0E442", "#B9A3FF", "#E59AC6", "#EDEDED"];
 const POOL = "🧸 🎈 📚 🕯️ ⏰ 🔑 🎩 🪀 🧩 🎲 🪁 🎺 🎻 🥁 🧭 🔭 💎 👑 🪙 🧦 🧤 🧣 🎒 🕶️ 🌂 🪴 🌵 🫖 🍯 🥨 🍩 🧁 🍓 🍋 🐚 🪶 🦋 🐞 ⚓ 🏮 🧲 🔔 🎀 🪆 📷 🍄 🌻 🐢".split(" ");
 const MODES = [["사라진 물건", "커튼이 걷히면 물건 하나가 없어져 있어요. 무엇이 사라졌는지 골라요."], ["새로 온 물건", "물건 하나가 다른 물건으로 바뀌어 있어요. 새로 온 물건을 선반에서 찾아 눌러요."], ["둘이 사라졌다!", "물건 두 개가 없어져요. 두 개를 모두 골라야 해요. (하나에 1점)"]];
 const SIZES = { 6: [3, 2], 9: [3, 3], 12: [4, 3] };

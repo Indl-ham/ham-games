@@ -157,7 +157,7 @@ const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const won = n => n.toLocaleString("ko-KR") + "원";
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 const DEN = [10000, 5000, 1000, 500, 100, 50, 10];
 const money = v => v >= 1000 ? `<span class="m bill b${v}">${v.toLocaleString("ko-KR")}</span>` : `<span class="m coin c${v}">${v}</span>`;
 const GOODS = [["연필", "✏️"], ["지우개", "🧽"], ["공책", "📒"], ["가위", "✂️"], ["풀", "🧴"], ["색연필", "🖍️"], ["자", "📏"], ["클립", "📎"], ["압정", "📌"], ["스케치북", "🎨"], ["필통", "👝"], ["리본", "🎀"], ["스티커", "⭐"], ["노트", "📓"], ["책", "📘"], ["계산기", "🧮"], ["사탕", "🍬"], ["풍선", "🎈"]];

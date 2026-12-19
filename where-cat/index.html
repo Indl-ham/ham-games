@@ -141,7 +141,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 /* 자리: prep, obj, 고양이 발 위치(x,y), 크기, 그리는 층(back: 가구 뒤, mid: 바구니 안, front: 가구 앞), 자세 */
 const SPOTS = [
   { id: "onBed", prep: "on", obj: "bed", x: 205, y: 262, s: 1, layer: "front", lv: 0, ko: "침대 위에" },

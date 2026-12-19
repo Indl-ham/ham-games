@@ -133,7 +133,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 /* 봄·가을 무렵 우리나라의 해: 6시 동쪽에서 떠서 12시 남쪽 약 53°, 18시 서쪽으로 짐 (단순화) */
 const sunAt = t => ({ az: 90 + (t - 6) / 12 * 180, alt: 53 * Math.sin(Math.PI * (t - 6) / 12) });
 const timeTxt = t => { const h = Math.floor(t), m = Math.round((t - h) * 60); const ap = h < 12 ? "오전" : h === 12 ? "낮" : "오후"; const hh = h > 12 ? h - 12 : h; return `${ap} ${hh}시${m ? ` ${m}분` : ""}`; };

@@ -178,7 +178,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#F2A007", "#7A4FD0", "#1B9C5A", "#E0529C"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 const SUBJ = {
   수학: { c: "#5B9BD5", fill: "#D7E8F7", ch: "수" },
   국어: { c: "#E07A9A", fill: "#F8DCE5", ch: "국" },

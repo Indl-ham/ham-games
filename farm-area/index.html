@@ -152,12 +152,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 /* 모둠마다 작물 색과 밭 무늬 */
 const CROPS = [
-  { ic: "🍓", c: "#C9372C", fc: "#E8786E", pat: "radial-gradient(circle at 50% 50%,#B3261C 18%,transparent 20%)" },
-  { ic: "🌽", c: "#B07D00", fc: "#F2C94C", pat: "repeating-linear-gradient(90deg,#D9A81E 0 3px,transparent 3px 9px)" },
-  { ic: "🥬", c: "#2E7D32", fc: "#7CC26C", pat: "radial-gradient(circle at 30% 30%,#4E9A3A 22%,transparent 24%),radial-gradient(circle at 70% 70%,#4E9A3A 22%,transparent 24%)" },
-  { ic: "🍇", c: "#6A3FB5", fc: "#A88BE0", pat: "repeating-linear-gradient(45deg,#7E58C9 0 3px,transparent 3px 9px)" },
-  { ic: "🥕", c: "#C25A00", fc: "#F59A45", pat: "repeating-linear-gradient(0deg,#D9711C 0 3px,transparent 3px 9px)" },
-  { ic: "🫐", c: "#2F5FB5", fc: "#7FA6E8", pat: "radial-gradient(circle at 50% 50%,#2F5FB5 22%,transparent 24%)" },
+  { ic: "🫐", c: "#0072B2", fc: "#7FB8DE", pat: "radial-gradient(circle at 50% 50%,#0072B2 18%,transparent 20%)" },
+  { ic: "🥕", c: "#D55E00", fc: "#F0A675", pat: "repeating-linear-gradient(90deg,#D55E00 0 3px,transparent 3px 9px)" },
+  { ic: "🥬", c: "#009E73", fc: "#6FCDAF", pat: "radial-gradient(circle at 30% 30%,#009E73 22%,transparent 24%),radial-gradient(circle at 70% 70%,#009E73 22%,transparent 24%)" },
+  { ic: "🍇", c: "#CC79A7", fc: "#E6B8D2", pat: "repeating-linear-gradient(45deg,#CC79A7 0 3px,transparent 3px 9px)" },
+  { ic: "🍆", c: "#332288", fc: "#9A90CF", pat: "repeating-linear-gradient(0deg,#332288 0 3px,transparent 3px 9px)" },
+  { ic: "🍓", c: "#882255", fc: "#C98AA8", pat: "radial-gradient(circle at 50% 50%,#882255 22%,transparent 24%)" },
 ];
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 

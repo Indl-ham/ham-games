@@ -149,7 +149,7 @@ button:disabled{opacity:.5;cursor:default}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rnd = n => Math.floor(Math.random() * n);
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 const TILE = ["#FBF9F5", "#2D4FA8", "#E3A21F", "#C8553D", "#2E8B6E"];
 const LEVELS = [["세로 대칭축", "가운데 세로 점선을 접는 선으로 생각하고, 오른쪽을 왼쪽과 똑같이 마주 보게 놓아요."], ["가로 대칭축", "가운데 가로 점선을 기준으로 아래쪽을 위쪽과 마주 보게 놓아요."], ["점대칭", "가운데 점을 중심으로 180° 돌렸을 때 겹치도록 오른쪽 절반을 놓아요."], ["섞어서", "세 가지 대칭이 번갈아 나와요."]];
 /* 종류: v 세로축, h 가로축, p 점대칭 */

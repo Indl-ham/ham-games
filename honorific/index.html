@@ -146,7 +146,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 /* [잘못|바름|헷갈리는 말,…] 묶음 하나가 고칠 곳 하나. lv 0 한 곳, 1 두 곳, 2 사물을 높이는 잘못 */
 const ITEMS = [
   [0, "할아버지께", "할아버지께서 [밥을|진지를|밥님을,진지님을] 드세요."],

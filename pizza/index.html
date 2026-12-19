@@ -161,7 +161,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const COLORS = ["#D7352B", "#2F6FDB", "#D98A00", "#7A4FD0", "#16956A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
 const GUESTS = ["🐻 곰 손님", "🐰 토끼 손님", "🐱 고양이 손님", "🐶 강아지 손님", "🐼 판다 손님", "🦊 여우 손님", "🐨 코알라 손님", "🐧 펭귄 손님", "🦁 사자 손님", "🐸 개구리 손님"];
 const LV = [

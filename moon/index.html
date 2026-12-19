@@ -149,7 +149,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const COLORS = ["#FF7B73", "#6FA8FF", "#FFC857", "#B89BFF", "#5BD69A", "#FF8FC7"];
+const COLORS = ["#FF8A5B", "#3CC79A", "#F0E442", "#B9A3FF", "#E59AC6", "#EDEDED"];
 /* 다섯 가지 달. p는 위상(0 삭, 0.5 보름) */
 const MOONS = [
   { id: 0, name: "초승달", p: .1, day: "음력 2~3일", when: "해가 진 뒤", dir: "서쪽", az: 250, alt: 18 },

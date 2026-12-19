@@ -149,7 +149,7 @@ button:disabled{opacity:.45;cursor:default}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rnd = n => Math.floor(Math.random() * n);
-const COLORS = ["#E0453B", "#2F6FDB", "#D98A00", "#7A4FD0", "#14965A", "#D6418A"];
+const COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#332288", "#882255"];
 const LEVELS = [
   { name: "자세한 각도기", desc: "1° 눈금과 10°마다 숫자가 있어요. 정확히 재 봐요.", tol: [2, 5, 10] },
   { name: "눈금 없이 어림", desc: "바닥선만 있어요. 눈으로 어림해요.", tol: [6, 12, 20] },

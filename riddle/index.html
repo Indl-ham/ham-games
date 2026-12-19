@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>수수께끼</title>
-<meta name="claude:search" content="초등학생용 우리말 수수께끼 맞히기 게임입니다. 날짜마다 바뀌는 오늘의 수수께끼 5문제와 끝없이 나오는 무제한 모드가 있고, 막히면 글자 수와 초성 힌트를 열어 볼 수 있습니다. 동물, 자연, 물건, 음식, 직업에 관한 문제를 보랏빛 카드에 크게 보여 주는 퀴즈 화면입니다.">
+<title>수수께끼·넌센스·스무고개</title>
+<meta name="claude:search" content="초등학생용 우리말 수수께끼 맞히기 게임입니다. 수수께끼, 말장난 넌센스 퀴즈, 예·아니요 질문으로 답을 좁혀 가는 스무고개 세 가지 놀이가 있고, 막히면 글자 수와 초성 힌트를 열어 볼 수 있습니다. 동물, 자연, 물건, 음식, 직업에 관한 문제를 보랏빛 카드에 크게 보여 주는 퀴즈 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -73,6 +73,26 @@ form button{font-size:22px}
 .summary{margin-top:14px;text-align:center;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:18px}
 .summary h2{margin:0 0 6px;font-size:28px}
 .summary p{margin:0;color:var(--muted)}
+.goges{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:16px 0 4px}
+.goges i{width:22px;height:22px;border-radius:50%;background:var(--acc);display:block}
+.goges i.used{background:var(--line)}
+.tw h3{font-family:Jua,sans-serif;font-weight:400;margin:16px 0 8px;font-size:20px}
+.tw h3 small{font-size:14px;color:var(--muted)}
+.qs{display:flex;flex-wrap:wrap;gap:6px}
+.qs button{font-size:16px;min-height:40px;padding:6px 12px}
+.qs button.y,.qs button.n{opacity:1}
+.qs button.y{background:#dff5e7;border-color:var(--ok);color:#13623a}
+.qs button.n{background:#fde4e1;border-color:var(--bad);color:#8f2219}
+.tlog{margin-top:10px;font-size:16px;color:var(--muted)}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.cands button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:15px;padding:6px 4px}
+.cands button b{font-size:28px;font-weight:400;line-height:1.1}
+.cands button.out{opacity:.25}
+.cands button.wrong{text-decoration:line-through;opacity:.3}
+.cands button.hit{background:var(--ok);border-color:var(--ok);color:#fff}
+#twMsg{min-height:30px;text-align:center;font-size:20px;margin-top:12px;font-family:Jua,sans-serif}
+#twMsg.ok{color:var(--ok)}#twMsg.bad{color:var(--bad)}
+.why{display:block;font-family:"Gowun Dodum",sans-serif;font-size:16px;color:var(--muted);margin-top:4px}
 .help{margin-top:16px;color:var(--muted);font-size:15px;text-align:center}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
 .back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
@@ -83,23 +103,14 @@ form button{font-size:22px}
 </head>
 <body>
 <a class="back-pill" href="../">← 게임 모음</a>
-<div class="band"><div class="in"><h1>수수께끼</h1></div></div>
+<div class="band"><div class="in"><h1>수수께끼 놀이</h1></div></div>
 <main>
   <div class="tabs" role="tablist">
-    <button role="tab" id="tabDay" aria-selected="true">오늘의 수수께끼</button>
-    <button role="tab" id="tabFree" aria-selected="false">무제한</button>
+    <button role="tab" id="tabRid" aria-selected="true">수수께끼</button>
+    <button role="tab" id="tabNon" aria-selected="false">넌센스</button>
+    <button role="tab" id="tabTw" aria-selected="false">스무고개</button>
   </div>
-
-  <div id="dayBar">
-    <div class="bar">
-      <button id="prevDay" aria-label="전날 문제">◀</button>
-      <span class="date" id="dateLbl"></span>
-      <button id="nextDay" aria-label="다음 날 문제">▶</button>
-      <button id="todayBtn">오늘</button>
-    </div>
-    <div class="dots" id="dots"></div>
-  </div>
-  <div class="stats" id="freeStats" hidden></div>
+  <div class="stats" id="freeStats"></div>
 
   <section class="card" id="card">
     <div class="q">
@@ -119,8 +130,21 @@ form button{font-size:22px}
     <div id="msg" role="status"></div>
     <div class="after" id="after"></div>
   </section>
-  <div class="summary" id="summary" hidden></div>
-  <p class="help">힌트 없이 맞히면 3점, 힌트를 하나 볼 때마다 1점씩 줄어요. 오늘의 수수께끼는 날마다 새 문제 5개가 나와요.</p>
+  <section class="card tw" id="tw" hidden>
+    <div class="q">
+      <svg class="mark" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#ffcc2e"/><path d="M14 64 L32 34 L44 50 L54 30 L72 64Z" fill="#5b3fd1"/></svg>
+      <div><div class="num">스무고개</div><p class="text" style="font-size:clamp(20px,3.6vw,26px)">제가 무엇 하나를 떠올렸어요. 질문을 골라 물어보고, 알 것 같으면 아래 카드에서 골라 맞혀 보세요!</p></div>
+    </div>
+    <div class="goges" id="goges"></div>
+    <h3>물어볼 질문</h3>
+    <div class="qs" id="twQs"></div>
+    <div id="twLog" class="tlog"></div>
+    <h3>정답 카드 <small>(답과 맞지 않는 카드는 흐려져요)</small></h3>
+    <div class="cands" id="twCands"></div>
+    <div id="twMsg" role="status"></div>
+    <div class="after" id="twAfter"></div>
+  </section>
+  <p class="help" id="help"></p>
 </main>
 <script>
 {
@@ -224,11 +248,6 @@ const R = [
 ["편지와 소포를 집까지 배달해 주는 사람은?", "집배원", "우체부"],
 ["논밭에서 곡식과 채소를 기르는 사람은?", "농부"],
 ["밀가루 반죽으로 맛있는 빵을 굽는 사람은?", "제빵사"],
-["먹으면 먹을수록 늘어나는데, 1년에 한 번씩만 먹는 것은?", "나이"],
-["세상에서 가장 큰 코는?", "멕시코"],
-["왕이 넘어지면 무엇이 될까요?", "킹콩"],
-["물고기 가운데 학교를 가장 오래 다닌 물고기는?", "고등어"],
-["아홉 명의 아이를 세 글자로 하면?", "아이구"],
 ["쌀로 지어서 날마다 먹는 것은?", "밥"],
 ["가마솥처럼 생긴 산꼭대기에서 불을 뿜는 산은?", "화산"],
 ["빙글빙글 돌며 바람의 힘으로 곡식을 빻거나 전기를 만드는 것은?", "풍차"],
@@ -241,121 +260,126 @@ const R = [
 ["바닷가 모래밭에 밀려왔다 밀려가는 것은?", "파도"],
 ["사막에서 자라고 온몸에 가시가 있는 식물은?", "선인장"],
 ["공부할 때 책을 펴 놓는 상, 다리가 넷이에요.", "책상"],
-["바지를 입을 때 들어가는 곳은 하나인데, 나오는 곳은 둘인 것은?", "바지"],
 ];
 
+/* 넌센스: [문제, 풀이, 정답...] */
+const N = [
+["세상에서 가장 큰 코는?", "나라 이름 ‘멕시코’ 끝에 코가 붙어 있어요.", "멕시코"],
+["왕이 ‘콩’ 하고 넘어지면?", "왕은 영어로 킹, 넘어지는 소리 콩!", "킹콩"],
+["학교를 가장 오래 다닌 물고기는?", "고등학교까지 다닌 물고기, 고등+어!", "고등어"],
+["아홉 명의 아이를 세 글자로 하면?", "아이가 아홉(9) 명이면 아이구!", "아이구"],
+["먹으면 먹을수록 늘어나는데, 1년에 한 번씩만 먹는 것은?", "‘나이를 먹는다’고 하지요.", "나이"],
+["들어가는 구멍은 하나, 나오는 구멍은 둘인 옷은?", "허리로 들어가서 두 다리로 나와요.", "바지"],
+["소가 웃으면 나는 소리는?", "소는 한자로 우(牛), 그래서 우하하!", "우하하"],
+["세상에서 가장 빨리 먹는 떡은?", "급하게 서두르는 모양, 헐레벌떡!", "헐레벌떡"],
+["깨가 죽으면 무엇이 될까요?", "죽은 깨 → 주근깨!", "주근깨"],
+["세상에서 가장 쉬운 숫자는?", "십구만 → ‘쉽구만’!", "십구만", "19만", "190000"],
+["진짜 문제투성이인 종이는?", "문제가 잔뜩 적혀 있으니까요.", "시험지"],
+["비가 오면 가장 신나는 장사꾼은?", "갑자기 비가 오면 우산이 잘 팔려요.", "우산장수", "우산장사", "우산가게"],
+["‘미소’의 반대말은?", "미시오의 반대는 당기시오, 미소의 반대는 당기소!", "당기소"],
+["반성문을 영어로 하면?", "반성문은 글로 쓰는 벌, 글로벌!", "글로벌"],
+["다리가 넷이지만 한 걸음도 못 걷는 것은?", "책상과 의자는 다리가 넷이에요.", "책상", "의자", "식탁"],
+["머리는 있는데 생각을 못 하는 것은?", "망치로 머리를 탕탕 맞는 못!", "못"],
+["이는 많은데 아무것도 씹지 못하는 것은?", "빗과 톱에는 이(날)가 많아요.", "빗", "톱", "머리빗"],
+["날개도 없는데 멀리멀리 날아가는 것은?", "소문은 순식간에 퍼져 나가요.", "소문", "냄새", "시간"],
+["발이 없는데 천 리를 가는 것은?", "‘발 없는 말이 천 리 간다’는 속담이 있어요.", "말"],
+["깨뜨려야 먹을 수 있는 것은?", "껍데기를 톡 깨야 먹지요.", "달걀", "계란", "알"],
+["내 것인데 남들이 더 많이 쓰는 것은?", "친구들이 내 이름을 불러 주잖아요.", "이름"],
+["앞으로 읽어도 거꾸로 읽어도 똑같은 빨간 채소는?", "토-마-토, 거꾸로 해도 토마토!", "토마토"],
+["앞으로 읽어도 거꾸로 읽어도 똑같은 새는?", "기-러-기, 거꾸로 해도 기러기!", "기러기"],
+["세상에서 가장 큰 상은?", "온 세상이 하나의 상!", "세상"],
+["사과가 웃으면?", "풋! 하고 웃으니 풋사과!", "풋사과"],
+["딸기가 회사에서 잘리면?", "딸기가 실업 → 딸기시럽!", "딸기시럽"],
+["바나나가 발로 차면?", "차는 것은 영어로 킥, 바나나킥!", "바나나킥"],
+["세상에서 가장 뜨거운 과일은?", "온도가 천 도나 되는 천도복숭아!", "천도복숭아"],
+["왕이 궁에 들어가기 싫을 때 하는 말은?", "궁 소리가 계속 나요, 궁시렁궁시렁!", "궁시렁궁시렁", "궁시렁"],
+["세 사람만 마실 수 있는 차는?", "세 사람 → 인(人)이 셋(삼), 인삼차!", "인삼차"],
+["물은 물인데 마실 수 없는 물은?", "이름 끝에 ‘물’이 붙었을 뿐이에요.", "선물", "괴물", "건물", "동물", "보물", "식물", "고물", "생물"],
+["불은 불인데 덮고 자는 불은?", "이불은 뜨겁지 않아요.", "이불"],
+["손은 손인데 가게에 찾아오는 손은?", "가게에 오는 손님!", "손님"],
+["공은 공인데 찰 수 없는 공은?", "공주를 찰 수는 없지요!", "공주", "공부", "공기", "성공"],
+["신은 신인데 발에 신을 수 없는 신은?", "무서운 귀신은 신발이 아니에요.", "귀신"],
+["감은 감인데 먹을 수 없는 감은?", "이름에 ‘감’이 들어 있을 뿐이에요.", "물감", "장난감", "감기", "영감", "옷감", "느낌"],
+["개는 개인데 멍멍 짖지 않는 개는?", "끝에 ‘개’가 붙은 말들이에요.", "무지개", "안개", "지우개", "베개", "덮개", "날개", "조개"],
+["탕은 탕인데 목욕은 못 하고 달콤한 탕은?", "입에 넣고 굴려 먹는 사탕!", "사탕"],
+["문은 문인데 열고 들어갈 수 없는 문은?", "신문을 열고 들어가는 사람은 없어요.", "신문", "질문", "소문", "주문"],
+["비는 비인데 하늘하늘 날아다니는 비는?", "꽃 사이를 날아다니는 나비!", "나비", "제비"],
+["차는 차인데 탈 수 없고 마시는 차는?", "녹차나 보리차는 마시는 차예요.", "녹차", "보리차", "유자차", "홍차", "인삼차", "옥수수차"],
+["발은 발인데 걸을 수 없는 발은?", "기차가 떠나는 출발!", "출발", "꽃다발", "반발"],
+["눈은 눈인데 볼 수 없는 눈은?", "하늘에서 내리는 눈, 태풍의 눈도 있지요.", "태풍", "함박눈", "첫눈", "눈사람"],
+["길은 길인데 걸을 수 없는 길은?", "타오르는 불길은 걸을 수 없어요.", "불길", "물길", "눈길"],
+["병은 병인데 아프지 않은 병은?", "물을 담는 물병!", "물병", "꽃병", "유리병", "병아리"],
+["말은 말인데 탈 수 없는 말은?", "발에 신는 양말!", "양말", "거짓말", "혼잣말", "끝말", "존댓말"],
+["밤에만 일하는 날씨는?", "깜깜한 밤에 내려앉는 밤안개!", "밤안개", "안개"],
+["누구나 들고 다니지만 무게가 없는 것은?", "내 그림자는 늘 따라다니지만 무게가 없어요.", "그림자"],
+];
+/* 스무고개: 질문과 정답 카드 (y: ‘예’인 질문들) */
+const TQ = [
+ ["liv","살아 있는 생물인가요?"],["ani","동물인가요?"],["pla","땅에 뿌리를 내리고 자라나요?"],["eat","먹는 음식이나 과일·채소인가요?"],
+ ["leg","다리가 네 개인가요?"],["fly","하늘을 날 수 있나요?"],["wat","물속이나 물 위에서 지내나요?"],["fur","털이 복슬복슬한가요?"],
+ ["big","사람보다 훨씬 큰가요?"],["sky","하늘 높이 떠 있나요?"],["ins","집 안에 두고 쓰나요?"],["cls","공부할 때 쓰나요?"],
+ ["ele","전기가 있어야 움직이나요?"],["ride","사람이 타는 것인가요?"],["whe","바퀴가 있나요?"],["wear","몸에 입거나 신거나 쓰나요?"],
+ ["sweet","단맛이 나나요?"],["cold","차갑나요?"],["red","주로 빨간색인가요?"],["yel","주로 노란색인가요?"],
+ ["grn","주로 초록색인가요?"],["round","동그란 모양인가요?"],["peel","껍질을 벗기고 먹나요?"],["pet","집에서 기르기도 하나요?"],
+ ["bark","‘멍멍’ 하고 짖나요?"],["ear","귀가 길쭉한가요?"],["bug","곤충인가요?"],["paper","종이로 만들었나요?"],["scr","화면이 있나요?"],["head","머리에 쓰나요?"]];
+const TA = [
+ ["강아지","🐶","liv ani leg fur pet bark"],["고양이","🐱","liv ani leg fur pet"],["토끼","🐰","liv ani leg fur pet ear"],["곰","🐻","liv ani leg fur big"],
+ ["코끼리","🐘","liv ani leg big"],["기린","🦒","liv ani leg big yel"],["참새","🐦","liv ani fly"],["나비","🦋","liv ani fly bug"],
+ ["고래","🐳","liv ani wat big"],["금붕어","🐟","liv ani wat pet"],["문어","🐙","liv ani wat"],["병아리","🐥","liv ani yel fur pet"],
+ ["민들레","🌼","liv pla yel"],["나무","🌳","liv pla big grn"],["장미","🌹","liv pla red"],["선인장","🌵","liv pla grn"],
+ ["사과","🍎","eat red round sweet"],["바나나","🍌","eat yel sweet peel"],["수박","🍉","eat grn round sweet"],["귤","🍊","eat round sweet peel"],
+ ["딸기","🍓","eat red sweet"],["당근","🥕","eat"],["아이스크림","🍦","eat sweet cold"],["옥수수","🌽","eat yel peel"],
+ ["연필","✏️","cls"],["가위","✂️","cls ins"],["책","📕","cls ins paper"],["냉장고","🧊","ins ele big cold"],
+ ["텔레비전","📺","ins ele scr"],["선풍기","🌀","ins ele"],["신발","👟","wear"],["모자","🧢","wear head"],
+ ["자전거","🚲","ride whe"],["버스","🚌","ride whe big"],["비행기","✈️","ride whe big fly"],["배","🚢","ride wat big"],
+ ["해","☀️","sky round big"],["구름","☁️","sky big"],["눈사람","⛄","cold"],["축구공","⚽","round"]];
+const TY = TA.map(t => new Set(t[2].split(" ")));
 const $ = id => document.getElementById(id);
 const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const cho = w => [...w].map(c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; });
 const norm = s => s.replace(/[\s.!?~]/g, "");
-
-/* 날짜별 문제: 고정된 순서로 섞은 뒤 하루에 5개씩 */
-function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const ORDER = (() => { const r = rng(20261218), a = R.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
-const PER = 5;
-const EPOCH = Date.UTC(2026, 0, 1);
-const pad = n => String(n).padStart(2, "0");
-const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const dayNo = k => { const [y, m, d] = k.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - EPOCH) / 864e5); };
-const dayItems = k => { const n = dayNo(k); return Array.from({ length: PER }, (_, i) => ORDER[(((n * PER + i) % R.length) + R.length) % R.length]); };
-const todayKey = () => keyOf(new Date());
-const shift = (k, d) => { const [y, m, dd] = k.split("-").map(Number); return keyOf(new Date(y, m - 1, dd + d)); };
-const MIN_KEY = "2026-01-01";
-
-/* 저장: 날짜별 기록은 이 브라우저에만 */
-let store = {};
-try { store = JSON.parse(localStorage.getItem("riddle-v1") || "{}"); } catch (e) {}
-const save = () => { try { localStorage.setItem("riddle-v1", JSON.stringify(store)); } catch (e) {} };
-
-let st = { mode: "day", date: todayKey(), pos: 0, free: { q: null, queue: [], solved: 0, streak: 0, best: 0, score: 0, rec: null } };
-
-function rec() {
-  if (st.mode === "day") {
-    const d = store[st.date] ||= {};
-    return d[st.pos] ||= { len: false, cho: false, state: "", tries: 0 };
-  }
-  return st.free.rec ||= { len: false, cho: false, state: "", tries: 0 };
-}
-const curIdx = () => st.mode === "day" ? dayItems(st.date)[st.pos] : st.free.q;
+const BANK = { rid: R.map(r => ({ q: r[0], ans: r.slice(1) })), non: N.map(r => ({ q: r[0], why: r[1], ans: r.slice(2) })) };
+const mk = () => ({ q: null, queue: [], solved: 0, streak: 0, best: 0, score: 0, rec: null });
+let st = { mode: "rid", rid: mk(), non: mk(), tw: null, twStat: { win: 0, best: 0 } };
+const F = () => st[st.mode];
+const rec = () => F().rec ||= { len: false, cho: false, state: "", tries: 0 };
+const item = () => BANK[st.mode][F().q];
 const points = r => 3 - r.len - r.cho;
-
 function nextFree() {
-  const f = st.free;
-  if (!f.queue.length) { f.queue = R.map((_, i) => i).sort(() => Math.random() - .5); if (f.queue[f.queue.length - 1] === f.q) f.queue.reverse(); }
-  f.q = f.queue.pop();
-  f.rec = null;
+  const f = F(), n = BANK[st.mode].length;
+  if (!f.queue.length) { f.queue = [...Array(n).keys()].sort(() => Math.random() - .5); if (f.queue[f.queue.length - 1] === f.q) f.queue.reverse(); }
+  f.q = f.queue.pop(); f.rec = null;
 }
-
-function say(t, c = "") { $("msg").textContent = t; $("msg").className = c; }
+function say(t, c = "") { $("msg").innerHTML = t; $("msg").className = c; }
+const ida = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? "이었" : "였"; };
+const eun = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? "은" : "는"; };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const HELP = { rid: "힌트 없이 맞히면 3점, 힌트를 하나 볼 때마다 1점씩 줄어요.", non: "넌센스는 말장난 문제예요! 낱말의 소리와 뜻을 비틀어 생각해 봐요. 정답 뒤에 풀이가 나와요.", tw: "질문 하나, 카드 고르기 하나가 한 고개예요. 스무 고개 안에 맞혀 보세요. 남은 고개가 많을수록 잘한 거예요!" };
 
 function render() {
-  const day = st.mode === "day";
-  $("tabDay").setAttribute("aria-selected", day);
-  $("tabFree").setAttribute("aria-selected", !day);
-  $("dayBar").hidden = !day;
-  $("freeStats").hidden = day;
-  if (st.mode === "free" && st.free.q == null) nextFree();
-  const idx = curIdx(), item = R[idx], ans = item[1], r = rec();
-
-  if (day) {
-    const [y, m, d] = st.date.split("-");
-    $("dateLbl").textContent = `${y}년 ${+m}월 ${+d}일${st.date === todayKey() ? " (오늘)" : ""}`;
-    $("nextDay").disabled = st.date >= todayKey();
-    $("prevDay").disabled = st.date <= MIN_KEY;
-    $("todayBtn").hidden = st.date === todayKey();
-    const day = store[st.date] || {};
-    $("dots").innerHTML = Array.from({ length: PER }, (_, i) => { const s = day[i]?.state; return `<button data-i="${i}" class="${i === st.pos ? "cur " : ""}${s === "ok" ? "ok" : s === "gave" ? "gave" : ""}" aria-label="${i + 1}번 문제">${i + 1}</button>`; }).join("");
-    $("num").textContent = `${st.pos + 1}번 문제`;
-  } else {
-    const f = st.free;
-    $("freeStats").innerHTML = `<span>맞힌 문제 ${f.solved}</span><span>점수 ${f.score}</span><span>연속 정답 ${f.streak}</span><span>최고 연속 ${f.best}</span>`;
-    $("num").textContent = "무제한 수수께끼";
-  }
-  $("qText").textContent = item[0];
-
-  const done = !!r.state;
-  const chars = [...ans];
+  const m = st.mode;
+  $("tabRid").setAttribute("aria-selected", m === "rid"); $("tabNon").setAttribute("aria-selected", m === "non"); $("tabTw").setAttribute("aria-selected", m === "tw");
+  $("help").textContent = HELP[m];
+  $("card").hidden = m === "tw"; $("tw").hidden = m !== "tw";
+  if (m === "tw") return renderTw();
+  const f = F();
+  if (f.q == null) nextFree();
+  const it = item(), ans = it.ans[0], r = rec();
+  $("freeStats").innerHTML = `<span>맞힌 문제 ${f.solved}</span><span>점수 ${f.score}</span><span>연속 정답 ${f.streak}</span><span>최고 연속 ${f.best}</span>`;
+  $("num").textContent = m === "rid" ? "수수께끼" : "넌센스 퀴즈";
+  $("qText").textContent = it.q;
+  const done = !!r.state, chars = [...ans];
   const show = done ? chars : r.cho ? cho(ans) : r.len ? chars.map(() => "") : null;
   $("boxes").className = "boxes" + (done ? " done" : show ? " open" : "");
   $("boxes").innerHTML = show ? show.map(c => `<span>${c}</span>`).join("") : "";
-  $("hLen").disabled = done || r.len;
-  $("hCho").disabled = done || r.cho;
-  $("giveUp").disabled = done;
-  $("ans").disabled = done;
-  $("form").querySelector("button").disabled = done;
-  if (done) say(r.state === "ok" ? `정답! ${ans} (${points(r)}점)` : `정답은 ‘${ans}’였어요.`, r.state === "ok" ? "ok" : "bad");
+  $("hLen").disabled = done || r.len; $("hCho").disabled = done || r.cho; $("giveUp").disabled = done;
+  $("ans").disabled = done; $("form").querySelector("button").disabled = done;
+  const why = it.why ? `<span class="why">💡 ${esc(it.why)}</span>` : "", more = it.ans.length > 1 ? `<span class="why">다른 정답: ${it.ans.slice(1).map(esc).join(", ")}</span>` : "";
+  if (done) say(r.state === "ok" ? `정답! ${esc(r.got || ans)} (${points(r)}점)${why}${more}` : `정답은 ‘${esc(ans)}’${ida(ans)}어요.${why}${more}`, r.state === "ok" ? "ok" : "bad");
   else if (!$("msg").dataset.keep) say(r.len || r.cho ? "힌트를 보고 생각해 봐요." : "");
   delete $("msg").dataset.keep;
-
-  let after = "";
-  if (done) {
-    if (day) {
-      const left = nextUnsolved();
-      after = left != null ? `<button class="main" id="goNext">다음 문제 →</button>` : "";
-    } else after = `<button class="main" id="goNext">다음 문제 →</button>`;
-  }
-  $("after").innerHTML = after;
-  const gn = $("goNext");
-  if (gn) gn.onclick = () => { if (day) st.pos = nextUnsolved(); else nextFree(); render(); $("ans").focus(); };
-  renderSummary();
-}
-
-function nextUnsolved() {
-  const d = store[st.date] || {};
-  for (let k = 1; k <= PER; k++) { const i = (st.pos + k) % PER; if (!d[i]?.state) return i; }
-  return null;
-}
-
-function renderSummary() {
-  const box = $("summary");
-  if (st.mode !== "day") return box.hidden = true;
-  const d = store[st.date] || {};
-  const all = Array.from({ length: PER }, (_, i) => d[i]);
-  if (!all.every(x => x?.state)) return box.hidden = true;
-  const ok = all.filter(x => x.state === "ok").length;
-  const sc = all.reduce((s, x) => s + (x.state === "ok" ? points(x) : 0), 0);
-  box.hidden = false;
-  box.innerHTML = `<h2>${ok === PER ? "모두 맞혔어요!" : "오늘 수수께끼 끝!"}</h2><p>${PER}문제 중 ${ok}문제 정답 · 점수 ${sc} / ${PER * 3}점</p><p style="margin-top:6px">${st.date === todayKey() ? "내일 새 문제가 나와요. 무제한 모드에서 더 풀어 볼까요?" : "다른 날짜 문제도 풀어 봐요."}</p>`;
+  $("after").innerHTML = done ? `<button class="main" id="goNext">다음 문제 →</button>` : "";
+  if (done) $("goNext").onclick = () => { nextFree(); render(); $("ans").focus(); };
 }
 
 function check() {
@@ -363,38 +387,64 @@ function check() {
   if (r.state) return;
   const v = norm($("ans").value);
   if (!v) return;
-  const item = R[curIdx()];
-  r.tries++;
-  if (item.slice(1).some(a => norm(a) === v)) {
-    r.state = "ok";
-    if (st.mode === "free") { const f = st.free; f.solved++; f.streak++; f.best = Math.max(f.best, f.streak); f.score += points(r); }
+  const it = item(); r.tries++;
+  const hit = it.ans.find(a => norm(a) === v);
+  if (hit) {
+    r.state = "ok"; r.got = hit;
+    const f = F(); f.solved++; f.streak++; f.best = Math.max(f.best, f.streak); f.score += points(r);
     $("ans").value = "";
   } else {
     const card = $("card");
     card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
-    say(`‘${v}’는 아니에요. 다시 생각해 봐요!`, "bad");
+    say(`‘${esc(v)}’${eun(v)} 아니에요. 다시 생각해 봐요!`, "bad");
     $("msg").dataset.keep = 1;
     $("ans").select();
   }
-  save(); render();
+  render();
 }
 
+/* 스무고개 */
+function newTw() {
+  let a; do a = Math.floor(Math.random() * TA.length); while (st.tw && a === st.tw.a && TA.length > 1);
+  st.tw = { a, asked: [], wrong: [], used: 0, state: "" };
+}
+function fits(i) { const t = st.tw; return t.asked.every(k => TY[i].has(k) === TY[t.a].has(k)) && !t.wrong.includes(i); }
+function renderTw() {
+  if (!st.tw) newTw();
+  const t = st.tw, done = !!t.state, left = 20 - t.used;
+  $("freeStats").innerHTML = `<span>맞힌 수 ${st.twStat.win}</span><span>남은 고개 ${left}</span><span>최고 기록 ${st.twStat.best}고개 남김</span>`;
+  $("goges").innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i < t.used ? "used" : ""}"></i>`).join("");
+  $("twQs").innerHTML = TQ.map(([k, q]) => { const a = t.asked.includes(k), y = TY[t.a].has(k); return `<button data-k="${k}" class="${a ? (y ? "y" : "n") : ""}" ${a || done ? "disabled" : ""}>${q}${a ? (y ? " ⭕ 예" : " ❌ 아니요") : ""}</button>`; }).join("");
+  $("twLog").textContent = t.asked.length ? `물어본 질문 ${t.asked.length}개 · 아직 남은 후보 ${TA.filter((_, i) => fits(i)).length}개` : "질문을 하나 눌러 보세요.";
+  $("twCands").innerHTML = TA.map(([n, e], i) => `<button data-i="${i}" class="${done && i === t.a ? "hit" : t.wrong.includes(i) ? "wrong" : !fits(i) ? "out" : ""}" ${done || t.wrong.includes(i) ? "disabled" : ""} aria-label="${n}"><b>${e}</b>${n}</button>`).join("");
+  $("twMsg").className = t.state === "ok" ? "ok" : t.state ? "bad" : t.flash ? "bad" : "";
+  $("twMsg").textContent = t.state === "ok" ? `정답! ‘${TA[t.a][0]}’ — ${left}고개 남기고 맞혔어요!` : t.state === "lose" ? `스무 고개가 끝났어요. 정답은 ‘${TA[t.a][0]}’${ida(TA[t.a][0])}어요.` : t.flash || "";
+  $("twAfter").innerHTML = done ? `<button class="main" id="twNext">새 문제 →</button>` : `<button id="twGive">정답 보기</button>`;
+  if (done) $("twNext").onclick = () => { newTw(); render(); };
+  else $("twGive").onclick = () => { t.state = "lose"; t.flash = ""; render(); };
+}
+function twSpend() { const t = st.tw; t.used++; if (t.used >= 20 && !t.state) t.state = "lose"; }
+$("twQs").onclick = e => { const b = e.target.closest("button"); const t = st.tw; if (!b || t.state || t.asked.includes(b.dataset.k)) return; t.asked.push(b.dataset.k); t.flash = ""; twSpend(); render(); };
+$("twCands").onclick = e => {
+  const b = e.target.closest("button"); const t = st.tw; if (!b || t.state) return; const i = +b.dataset.i;
+  twSpend();
+  if (i === t.a) { t.state = "ok"; st.twStat.win++; st.twStat.best = Math.max(st.twStat.best, 20 - t.used); }
+  else if (!t.state) { t.wrong.push(i); t.flash = `‘${TA[i][0]}’${eun(TA[i][0])} 아니에요!`; }
+  render();
+};
 $("form").addEventListener("submit", e => { e.preventDefault(); check(); });
 $("ans").addEventListener("keydown", e => { if (e.key === "Enter" && e.isComposing) e.preventDefault(); });
-$("hLen").onclick = () => { rec().len = true; save(); render(); };
-$("hCho").onclick = () => { const r = rec(); r.cho = true; r.len = true; save(); render(); };
-$("giveUp").onclick = () => { rec().state = "gave"; if (st.mode === "free") st.free.streak = 0; save(); render(); };
-$("dots").onclick = e => { const b = e.target.closest("button"); if (b) { st.pos = +b.dataset.i; render(); } };
-$("prevDay").onclick = () => { st.date = shift(st.date, -1); st.pos = 0; render(); };
-$("nextDay").onclick = () => { st.date = shift(st.date, 1); st.pos = 0; render(); };
-$("todayBtn").onclick = () => { st.date = todayKey(); st.pos = 0; render(); };
-$("tabDay").onclick = () => { st.mode = "day"; render(); };
-$("tabFree").onclick = () => { st.mode = "free"; render(); };
+$("hLen").onclick = () => { rec().len = true; render(); };
+$("hCho").onclick = () => { const r = rec(); r.cho = true; r.len = true; render(); };
+$("giveUp").onclick = () => { rec().state = "gave"; F().streak = 0; render(); };
+$("tabRid").onclick = () => { st.mode = "rid"; render(); };
+$("tabNon").onclick = () => { st.mode = "non"; render(); };
+$("tabTw").onclick = () => { st.mode = "tw"; render(); };
+window.__RID = { get st() { return st; }, TA, TQ, TY, N, R };
 
 window.claude?.hot?.snapshot?.(() => st);
 function boot(d) {
-  if (d && d.mode) st = d;
-  if (st.date > todayKey()) st.date = todayKey();
+  if (d && d.rid && d.non) st = d;
   render();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});

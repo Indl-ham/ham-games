@@ -1484,7 +1484,7 @@ async function battle(m, kid, opt = {}) {
   const atkKind = sk => S.cls === "arc" ? "arrow" : S.cls === "mag" ? (sk ? "fire" : "magic") : S.cls === "pri" ? "magic" : "melee";
   while (true) {
     const btns = [`<button class="btn go" data-f="atk">${S.cls === "mag" ? "🔹 마력 화살" : "⚔️ 공격"}</button>`];
-    if (cl) btns.push(`<button class="btn" data-f="sk" ${skLeft ? "" : "disabled"} title="${cl.skD}">${cl.i} ${cl.sk} (${skLeft}/${skMax})${skLeft < skMax ? `<small style="display:block;font-size:.72em;opacity:.8">${S.cls === "mag" ? "마나" : "기력"} 충전 ${"●".repeat(skCharge)}${"○".repeat(skEvery - skCharge)}</small>` : ""}</button>`);
+    if (cl) btns.push(`<button class="btn" data-f="sk" ${skLeft ? "" : "disabled"} title="${cl.skD}">${cl.i} ${cl.sk} (${skLeft}/${skMax})${skLeft < skMax ? `<small style="display:block;font-size:.72em;opacity:.8">${S.cls === "mag" ? "마나" : "기력"} 충전 ${"●".repeat(skCharge)}${"○".repeat(skEvery - skCharge)}<br>다른 행동 ${skEvery - skCharge}번 더 하면 스킬 +1</small>` : ""}</button>`);
     btns.push(`<button class="btn" data-f="pot" ${S.pot && S.hp < maxHp() ? "" : "disabled"}>🧪 물약 (${S.pot})</button>`);
     btns.push(`<button class="btn alt" data-f="run">🏃 도망</button>`);
     $("fbtns").innerHTML = btns.join("");

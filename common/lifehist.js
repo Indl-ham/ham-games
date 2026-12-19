@@ -164,7 +164,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .life .btn{padding:7px 12px;font-size:.95rem;background:#FFF7E0}
 .hint{color:var(--mute);font-size:.88rem;margin-top:8px;min-height:1.3em}
 .years{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-.timebox{padding:12px 16px}
+.timebox{padding:12px 16px;position:sticky;top:62px;z-index:30;box-shadow:0 6px 18px rgb(20 26 44 / .18),4px 4px 0 var(--line)}
+@media(min-width:980px){.timebox{top:8px}}
+@media(max-width:560px){.timebox{padding:8px 8px 6px}.timebox .clock{gap:6px;flex-wrap:nowrap}.timebox .clock .go{min-width:0;padding:6px 9px;font-size:.95rem}.timebox .clock .alt{padding:6px 8px;font-size:.9rem}.timebox .spd button{padding:6px 5px;font-size:.82rem}.timebox button{white-space:nowrap;letter-spacing:-.02em}.timebox .yrbar{margin-top:6px}.timebox #spdNote{display:none}}
 .clock{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .clock .go{font-size:1.2rem;padding:8px 14px;min-width:96px}
 .clock .alt{padding:8px 12px}

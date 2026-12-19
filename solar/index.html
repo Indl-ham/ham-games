@@ -81,6 +81,7 @@ button:disabled{opacity:.45;cursor:default}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .choices button{font-size:21px;min-height:58px}
 .choices.pics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.choices.long{grid-template-columns:minmax(0,1fr)}.choices.long button{font:500 18px/1.4 "Gowun Dodum",sans-serif;text-align:left;padding:10px 16px;min-height:52px}
 .choices.pics button{padding:6px 4px 8px;display:grid;justify-items:center;gap:2px;font-size:17px}
 .choices.pics svg{width:100%;max-width:92px;height:auto}
 @media(max-width:520px){.choices.pics{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -351,19 +352,65 @@ const CONCEPT = [
 ];
 
 /* ── 문제 만들기 ── */
+const ord = (n) => ["첫", "두", "세", "네", "다섯", "여섯", "일곱", "여덟"][n - 1] + " 번째";
+// 자료로 참·거짓을 가릴 수 있는 설명들
+const IDX = k => P.findIndex(p => p.k === k);
+const STMT = [
+  ...P.map((q, i) => ({ t: `태양에서 ${ord(i + 1)}로 가까운 행성이에요.`, ok: p => p === q, any: 1 })),
+  { t: "지구보다 커요.", ok: p => p.r > 1 }, { t: "지구보다 작아요.", ok: p => p.r < 1 },
+  { t: "표면이 단단한 암석으로 되어 있어요.", ok: p => p.kind === "암석" }, { t: "주로 기체로 이루어져 있어요.", ok: p => p.kind === "기체" },
+  { t: "위성이 하나도 없어요.", ok: p => p.moons === "없음" }, { t: "위성을 가지고 있어요.", ok: p => p.moons !== "없음" },
+  { t: "고리를 가지고 있어요.", ok: p => p.ring }, { t: "고리가 없어요.", ok: p => !p.ring },
+  { t: "지구보다 태양에 가까워요.", ok: p => p.d < 1 }, { t: "지구보다 태양에서 멀어요.", ok: p => p.d > 1 },
+  { t: "태양계에서 가장 큰 행성이에요.", ok: p => p.k === "jup" }, { t: "태양계에서 가장 작은 행성이에요.", ok: p => p.k === "mer" },
+  { t: "태양에서 가장 먼 행성이에요.", ok: p => p.k === "nep" }, { t: "태양에 가장 가까운 행성이에요.", ok: p => p.k === "mer" },
+  { t: "화성과 목성 사이, 소행성대보다 바깥에 있어요.", ok: p => p.d > 3 }, { t: "소행성대보다 안쪽에 있어요.", ok: p => p.d < 3 },
+];
+// 행성마다의 고유한 특징 문장(그 행성에만 참)
+const UNIQ = P.flatMap(q => q.f.filter(t => !/기체|암석|가장 작은|가장 큰|가장 먼|가까운 행성|위성이|4배|차가워/.test(t)).map(t => ({ t, ok: p => p === q, own: q.k })));
+const COND = [
+  ["고리가 있는", p => p.ring], ["고리가 없는", p => !p.ring], ["지구보다 큰", p => p.r > 1], ["지구보다 작은", p => p.r < 1],
+  ["표면이 암석으로 된", p => p.kind === "암석"], ["주로 기체로 된", p => p.kind === "기체"], ["위성이 없는", p => p.moons === "없음"],
+  ["지구보다 태양에 가까운", p => p.d < 1], ["소행성대보다 바깥에 있는", p => p.d > 3]
+];
 const KINDS = [
   { k: "clue", n: "행성 탐정" },
+  { k: "desc", n: "알맞은 설명" },
+  { k: "which", n: "조건 행성 찾기" },
+  { k: "ox", n: "OX 퀴즈" },
   { k: "order", n: "순서대로 콕" },
   { k: "size", n: "크기 견주기" },
   { k: "star", n: "북극성 찾기" },
   { k: "concept", n: "개념 문제" },
 ];
-const ord = (n) => ["첫", "두", "세", "네", "다섯", "여섯", "일곱", "여덟"][n - 1] + " 번째";
 function makeQ(kind) {
   if (kind === "clue") {
     const p = pick(P), fs = shuffle(p.f.slice()).slice(0, 3);
     const others = shuffle(P.filter(x => x !== p)).slice(0, 3);
     return { kind, p: p.k, clues: fs, shown: 1, q: "어느 행성일까요? 단서를 읽고 골라요.", opts: shuffle([p, ...others]).map(x => ({ v: x.k, t: x.n, pic: true })), ans: p.k, tip: `${p.n}: ${p.f[0]}` };
+  }
+  if (kind === "desc") {
+    const p = pick(P), neg = Math.random() < .45;
+    const pool = shuffle(STMT.concat(UNIQ)), T = pool.filter(x => x.ok(p)), F = pool.filter(x => !x.ok(p) && !(x.own));
+    const Fu = pool.filter(x => !x.ok(p) && x.own); // 다른 행성의 고유 특징도 거짓 보기로
+    const falses = shuffle(F.slice(0, 4).concat(Fu.slice(0, 3)));
+    const ans = neg ? falses[0] : T[0], rest = neg ? T.slice(0, 3) : falses.slice(0, 3);
+    const opts = shuffle([ans, ...rest]).map((x, i) => ({ v: i, t: x.t, a: x === ans }));
+    return { kind, p: p.k, q: neg ? `${p.n}에 대한 설명으로 알맞지 않은 것은?` : `${p.n}에 대한 설명으로 알맞은 것은?`, opts, ans: opts.findIndex(o => o.a), long: 1,
+      tip: neg ? `‘${ans.t}’는 ${p.n}에 맞지 않아요.${ans.own ? ` ${byK[ans.own].n}의 특징이에요.` : ""}` : `${p.n}: ${ans.t}` };
+  }
+  if (kind === "which") {
+    let c, yes, no, neg;
+    for (let n = 0; n < 30; n++) { c = pick(COND); yes = P.filter(c[1]); no = P.filter(p => !c[1](p)); neg = Math.random() < .4; if ((neg ? no : yes).length >= 1 && (neg ? yes : no).length >= 3) break; }
+    const ans = pick(neg ? no : yes), rest = shuffle((neg ? yes : no).slice()).slice(0, 3);
+    return { kind, p: ans.k, q: neg ? `다음 중 ${c[0]} 행성이 아닌 것은?` : `다음 중 ${c[0]} 행성은?`, opts: shuffle([ans, ...rest]).map(x => ({ v: x.k, t: x.n, pic: true })), ans: ans.k,
+      tip: `${c[0]} 행성: ${yes.map(x => x.n).join(", ")}` };
+  }
+  if (kind === "ox") {
+    const p = pick(P), pool = STMT.concat(UNIQ.filter(x => x.own === p.k || Math.random() < .25));
+    const st = pick(pool), truth = st.ok(p);
+    return { kind, p: p.k, q: `${p.n}: “${st.t}”`, opts: [{ v: 1, t: "⭕ 맞아요" }, { v: 0, t: "❌ 틀려요" }], ans: truth ? 1 : 0,
+      tip: truth ? `맞아요. ${p.n}: ${st.t}` : `틀려요. ${st.own ? `‘${st.t}’는 ${byK[st.own].n}의 특징이에요.` : `${p.n}에는 맞지 않는 말이에요.`} ${p.f[0]}` };
   }
   if (kind === "order") {
     const by = Math.random() < .55 ? "d" : "r";
@@ -409,7 +456,7 @@ function renderSetup() {
   opt("qBtns", [[3, "3문제"], [5, "5문제"], [8, "8문제"]], "per");
   $("names").innerHTML = Array.from({ length: setup.n }, (_, i) => `<label><i style="background:${COLORS[i]}"></i><input data-i="${i}" value="${esc(setup.names[i] || (setup.n === 1 ? "나" : (i + 1) + "모둠"))}" maxlength="10" aria-label="${i + 1}번 모둠 이름"></label>`).join("");
   $("kBtns").innerHTML = KINDS.map(x => `<button data-k="${x.k}" aria-pressed="${setup.kinds.has(x.k)}">${x.n}</button>`).join("");
-  const KN = { clue: "단서를 읽고 행성 맞히기", order: "가까운·큰 순서대로 누르기", size: "지구와 견준 지름", star: "별자리로 북극성 찾기", concept: "별·행성·위성 개념" };
+  const KN = { desc: "알맞은·알맞지 않은 설명 고르기", which: "조건에 맞는(맞지 않는) 행성 고르기", ox: "설명이 맞는지 O·X", clue: "단서를 읽고 행성 맞히기", order: "가까운·큰 순서대로 누르기", size: "지구와 견준 지름", star: "별자리로 북극성 찾기", concept: "별·행성·위성 개념" };
   $("kNote").textContent = [...setup.kinds].map(k => KN[k]).join(" · ");
   $("startBtn").disabled = !setup.kinds.size;
   renderAtlas();
@@ -450,6 +497,8 @@ function render() {
     if (Q.by === "r") $("scene").innerHTML = sizeRow(Q);
     else $("scene").innerHTML = G.res ? orbitSvg({ labels: true, nums, label: "정답 순서" }) : orbitSvg({ hide: new Set(P.map(p => p.k)), label: "행성이 숨은 태양계 지도" });
   }
+  else if (Q.kind === "desc" || Q.kind === "ox") $("scene").innerHTML = G.res ? `<div style="display:grid;place-items:center;padding:18px;background:#0E1030">${pIcon(Q.p, 170)}</div>` : orbitSvg({ labels: true, sel: Q.p, label: "태양계 지도" });
+  else if (Q.kind === "which") $("scene").innerHTML = orbitSvg({ labels: !!G.res, sel: G.res ? Q.p : null, label: "태양계 지도" });
   else if (Q.kind === "size") $("scene").innerHTML = G.res ? sizeSvg(Q.p, true) : orbitSvg({ q: Q.p, labels: true, label: "태양계 지도" });
   else if (Q.kind === "star") $("scene").innerHTML = skySvg(Q.S, { picked: G.picked, reveal: !!G.res });
   else $("scene").innerHTML = orbitSvg({ labels: true, label: "태양계 지도" });
@@ -466,7 +515,7 @@ function render() {
     $("choices").innerHTML = Q.set.map(k => { const i = Q.ans.indexOf(k), done = i < Q.step; return `<button data-v="${k}" class="${G.res ? (G.res === "no" && k === G.picked ? "wrong" : "right") : done ? "done" : ""}" ${G.res || done ? "disabled" : ""}>${pIcon(k)}<span>${(done || G.res) ? `<span class="no">${i + 1}</span>` : ""}${byK[k].n}</span></button>`; }).join("");
   }
   else if (Q.opts[0].pic) { $("choices").className = "choices pics"; $("choices").innerHTML = Q.opts.map(o => `<button data-v="${o.v}" class="${cls(o.v)}" ${G.res ? "disabled" : ""}>${pIcon(o.v)}<span>${esc(o.t)}</span></button>`).join(""); }
-  else { $("choices").className = "choices"; $("choices").innerHTML = Q.opts.map(o => `<button data-v="${o.v}" class="${cls(typeof Q.ans === "number" ? +o.v : o.v)}" ${G.res ? "disabled" : ""}>${esc(o.t)}</button>`).join(""); }
+  else { $("choices").className = Q.long ? "choices long" : "choices"; $("choices").innerHTML = Q.opts.map(o => `<button data-v="${o.v}" class="${cls(typeof Q.ans === "number" ? +o.v : o.v)}" ${G.res ? "disabled" : ""}>${esc(o.t)}</button>`).join(""); }
   $("nextBtn").hidden = !G.res;
   $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : "다음";
 }
@@ -500,7 +549,7 @@ $("choices").onclick = e => {
   }
   const val = typeof Q.ans === "number" ? +v : v;
   G.picked = val;
-  if (val === Q.ans) award(true, Q.kind === "clue" ? Math.max(1, 4 - Q.shown) : Q.kind === "concept" ? 1 : 2);
+  if (val === Q.ans) award(true, Q.kind === "clue" ? Math.max(1, 4 - Q.shown) : Q.kind === "concept" || Q.kind === "ox" ? 1 : 2);
   else award(false);
 };
 function starPick(e) {

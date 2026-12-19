@@ -243,7 +243,7 @@ function render() {
   if (Q.kind === "time") $("scene").innerHTML = sceneSvg({ t: Q.t, label: "해와 그림자" });
   else if (Q.kind === "shadow") $("scene").innerHTML = sceneSvg({ t: Q.t, shadow: G.res ? Q.t : -1, label: "해의 위치" });
   else if (Q.kind === "sun") $("scene").innerHTML = sceneSvg({ t: null, shadow: Q.t, dots: true, picked: G.picked, ans: G.res ? Q.ans : null, locked: !!G.res, label: "그림자와 해 자리" });
-  else $("scene").innerHTML = sceneSvg({ t: 12, label: "운동장" });
+  else $("scene").innerHTML = sceneSvg({ t: 12, showSun: false, shadow: -1, label: "운동장 (해와 그림자는 문제를 읽고 떠올려요)" });
   const cls = (v, i) => !G.res ? "" : v === Q.ans ? "right" : i === G.picked ? "wrong" : "";
   if (Q.kind === "sun") $("choices").innerHTML = "";
   else if (Q.kind === "shadow") { $("choices").className = "choices pics"; $("choices").innerHTML = Q.opts.map((o, i) => `<button data-o="${i}" class="${cls(o.v, i)}" ${G.res ? "disabled" : ""} aria-label="${i + 1}번 그림자">${sceneSvg({ t: o.v, showSun: false, small: true, label: `${i + 1}번 그림자` })}</button>`).join(""); }

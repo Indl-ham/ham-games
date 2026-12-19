@@ -139,6 +139,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .spd button{border:0;border-left:2px solid var(--line);background:#fff;padding:9px 11px;font-family:"Do Hyeon";font-size:1.05rem}
 .spd button:first-child{border-left:0}
 .spd button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.lackmsg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;background:#2A2236;color:#fff;padding:10px 18px;border-radius:10px;box-shadow:0 6px 18px rgb(0 0 0 / .3);font-size:1rem;max-width:calc(100vw - 32px);text-align:center;animation:lackIn .25s ease-out}@keyframes lackIn{from{opacity:0;transform:translate(-50%,10px)}}
 .timebox{padding:12px 16px;position:sticky;top:8px;z-index:30;box-shadow:0 6px 18px rgb(20 26 44 / .18),4px 4px 0 var(--line)}
 @media(max-width:560px){.timebox{padding:8px 8px 6px}.timebox .clock{gap:6px;flex-wrap:nowrap}.timebox .clock .go{min-width:0;padding:6px 9px;font-size:.95rem}.timebox .clock .alt{padding:6px 8px;font-size:.9rem}.timebox .spd button{padding:6px 5px;font-size:.82rem}.timebox button{white-space:nowrap;letter-spacing:-.02em}.timebox .yrbar{margin-top:6px}#spdNote{display:none}}
 .yrbar{height:8px;margin:10px auto 0;max-width:360px;border:2px solid var(--line);border-radius:4px;background:#fff;overflow:hidden}
@@ -901,7 +902,7 @@ function spendState(x) {
 }
 function doSpend(id) {
   const x = SPEND.find(v => v.id === id); if (!x || spendState(x) !== "ok") return;
-  const pr = x.price(); if (S.money < pr) { $("hint").textContent = `${x.n}에는 ${won(pr)}이 필요해요.`; return; }
+  const pr = x.price(); if (S.money < pr) { lack(`돈이 부족해요! ${x.n}에는 ${won(pr)}이 필요해요. (가진 돈 ${won(S.money)})`); return; }
   const k = x.id + "@" + S.age, n = (S.spentN ||= {})[k] || 0;
   S.money -= pr; S.spent[x.id] = S.age; S.spentN[k] = n + 1;
   const mul = n === 0 ? 1 : n === 1 ? .5 : n === 2 ? .25 : 0;
@@ -919,7 +920,7 @@ function renderSpend() {
     const st = spendState(x), pr = x.price();
     const n = (S.spentN || {})[x.id + "@" + S.age] || 0;
     const sub = st === "own" ? "지금 여기 살아요" : `${won(pr)} · ${x.yearly ? effText(x.yearly) + " /해" : effText(x.eff)}${n && !x.group ? ` · 올해 ${n}번 삼` : ""}${S.money < pr ? " · 돈이 모자라요" : ""}`;
-    return `<button class="btn alt sp${st === "own" ? " own" : ""}" data-sp="${x.id}" ${st === "ok" && S.money >= pr ? "" : "disabled"}><span>${x.i} ${x.n}</span><small>${sub}</small></button>`;
+    return `<button class="btn alt sp${st === "own" ? " own" : ""}" data-sp="${x.id}" ${st === "ok" ? "" : "disabled"}><span>${x.i} ${x.n}</span><small>${sub}</small></button>`;
   }).join("");
 }
 function renderAssets() {
@@ -934,11 +935,12 @@ function renderAssets() {
   if (S.house) rows.unshift(`<div class="arow"><span class="ai">🏠</span><span class="an"><b>우리 집</b><small>집값 ${won(S.houseV || housePrice())}${S.loan > 0 ? ` · 남은 대출 ${won(S.loan)}` : ""}</small></span><span class="ab"><button class="btn mini alt" data-sell="house">팔기</button></span></div>`);
   $("alist").innerHTML = rows.join("");
 }
+function lack(t) { let el = document.querySelector(".lackmsg"); if (!el) { el = document.createElement("div"); el.className = "lackmsg"; el.setAttribute("role", "status"); document.body.append(el); } el.textContent = "💸 " + t; el.style.display = ""; clearTimeout(lack.t); lack.t = setTimeout(() => el.style.display = "none", 2600); }
 function tradeAsset(id, buy) {
   if (id === "house") { const got = (S.houseV || housePrice()) - S.loan; S.money += got; S.loan = 0; S.house = false; S.houseV = 0; log(`🏠 집을 팔고 대출을 갚아 ${won(got)}이 남았어요.`, true); render(); return; }
   const a = ASSETS.find(x => x.id === id); if (!a) return;
   if (buy) {
-    const pr = a.buy(); if (S.money < pr) { $("hint").textContent = `${a.n}을(를) 사려면 ${won(pr)}이 필요해요.`; return; }
+    const pr = a.buy(); if (S.money < pr) { lack(`돈이 부족해요! ${a.n}을(를) 사려면 ${won(pr)}이 필요해요. (가진 돈 ${won(S.money)})`); return; }
     S.money -= pr; S.assets[id] = aN(id) + 1; if (id === "car") { S.carV = pr; fx({ joy: 5 }); }
     log(`${a.i} ${a.n}을(를) 샀어요. (${won(pr)})`, true);
   } else {

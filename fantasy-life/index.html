@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>별빛 대륙 모험 인생</title>
+<title>별빛 대륙 모험</title>
 <meta name="claude:search" content="판타지 세계에서 태어나 한평생을 살아 보는 모험 인생 시뮬레이션. 태어날 때 주사위로 출신과 타고난 재능이 정해지고, 어린 시절 수련을 거쳐 전사·궁수·마법사·사제·탐험가 중 하나의 길을 고릅니다. 몬스터와는 주사위 합으로 싸우고, 레벨이 오를수록 보정이 붙습니다. 집·밭·여관 같은 자산을 사고, 결혼하고 아이를 키우며 용을 물리칠 수 있을지 도전해 보세요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gugi&family=Gowun+Dodum&display=swap" rel="stylesheet">
@@ -245,7 +245,7 @@ dialog h3{margin:0 0 8px;font-size:1.4rem}
   <section id="setup">
     <div class="scene"><canvas id="titleCv" width="192" height="96"></canvas></div>
     <div class="box">
-      <h1 class="hero-t">별빛 대륙 모험 인생</h1>
+      <h1 class="hero-t">별빛 대륙 모험</h1>
       <p class="lead">주사위가 정해 준 재능을 안고 태어나, 한평생 모험하며 살아 보아요.</p>
       <div class="lbl">이름</div>
       <input type="text" id="nameIn" maxlength="8" placeholder="비워 두면 무작위" aria-label="주인공 이름">
@@ -1608,7 +1608,7 @@ async function newYear() {
 async function chooseClass() {
   const rec = ["str", "agi", "wis"].sort((a, b) => S[b] - S[a])[0];
   const r = await ask("🎓 성년식: 어떤 길을 걸을까요?", `16살이 되었어요! 모험가 조합에서 1차 직업을 정해요. 지금 가장 높은 능력치는 ${statName(rec)}(${S[rec]})이에요. Lv.10과 Lv.20에 전직 시험을 볼 수 있어요.`,
-    Object.entries(CLS).map(([id, c]) => ({ t: `${c.i} ${c.n} → ${c.t[1]} → ${c.t[2]} · ${statName(c.main)} 중심 · 기술: ${c.sk}`, v: id })));
+    Object.entries(CLS).map(([id, c]) => ({ t: `${c.i} ${c.n} → ${c.t[1]} → ${c.t[2]} · ${statName(c.main)} 중심 · 기술: ${c.sk}`, v: id })), true);
   S.cls = r; S.tier = 1; S.wep = S.origin.gear ? 1 : 0; S.hp = maxHp(); S.pot += 2;
   log(`${CLS[r].i} ${j(CLS[r].n, "의", "의")} 길을 걷기로 했어요! 조합에서 ${WNAME[r]}과 물약 2개를 받았어요.`, true);
 }
@@ -1668,10 +1668,10 @@ async function seasonEvent() {
   let t = pool.reduce((a, e) => a + e.w, 0) * Math.random();
   for (const e of pool) { t -= e.w; if (t <= 0) { await e.go(); return; } }
 }
-function ask(title, body, opts) {
+function ask(title, body, opts, even) {
   return new Promise(res => {
     $("dT").textContent = title; $("dP").textContent = body;
-    $("dC").innerHTML = opts.map((o, i) => `<button class="btn${i ? " alt" : ""}" data-i="${i}" ${o.dis ? "disabled" : ""}>${o.t}</button>`).join("");
+    $("dC").innerHTML = opts.map((o, i) => `<button class="btn${i && !even ? " alt" : ""}" data-i="${i}" ${o.dis ? "disabled" : ""}>${o.t}</button>`).join("");
     $("dC").onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; $("dlg").close(); res(opts[+b.dataset.i].v); };
     if (!$("dlg").open) $("dlg").showModal();
   });

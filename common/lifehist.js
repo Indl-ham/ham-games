@@ -164,6 +164,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .life .btn{padding:7px 12px;font-size:.95rem;background:#FFF7E0}
 .hint{color:var(--mute);font-size:.88rem;margin-top:8px;min-height:1.3em}
 .years{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.lackmsg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;background:#2A2236;color:#fff;padding:10px 18px;border-radius:10px;box-shadow:0 6px 18px rgb(0 0 0 / .3);font-size:1rem;max-width:calc(100vw - 32px);text-align:center;animation:lackIn .25s ease-out}@keyframes lackIn{from{opacity:0;transform:translate(-50%,10px)}}
 .timebox{padding:12px 16px;position:sticky;top:8px;z-index:30;box-shadow:0 6px 18px rgb(20 26 44 / .18),4px 4px 0 var(--line)}
 @media(max-width:560px){.timebox{padding:8px 8px 6px}.timebox .clock{gap:6px;flex-wrap:nowrap}.timebox .clock .go{min-width:0;padding:6px 9px;font-size:.95rem}.timebox .clock .alt{padding:6px 8px;font-size:.9rem}.timebox .spd button{padding:6px 5px;font-size:.82rem}.timebox button{white-space:nowrap;letter-spacing:-.02em}.timebox .yrbar{margin-top:6px}.timebox #spdNote{display:none}}
 .clock{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
@@ -270,18 +271,18 @@ function markup() {
     <div class="stats" id="stats"></div>
     <div class="fam" id="fam"></div>
   </div>
+  <div class="box">
+    <div class="sec-t" id="actT">올해 무엇에 힘쓸까요?</div>
+    <div class="acts" id="acts"></div>
+    <div class="life" id="life"></div>
+    <div class="hint" id="hint"></div>
+  </div>
   <div class="box assets" id="assetBox" hidden>
     <div class="sec-t">자산 <small id="netT"></small></div>
     <div class="alist" id="alist"></div>
     <div class="note">자산은 해마다 수입을 내고, 팔면 산 값의 80%쯤 돌려받아요. 값은 시대와 운에 따라 바뀌어요.</div>
     <div id="spendWrap"><div class="sec-t sub">돈 쓰기 <small>이사·물건·배움·여행</small></div>
     <div class="slist" id="slist"></div></div>
-  </div>
-  <div class="box">
-    <div class="sec-t" id="actT">올해 무엇에 힘쓸까요?</div>
-    <div class="acts" id="acts"></div>
-    <div class="life" id="life"></div>
-    <div class="hint" id="hint"></div>
   </div>
   <details class="box hist fold" open><summary class="sec-t">생애 이력</summary><ol id="hist"></ol></details>
   <details class="box fold" open>
@@ -425,10 +426,11 @@ function assetYear() {
   }
   if (inc) S.money += inc;
 }
+function lack(t) { let el = document.querySelector(".lackmsg"); if (!el) { el = document.createElement("div"); el.className = "lackmsg"; el.setAttribute("role", "status"); document.body.append(el); } el.textContent = "💸 " + t; el.style.display = ""; clearTimeout(lack.t); lack.t = setTimeout(() => el.style.display = "none", 2600); }
 function buyAsset(id) {
   const a = AS().find(x => x.id === id); if (!a) return;
   const pr = a.price(S);
-  if (S.money < pr) { $("hint").textContent = `${a.n}${j(a.n, "을", "를").slice(a.n.length)} 사려면 ${cfg.money(pr)}이 필요해요.`; return; }
+  if (S.money < pr) { lack(`돈이 부족해요! ${a.n}${j(a.n, "을", "를").slice(a.n.length)} 사려면 ${cfg.money(pr)}이 필요해요. (가진 돈 ${cfg.money(S.money)})`); return; }
   S.money -= pr; S.assets[id] = aCount(id) + 1; S.big = true;
   log(`${a.i} ${a.n}${j(a.n, "을", "를").slice(a.n.length)} 샀어요. (${cfg.money(pr)})${a.buyNote ? " " + a.buyNote : ""}`, true);
   render();
@@ -448,7 +450,7 @@ function renderAssets() {
   $("alist").innerHTML = list.map(a => {
     const n = aCount(a.id), pr = a.price(S), inc = a.inc ? a.inc(S) : 0, canBuy = (!a.ok || a.ok(S)) && (!a.max || n < a.max);
     return `<div class="arow"><span class="ai">${a.i}</span><span class="an"><b>${a.n}</b> ${n ? `× ${n}` : ""}<small>값 ${cfg.money(pr)}${inc ? ` · 해마다 ${inc > 0 ? "+" : ""}${cfg.money(inc)}` : ""}${a.note ? ` · ${a.note}` : ""}</small></span>
-      <span class="ab"><button class="btn mini" data-buy="${a.id}" ${canBuy && !busy ? "" : "disabled"}>사기</button><button class="btn mini alt" data-sell="${a.id}" ${n && !busy ? "" : "disabled"}>팔기</button></span></div>`;
+      <span class="ab"><button class="btn mini" data-buy="${a.id}" ${canBuy ? "" : "disabled"}>사기</button><button class="btn mini alt" data-sell="${a.id}" ${n ? "" : "disabled"}>팔기</button></span></div>`;
   }).join("");
 }
 
@@ -460,18 +462,18 @@ function spendState(x) {
   const last = S.spent[x.id], cd = x.cd ?? 1;
   if (x.group && S.perk[x.group] === x.id) return "own";
   if (x.once && last != null) return "done";
-  if (last != null && S.age - last < cd) return "wait";
   return "ok";
 }
 function doSpend(id) {
   const x = SP().find(v => v.id === id); if (!x || spendState(x) !== "ok") return;
   const pr = x.price(S);
-  if (S.money < pr) { $("hint").textContent = `${x.n}에는 ${cfg.money(pr)}이 필요해요.`; return; }
-  S.money -= pr; S.spent[x.id] = S.age; S.big = true;
-  const e = typeof x.eff === "function" ? x.eff(S) : x.eff; if (e) fx(e);
+  if (S.money < pr) { lack(`돈이 부족해요! ${x.n}에는 ${cfg.money(pr)}이 필요해요. (가진 돈 ${cfg.money(S.money)})`); return; }
+  const key = x.id + "@" + S.age, n = (S.spentN ||= {})[key] || 0, mul = [1, .5, .25][n] ?? 0;
+  S.money -= pr; S.spent[x.id] = S.age; S.spentN[key] = n + 1;
+  const e0 = typeof x.eff === "function" ? x.eff(S) : x.eff, e = {}; for (const k in e0 || {}) e[k] = e0[k] > 0 ? Math.round(e0[k] * mul) : e0[k]; if (e0) fx(e);
   if (x.group) S.perk[x.group] = x.id;
   if (x.run) x.run(S);
-  log(`${x.i} ${typeof x.t === "function" ? x.t(S) : x.t} (${cfg.money(pr)})`, true);
+  log(`${x.i} ${typeof x.t === "function" ? x.t(S) : x.t}${n ? (mul ? ` (올해 ${n + 1}번째라 효과가 줄었어요)` : " (올해는 더 해도 효과가 없어요)") : ""} (${cfg.money(pr)})`, !n);
   render();
 }
 function spendYear() {
@@ -483,8 +485,8 @@ function renderSpend() {
   $("spendWrap").hidden = !list.length;
   $("slist").innerHTML = list.map(x => {
     const st = spendState(x), pr = x.price(S), e = typeof x.eff === "function" ? x.eff(S) : x.eff;
-    const sub = st === "own" ? "지금 여기 살아요" : st === "done" ? "이미 했어요" : st === "wait" ? `${(x.cd ?? 1) - (S.age - S.spent[x.id])}년 뒤에 다시` : `${cfg.money(pr)} · ${x.yearly ? effText(x.yearly) + " /해" : effText(e)}`;
-    return `<button class="btn alt sp${st === "own" ? " own" : ""}" data-sp="${x.id}" ${st === "ok" && !busy && S.money >= pr ? "" : "disabled"} title="${x.d || ""}"><span>${x.i} ${x.n}</span><small>${sub}</small></button>`;
+    const sub = st === "own" ? "지금 여기 살아요" : st === "done" ? "이미 했어요" : `${cfg.money(pr)} · ${x.yearly ? effText(x.yearly) + " /해" : effText(e)}${(S.spentN || {})[x.id + "@" + S.age] && !x.group ? ` · 올해 ${(S.spentN || {})[x.id + "@" + S.age]}번 삼` : ""}${S.money < pr ? " · 돈이 모자라요" : ""}`;
+    return `<button class="btn alt sp${st === "own" ? " own" : ""}" data-sp="${x.id}" ${st === "ok" ? "" : "disabled"} title="${x.d || ""}"><span>${x.i} ${x.n}</span><small>${sub}</small></button>`;
   }).join("");
 }
 
@@ -662,8 +664,8 @@ function start(c) {
   $("gBtns").onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; setup.g = +b.dataset.g; renderSetup(); };
   $("bornBtn").onclick = () => { born(setup.g); busy = false; running = false; renderCert(); show("certS"); window.scrollTo(0, 0); };
   $("againBtn").onclick = () => { S = null; renderSetup(); show("setup"); window.scrollTo(0, 0); };
-  $("slist").onclick = e => { const b = e.target.closest("[data-sp]"); if (b && !busy) doSpend(b.dataset.sp); };
-  $("alist").onclick = e => { const b = e.target.closest("button"); if (!b || busy) return; if (b.dataset.buy) buyAsset(b.dataset.buy); else if (b.dataset.sell) sellAsset(b.dataset.sell); };
+  $("slist").onclick = e => { const b = e.target.closest("[data-sp]"); if (b) doSpend(b.dataset.sp); };
+  $("alist").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.buy) buyAsset(b.dataset.buy); else if (b.dataset.sell) sellAsset(b.dataset.sell); };
   $("acts").onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; S.act = S.act === b.dataset.a ? null : b.dataset.a; render(); };
   $("life").onclick = e => {
     const b = e.target.closest("[data-l]"); if (!b || S.big || busy) return;

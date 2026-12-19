@@ -60,7 +60,9 @@ button:disabled{opacity:.45;cursor:default}
 .stamp{position:absolute;right:22px;top:18px;width:72px;height:86px;background:#fff;border:5px dotted var(--paper);box-shadow:0 0 0 2px #E6DCCB;padding:4px}
 .stamp div{width:100%;height:100%;background:linear-gradient(160deg,#F3C55B,#E97B4B);display:grid;place-items:center;font-size:30px}
 .sent{font-family:"Gowun Batang",serif;font-size:clamp(24px,3.2vw,32px);line-height:2.15;margin:8px 0 0;padding-right:70px}
-.w{display:inline;border:0;background:none;padding:2px 4px;margin:0 1px;border-radius:8px;font:inherit;color:inherit;min-height:0;cursor:pointer;border-bottom:3px dotted transparent;transition:background .1s}
+.w{display:inline;border:0;background:none;padding:2px 4px;margin:0 1px;border-radius:8px;font:inherit;color:inherit;min-height:0;cursor:pointer;border-bottom:3px dotted #C3D3E6;transition:background .1s}
+.w:disabled{border-bottom-color:transparent}
+.pickBox button.tried{text-decoration:line-through;text-decoration-color:var(--no);background:#FBE3E1;opacity:.7}
 .w:hover:not(:disabled){background:#EAF1FA;border-bottom-color:var(--acc)}
 .w.fixed{color:var(--ok);background:#E1F4EA;font-weight:700}
 .w.missed{background:#FBE3E1;text-decoration:line-through;text-decoration-color:var(--no)}
@@ -243,32 +245,33 @@ function render() {
   }).join(" ");
   const sel = Q.sel >= 0 ? Q.toks[Q.sel] : null;
   $("pickBox").hidden = !sel || !!G.res;
-  if (sel && !G.res) $("pickBox").innerHTML = `<p><b class="serif">‘${esc(sel.wrong)}’</b>을(를) 어떻게 고칠까요?</p><div class="row">${sel.opts.map((o, k) => `<button data-k="${k}">${esc(o)}</button>`).join("")}<button data-k="-1" style="font-family:Jua">취소</button></div>`;
+  if (sel && !G.res) $("pickBox").innerHTML = `<p><b class="serif">‘${esc(sel.wrong)}’</b>을(를) 어떻게 고칠까요?</p><div class="row">${sel.opts.map((o, k) => `<button data-k="${k}" ${sel.tried && sel.tried.includes(o) ? 'class="tried" disabled' : ""}>${esc(o)}</button>`).join("")}<button data-k="-1" style="font-family:Jua">취소</button></div>`;
   $("nextBtn").hidden = !G.res;
   $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 편지");
 }
 $("sent").onclick = e => {
   const b = e.target.closest("button[data-i]"); if (!b || !G || G.res) return;
   const i = +b.dataset.i, x = G.Q.toks[i];
-  if (x.ok) { G.Q.sel = -1; miss(`‘${x.ok}’은(는) 바르게 쓴 말이에요.`, i); return; }
+  if (x.ok) { G.Q.sel = -1; miss(`‘${x.ok}’은(는) 바르게 쓴 말이에요.`, i, "고쳐야 할 낱말을 다시 찾아 눌러 보세요."); return; }
   G.Q.sel = i; $("fb").innerHTML = ""; render(); $("pickBox").querySelector("button")?.focus();
 };
 $("pickBox").onclick = e => {
   const b = e.target.closest("button[data-k]"); if (!b || G.res) return;
   const k = +b.dataset.k, Q = G.Q, x = Q.toks[Q.sel];
   if (k < 0) { Q.sel = -1; render(); return; }
-  const choice = x.opts[k]; Q.sel = -1;
+  const choice = x.opts[k], at = Q.sel;
   if (choice === x.right) {
+    Q.sel = -1;
     x.state = "fixed"; tone(700, .1); setTimeout(() => tone(940, .12), 90);
     $("fb").innerHTML = `<p style="color:var(--ok)">‘${esc(x.wrong)}’ → ‘${esc(x.right)}’ 바르게 고쳤어요!</p>`;
     if (Q.toks.every(t => t.state !== "wrong")) return finishQ();
     render();
-  } else { x.state = "wrong"; miss(`‘${choice}’도 알맞지 않아요.`); }
+  } else { x.state = "wrong"; (x.tried ||= []).push(choice); Q.sel = at; miss(`‘${choice}’도 알맞지 않아요.`, null, "남은 보기 중에서 다시 골라 보세요."); }
 };
-function miss(msg, okIdx) {
+function miss(msg, okIdx, again) {
   const Q = G.Q; Q.miss++; tone(190, .25, "square");
-  $("fb").innerHTML = `<p style="color:var(--no)">${esc(msg)} 우표가 하나 떨어졌어요.</p>`;
-  if (Q.miss >= 2) return finishQ();
+  $("fb").innerHTML = `<p style="color:var(--no)">${esc(msg)} 우표가 하나 떨어졌어요.${Q.miss < 2 && again ? `<br><b style="color:var(--ink)">👉 ${esc(again)}</b> (우표 1장 남음)` : ""}</p>`;
+  if (Q.miss >= 2) { Q.sel = -1; return finishQ(); }
   render();
 }
 function finishQ() {
@@ -296,6 +299,7 @@ $("setupBtn").onclick = () => { show("setup"); renderSetup(); };
 $("newBtn").onclick = () => { if (confirm("게임을 그만할까요?")) { G = null; show("setup"); renderSetup(); } };
 
 window.claude?.hot?.snapshot?.(() => ({ setup, G }));
+window.__H = { get G() { return G; } };
 function boot(d) {
   if (d && d.setup) setup = d.setup;
   renderSetup();

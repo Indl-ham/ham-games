@@ -1339,17 +1339,34 @@ function backdrop(pl, jb) {
 }
 // 계절에 따라 하늘·땅 색과 꽃잎·낙엽·눈이 바뀌어요
 const SEASON = m => m >= 3 && m <= 5 ? 0 : m >= 6 && m <= 8 ? 1 : m >= 9 && m <= 11 ? 2 : 3;
-const SEA_N = ["봄", "여름", "가을", "겨울"];
+const SEA_N = ["봄", "여름", "가을", "겨울"], SEA_T = m => m === 7 ? "여름 장마" : SEA_N[SEASON(m)];
 function mixHex(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
-function seaSky(m, s1, s2) { const k = SEASON(m); return k === 0 ? [mixHex(s1, "#BFE3FF", .2), mixHex(s2, "#FFE4EE", .45)] : k === 1 ? [mixHex(s1, "#5DB8FF", .35), s2] : k === 2 ? [mixHex(s1, "#9DB7D9", .3), mixHex(s2, "#FFD7A8", .55)] : [mixHex(s1, "#B9C6D6", .55), mixHex(s2, "#EEF2F7", .5)]; }
+function seaSky(m, s1, s2) { const k = SEASON(m); if (m === 7) return [mixHex(s1, "#8E9AA8", .6), mixHex(s2, "#C9D1DA", .5)]; return k === 0 ? [mixHex(s1, "#BFE3FF", .2), mixHex(s2, "#FFE4EE", .45)] : k === 1 ? [mixHex(s1, "#3FA8FF", .35), s2] : k === 2 ? [mixHex(s1, "#2F86E8", .45), mixHex(s2, "#D6ECFF", .35)] : [mixHex(s1, "#B9C6D6", .55), mixHex(s2, "#EEF2F7", .5)]; }
 function seaGround(m, g) { if (!/^#[0-9A-F]{6}$/i.test(g)) return g; const k = SEASON(m), green = /^#[0-9A-F]{6}$/i.test(g) && parseInt(g.slice(3, 5), 16) > parseInt(g.slice(1, 3), 16) + 20; if (!green) return k === 3 ? mixHex(g, "#F4F7FA", .55) : g; return [mixHex(g, "#9BD77F", .4), mixHex(g, "#4E9E42", .35), mixHex(g, "#C99A45", .6), "#EEF3F8"][k]; }
+// 배경 그림의 초록 잎을 계절 색으로 바꿔요 (가을 단풍, 겨울 눈)
+function seaLeaf(m, svg) {
+  const k = SEASON(m); if (k === 0) return svg;
+  return svg.replace(/#[0-9A-Fa-f]{6}/g, h => { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16);
+    if (!(g > r + 25 && g > b + 5)) return h;
+    return k === 1 ? mixHex(h, "#2F7A34", .35) : k === 2 ? mixHex(h, m === 11 ? "#B5532A" : "#E0862B", .75) : mixHex(h, "#EEF3F8", .8); });
+}
 function seaParts(m) {
-  const k = SEASON(m); if (k === 1) return "";
+  const k = SEASON(m);
   let x = (m * 97 + 13) % 233, s = "";
-  const rnd = n => (x = (x * 71 + 37) % 233) % n;
-  const col = k === 0 ? ["#FFB7CF", "#FFD3E2", "#FF9DBD"] : k === 2 ? ["#E8742C", "#D9A021", "#B5532A"] : ["#FFFFFF", "#F1F6FF", "#FFFFFF"];
-  for (let i = 0; i < 16; i++) { const w = k === 3 ? 1 + rnd(2) : 2; s += `<rect x="${rnd(126)}" y="${rnd(50)}" width="${w}" height="${k === 3 ? w : 1}" fill="${col[rnd(3)]}" opacity=".9"/>`; }
-  if (k === 3) s += `<rect y="51" width="128" height="2" fill="#FFFFFF"/>`;
+  const rnd = n => (x = (x * 71 + 37) % 233) % n, r = (a, b, w, h, c, o) => s += `<rect x="${a}" y="${b}" width="${w}" height="${h}" fill="${c}"${o ? ` opacity="${o}"` : ""}/>`;
+  // 양쪽 끝 나무: 봄 벚꽃·개나리, 여름 짙은 초록, 가을 단풍·은행, 겨울 눈 덮인 빈 가지
+  const tree = (tx, leaf, leaf2) => { r(tx + 4, 40, 3, 12, "#7A5236"); if (leaf) { r(tx, 31, 11, 8, leaf); r(tx + 2, 28, 7, 3, leaf); r(tx + 1, 39, 9, 2, leaf); if (leaf2) { r(tx + 2, 32, 2, 2, leaf2); r(tx + 7, 34, 2, 2, leaf2); r(tx + 4, 29, 2, 2, leaf2); } } };
+  if (k === 0) { tree(1, "#FFC1D6", "#FF9DBD"); r(116, 46, 12, 6, "#F2C230"); r(118, 44, 8, 2, "#F2C230"); r(119, 47, 2, 2, "#4E9E42"); r(124, 45, 2, 2, "#4E9E42"); }
+  else if (k === 1) { tree(1, "#2F8A3A", "#4FB04F"); tree(116, "#2F8A3A", "#4FB04F"); }
+  else if (k === 2) { tree(1, m === 11 ? "#B5532A" : "#D9452B", "#F08A2E"); tree(116, "#F2C230", "#E0A21A"); }
+  else { r(5, 40, 3, 12, "#6B4A32"); r(2, 34, 2, 7, "#6B4A32"); r(9, 33, 2, 8, "#6B4A32"); r(4, 38, 6, 2, "#6B4A32"); r(1, 32, 4, 2, "#FFFFFF"); r(8, 31, 4, 2, "#FFFFFF"); r(4, 37, 7, 1, "#FFFFFF"); r(118, 44, 10, 8, "#FFFFFF"); r(120, 42, 6, 2, "#FFFFFF"); }
+  // 떨어지는 것: 봄 꽃잎, 여름 장마(7월)엔 빗줄기, 가을 낙엽, 겨울 눈송이
+  if (m === 7) { for (let i = 0; i < 26; i++) r(rnd(127), rnd(48), 1, 4, "#7FA7D6", ".75"); }
+  else if (k !== 1) {
+    const col = k === 0 ? ["#FFB7CF", "#FFD3E2", "#FF9DBD"] : k === 2 ? ["#E8742C", "#D9A021", "#C9372C"] : ["#FFFFFF", "#F1F6FF", "#FFFFFF"];
+    for (let i = 0; i < 16; i++) { const w = k === 3 ? 1 + rnd(2) : 2; r(rnd(126), rnd(50), w, k === 3 ? w : 1, col[rnd(3)], ".9"); }
+  }
+  if (k === 3) r(0, 51, 128, 2, "#FFFFFF");
   return s;
 }
 function scene() {
@@ -1361,7 +1378,7 @@ function scene() {
   s += pl === "park" ? `<rect x="108" y="6" width="8" height="8" fill="#FF8A5B"/>` : `<rect x="110" y="5" width="7" height="7" fill="#FFE27A"/><rect x="109" y="7" width="9" height="3" fill="#FFE27A"/>`;
   const cl = (x, y) => `<rect x="${x}" y="${y}" width="12" height="3" fill="#fff" opacity=".85"/><rect x="${x + 3}" y="${y - 2}" width="6" height="2" fill="#fff" opacity=".85"/>`;
   s += cl(62, 8) + cl(84, 15);
-  s += backdrop(pl, jb);
+  s += seaLeaf(cm, backdrop(pl, jb));
   const g0 = seaGround(cm, pl === "city" || pl === "office" ? "#A3A9B8" : "#7CC36E");
   s += `<rect y="52" width="128" height="12" fill="${g0}"/><rect y="52" width="128" height="2" fill="${mixHex(g0, "#000000", .12)}"/>` + seaParts(cm);
   // 사람들
@@ -1451,7 +1468,7 @@ function render() {
   $("stg").textContent = stageName();
   $("ageT").textContent = `${S.age}세`;
   $("monT").textContent = `${S.m || 0}개월`;
-  $("tNm").innerHTML = `${S.name}<small>${$("stg").textContent}</small>`; $("tAge").innerHTML = `${S.age}세<small>${S.m || 0}개월 · ${SEA_N[SEASON(((S.bornM || 1) - 1 + (S.m || 0)) % 12 + 1)]}</small>`;
+  $("tNm").innerHTML = `${S.name}<small>${$("stg").textContent}</small>`; $("tAge").innerHTML = `${S.age}세<small>${S.m || 0}개월 · ${SEA_T(((S.bornM || 1) - 1 + (S.m || 0)) % 12 + 1)}</small>`;
   lmap($("lmap"));
   const jb = S.job ? JOB[S.job.id] : null;
   $("chips").innerHTML = [
@@ -1572,7 +1589,7 @@ function renderEnd(sc) {
 function loadPast() { try { return JSON.parse(localStorage.getItem("life-sim-past")) || []; } catch { return []; } }
 
 // ---------- 시작·핫 리로드 ----------
-window.__L = { get prs() { return S && [S.per, S.prs, S.age, S.log.filter(l => /성격/.test(l.t)).map(l => l.a + ":" + l.t)]; } };
+window.__L = { setM(m) { S.bornM = 1; S.m = m - 1; render(); }, get prs() { return S && [S.per, S.prs, S.age, S.log.filter(l => /성격/.test(l.t)).map(l => l.a + ":" + l.t)]; } };
 window.claude?.hot?.snapshot?.(() => ({ setup, S }));
 function boot(d) {
   if (d && d.setup) setup = d.setup;

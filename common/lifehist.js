@@ -102,6 +102,16 @@ const CHECK = [
 function log(t, big, bad, fact) { S.log.push({ a: S.age, y: S.year, t, big: !!big, bad: !!bad, fact: !!fact, n: S.log.length }); if (bad) S.hit = true; }
 function give(id) { if (!S.ach.includes(id) && cfg.ach[id]) { S.ach.push(id); log(`${cfg.ach[id][0]} 이룬 일: ${cfg.ach[id][1]}`, true); } }
 function ask(item) { Q.push(item); }
+function chgTxt(b) {
+  const p = [];
+  for (const k in SNAME) { const d = S[k] - b[k]; if (d) p.push(`${SNAME[k]} ${d > 0 ? "▲+" : "▼"}${d}`); }
+  const dm = S.money - b.money; if (dm) p.push(`돈 ${dm > 0 ? "▲+" : "▼-"}${cfg.money(Math.abs(dm))}`);
+  return p.length ? `(${p.join(", ")})` : "";
+}
+function withChg(r, b) {
+  if (!r) return r; const c = chgTxt(b); if (!c) return r;
+  return typeof r === "string" ? `${r}\n${c}` : { ...r, t: `${r.t}\n${c}` };
+}
 function logR(r) { if (!r) return; if (typeof r === "string") log(r); else log(r.t, r.big, r.bad, r.fact); }
 const once = id => S.once[id] ? false : (S.once[id] = 1, true);
 function addKid(g = R(0, 1)) {
@@ -253,6 +263,12 @@ button.chip.info{border:2px solid var(--line);font:inherit;font-size:.92rem;colo
 .clock .tside.l{text-align:left}.clock .tside.r{text-align:right}.clock .tside{font-weight:700}
 @media(max-width:1000px){.timebox .clock{flex-wrap:wrap!important;row-gap:6px}.clock .tside{order:-1;flex:1 1 40%;font-size:1.05rem}.clock .tside small{display:inline;margin-left:6px}.clock .ctl{flex:1 1 100%}}
 @media(max-width:560px){.clock .ctl{gap:6px}.clock .tside{font-size:1rem}}
+/* 이름·나이 칸이 아래로 밀리지 않게 자리를 고정 */
+.timebox .clock{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px 8px}
+.timebox .clock .tside.l{grid-column:1;grid-row:1}.timebox .clock .tside.r{grid-column:2;grid-row:1}.timebox .clock .ctl{grid-column:1/-1;grid-row:2;justify-content:center;min-width:0}
+.timebox .clock .tside{min-width:0;overflow:hidden;text-overflow:ellipsis;order:0}
+.timebox .clock .tside small{display:inline;margin-left:6px}
+
 .clock{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .clock .go{font-size:1.2rem;padding:8px 14px;min-width:96px}
 .clock .alt{padding:8px 12px}
@@ -429,7 +445,7 @@ function randomEvent() {
   if (!pool.length) return;
   const e = wpick(pool, pool.map(x => x.w || 1));
   if (e.o) S.once[e.o] = 1;
-  if (e.f) { const r = e.f(S); logR(r); resPop(r, e.st ? "🎲 도전 결과" : "⚡ 돌발 상황"); return; }
+  if (e.f) { const b0 = { ...S }; const r = withChg(e.f(S), b0); logR(r); resPop(r, e.st ? "🎲 도전 결과" : "⚡ 돌발 상황"); return; }
   ask({ t: `${a}세, ${S.year}년 어느 날`, p: e.q, ch: e.ch, minor: true, ev: 1 });
 }
 function badLuck() {
@@ -602,7 +618,7 @@ function runQ(done) {
     b.innerHTML = `<span></span>${c.sub ? "<small></small>" : ""}`;
     b.firstChild.textContent = c.t;
     if (c.sub) b.lastChild.textContent = typeof c.sub === "function" ? c.sub(S) : c.sub;
-    b.onclick = () => { clearInterval(cdT); dlg.close(); const before = { ...S }; const r = c.f && c.f(S); if (it.ev) drift(c.t, before); logR(r); if (it.ev && r) resPop(r, /^[✅❌]/.test(typeof r === "string" ? r : r.t || "") ? "🎲 도전 결과" : "📋 결과"); if (S && !S.dead) render(); runQ(done); };
+    b.onclick = () => { clearInterval(cdT); dlg.close(); const before = { ...S }; const r = withChg(c.f && c.f(S), before); if (it.ev) drift(c.t, before); logR(r); if (it.ev && r) resPop(r, /^[✅❌]/.test(typeof r === "string" ? r : r.t || "") ? "🎲 도전 결과" : "📋 결과"); if (S && !S.dead) render(); runQ(done); };
     box.appendChild(b);
   });
   const cd = $("dCd");

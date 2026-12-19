@@ -152,6 +152,12 @@ button.chip.info:hover{background:#FFF3C4}
 .clock .tside.l{text-align:left}.clock .tside.r{text-align:right}.clock .tside{font-weight:700}
 @media(max-width:1000px){.timebox .clock{flex-wrap:wrap!important;row-gap:6px}.clock .tside{order:-1;flex:1 1 40%;font-size:1.05rem}.clock .tside small{display:inline;margin-left:6px}.clock .ctl{flex:1 1 100%}}
 @media(max-width:560px){.clock .ctl{gap:6px}.clock .tside{font-size:1rem}}
+/* 이름·나이 칸이 아래로 밀리지 않게 자리를 고정 */
+.timebox .clock{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px 8px}
+.timebox .clock .tside.l{grid-column:1;grid-row:1}.timebox .clock .tside.r{grid-column:2;grid-row:1}.timebox .clock .ctl{grid-column:1/-1;grid-row:2;justify-content:center;min-width:0}
+.timebox .clock .tside{min-width:0;overflow:hidden;text-overflow:ellipsis;order:0}
+.timebox .clock .tside small{display:inline;margin-left:6px}
+
 .yrbar{height:8px;margin:10px auto 0;max-width:360px;border:2px solid var(--line);border-radius:4px;background:#fff;overflow:hidden}
 .yrbar i{display:block;height:100%;width:0;background:var(--acc2)}
 @keyframes flash{from{background:#FFF2B8}}
@@ -866,7 +872,7 @@ function randomEvent() {
   if (!pool.length) return;
   const e = wpick(pool, pool.map(x => x.w));
   if (e.o) S.once[e.o] = 1;
-  if (e.f) { const r = e.f(); if (r) { logR(r); resPop(r, e.st ? "🎲 도전 결과" : "⚡ 돌발 상황"); } return; }
+  if (e.f) { const b0 = { ...S }; const r = withChg(e.f(), b0); if (r) { logR(r); resPop(r, e.st ? "🎲 도전 결과" : "⚡ 돌발 상황"); } return; }
   Q.push({ t: `${a}세 ${S.m}개월째, 어느 날`, p: e.q, ch: e.ch, minor: true, ev: 1 });
 }
 // 인생의 큰 일: 이력에도 적고, 시간을 멈추고 알림 창으로 보여 줘요
@@ -898,6 +904,17 @@ function personaYear() {
 const SNAME = { hp: "건강", joy: "행복", smart: "똑똑함", social: "사교성", fit: "운동", art: "예술" };
 function roll(k, need) { const luck = R(0, 30) + (S.per === "용감한" ? 4 : 0) + (S.tal === "luck" ? 8 : 0), sc = S[k] + luck; return { ok: sc >= need, line: `[${SNAME[k]} ${S[k]} + 운 ${luck} = ${sc} / 목표 ${need}] ` }; }
 function trial(k, need, okT, okF, noT, noF) { const r = roll(k, need); if (r.ok) { okF(); return `✅ 성공! ${r.line}\n${okT}`; } noF(); return { t: `❌ 실패… ${r.line}\n${noT}`, bad: false }; }
+// 사건 전후로 달라진 능력치와 돈을 글 끝에 붙여요
+function chgTxt(b) {
+  const p = [];
+  for (const k in SNAME) { const d = S[k] - b[k]; if (d) p.push(`${SNAME[k]} ${d > 0 ? "▲+" : "▼"}${d}`); }
+  const dm = S.money - b.money; if (dm) p.push(`돈 ${dm > 0 ? "▲+" : "▼-"}${won(Math.abs(dm))}`);
+  return p.length ? `(${p.join(", ")})` : "";
+}
+function withChg(r, b) {
+  if (!r) return r; const c = chgTxt(b); if (!c) return r;
+  return typeof r === "string" ? `${r}\n${c}` : { ...r, t: `${r.t}\n${c}` };
+}
 function logR(r) { if (typeof r === "string") log(r); else if (r) log(r.t, r.big, r.bad); }
 
 // ---------- 나이마다 정해진 일 ----------
@@ -1192,7 +1209,7 @@ function runQ(done) {
     b.innerHTML = `<span></span>${c.sub ? "<small></small>" : ""}`;
     b.firstChild.textContent = c.t;
     if (c.sub) b.lastChild.textContent = c.sub;
-    b.onclick = () => { clearInterval(cdT); dlg.close(); const before = { ...S }; const r = c.f && c.f(); if (it.ev) drift(c.t, before); logR(r); if (it.ev && r) resPop(r, /^[✅❌]/.test(typeof r === "string" ? r : r.t || "") ? "🎲 도전 결과" : "📋 결과"); renderQuiet(); runQ(done); };
+    b.onclick = () => { clearInterval(cdT); dlg.close(); const before = { ...S }; const r = withChg(c.f && c.f(), before); if (it.ev) drift(c.t, before); logR(r); if (it.ev && r) resPop(r, /^[✅❌]/.test(typeof r === "string" ? r : r.t || "") ? "🎲 도전 결과" : "📋 결과"); renderQuiet(); runQ(done); };
     box.appendChild(b);
   });
   // 작은 선택: 시간이 흐르는 중이면 10초 뒤 저절로 정해짐. 큰 결정은 고를 때까지 기다림.

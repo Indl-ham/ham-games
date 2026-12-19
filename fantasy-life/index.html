@@ -1144,8 +1144,8 @@ const canExam = () => S.cls && ((S.tier === 1 && S.lv >= 10) || (S.tier === 2 &&
 function acts() {
   const a = [];
   if (S.age < 16) {
-    a.push({ id: "play", ic: "🌳", t: "뛰어놀기", s: "민첩 +1 (확률 35%) · 행복 +3" });
     a.push({ id: "wood", ic: "🪵", t: "나무칼 놀이", s: "힘 +1 (확률 35%) · 행복 +1" });
+    a.push({ id: "play", ic: "🌳", t: "뛰어놀기", s: "민첩 +1 (확률 35%) · 행복 +3" });
     a.push({ id: "read", ic: "📖", t: "책 읽기", s: "지혜 +1 (확률 35%)" });
     a.push({ id: "errand", ic: "🧺", t: "심부름", s: "금화 조금 · 행복 +1" });
     if (S.age >= 10) a.push({ id: "adv", ic: "🐸", t: "들판 탐험", s: "몬스터와 겨뤄 보기" });

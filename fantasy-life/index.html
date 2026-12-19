@@ -124,6 +124,7 @@ input[type=text]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .auto input{width:20px;height:20px;accent-color:var(--acc)}
 /* 자산·돈 쓰기 */
 .alist{display:grid;gap:6px;text-align:left}
+.merch{background:#FFF4D6!important}div.merch:not(.arow){padding:6px 10px;border:2px dashed var(--line);border-radius:6px;text-align:center}
 .arow{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:var(--soft);border:2px solid var(--line)}
 .arow .ai{font-size:1.5rem;text-align:center}
 .arow small{display:block;color:var(--mute);font-size:.82rem}
@@ -400,6 +401,7 @@ const $ = id => document.getElementById(id);
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const chance = p => Math.random() < p;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 60) : ms));
@@ -741,6 +743,14 @@ const WEAP = [
 const ARMOR = [
   { n: "천옷", def: 0, p: 0 }, { n: "가죽 갑옷", def: 1, p: 50 }, { n: "사슬 갑옷", def: 2, p: 160 }, { n: "판금 갑옷", def: 3, p: 420 }, { n: "별빛 갑옷", def: 5, p: 1000 }
 ];
+// 모험 전용 물건: 떠돌이 상점에서만 팔아요 (마을 상점엔 없어요)
+const AITEM = {
+  bomb: { i: "💣", n: "불꽃 폭탄", p: 30, d: "싸움 중 던지면 막을 수 없는 피해" },
+  big: { i: "💖", n: "큰 물약", p: 40, d: "싸움 중 HP를 모두 채워요" },
+  feather: { i: "🪶", n: "귀환 깃털", p: 60, d: "탈출하거나 쓰러져도 모은 보상을 모두 받아요" }
+};
+const IT = () => S.items || (S.items = {});
+const bombDmg = () => 10 + S.lv * 2;
 const WNAME = { war: "검", arc: "활", mag: "지팡이", pri: "성스러운 지팡이", exp: "단검" };
 const ASSETS = [
   { id: "farm", i: "🌾", n: "밀밭", price: 80, inc: () => R(8, 14) },
@@ -1288,6 +1298,7 @@ function exitAdv() {
 }
 async function adventure(rg, kid) {
   busy = true; renderActs();
+  S.merch = null;
   ADV = { rg, kid, zones: 1, bag: { gold: 0, xp: 0, kills: 0, got: [] } };
   log(`${rg.i} ${j(rg.n, "으로", "로")} 모험을 떠났어요.`);
   await fade(enterAdv);
@@ -1308,6 +1319,7 @@ async function adventure(rg, kid) {
   const z = ADV.zones;
   await fade(exitAdv);
   ADV = null;
+  if (!kid) await merchVisit();
   for (let i = 0; i < z && !S.done; i++) await endSeason();
   busy = false; render();
 }
@@ -1371,10 +1383,12 @@ async function mapShop() {
     const opts = [{ t: `🧪 물약 사기 (${G(15)}) · 지금 ${S.pot}개`, v: "pot", dis: S.gold < 15 }];
     if (S.cls && WEAP[S.wep + 1]) { const p = Math.round(WEAP[S.wep + 1].p * .8); opts.push({ t: `🗡️ ${WEAP[S.wep + 1].n} ${WNAME[S.cls]} (${G(p)}, 20% 할인)`, v: "wep", p, dis: S.gold < p }); }
     if (S.cls && ARMOR[S.arm + 1]) { const p = Math.round(ARMOR[S.arm + 1].p * .8); opts.push({ t: `🛡️ ${ARMOR[S.arm + 1].n} (${G(p)}, 20% 할인)`, v: "arm", p, dis: S.gold < p }); }
+    for (const k in AITEM) { const a = AITEM[k], n = IT()[k] || 0; opts.push({ t: `${a.i} ${a.n} (${G(a.p)}) · ${a.d} · 가진 것 ${n}/3`, v: "it:" + k, dis: S.gold < a.p || n >= 3 }); }
     opts.push({ t: "👋 떠나기", v: "go" });
-    const v = await ask("🛒 떠돌이 상점", `가진 금화 ${G(S.gold)} · 가방에 모은 금화는 모험이 끝나야 쓸 수 있어요.`, opts);
+    const v = await ask("🛒 떠돌이 상점", `가진 금화 ${G(S.gold)} · 가방에 모은 금화는 모험이 끝나야 쓸 수 있어요.\n💣💖🪶는 마을 상점에서는 팔지 않는 모험 전용 물건이에요.`, opts);
     if (v === "go") return;
     if (v === "pot" && S.gold >= 15) { S.gold -= 15; S.pot++; }
+    if (v.startsWith("it:")) { const k = v.slice(3), a = AITEM[k]; if (S.gold >= a.p && (IT()[k] || 0) < 3) { S.gold -= a.p; IT()[k] = (IT()[k] || 0) + 1; log(`🛒 떠돌이 상점에서 ${a.i} ${j(a.n, "을", "를")} 샀어요.`); } }
     const o = opts.find(x => x.v === v);
     if (v === "wep" && S.gold >= o.p) { S.gold -= o.p; S.wep++; log(`🛒 떠돌이 상점에서 ${WEAP[S.wep].n} ${WNAME[S.cls]}을 샀어요.`, true); }
     if (v === "arm" && S.gold >= o.p) { S.gold -= o.p; S.arm++; log(`🛒 떠돌이 상점에서 ${ARMOR[S.arm].n}을 샀어요.`, true); }
@@ -1399,11 +1413,12 @@ async function mapEvent() {
   return "ok";
 }
 async function claim(result) {
-  const b = ADV.bag, full = result === "clear";
+  const fe = result !== "clear" && IT().feather > 0; if (fe) IT().feather--;
+  const b = ADV.bag, full = result === "clear" || fe;
   const g = full ? b.gold : Math.floor(b.gold / 2), xp = full ? b.xp : Math.floor(b.xp / 2);
   const head = result === "fail" ? "😵 모험에 실패했어요… 모은 보상의 절반만 얻습니다." : result === "escape" ? "🚪 중간에 탈출했어요. 모은 보상의 절반만 얻습니다." : "🏆 모험을 끝까지 마쳤어요! 모은 보상을 모두 받아요.";
   $("dT").textContent = "🎒 모험 보상";
-  $("dP").textContent = head;
+  $("dP").textContent = fe ? (result === "fail" ? "😵 쓰러졌지만 " : "🚪 중간에 나왔지만 ") + "🪶 귀환 깃털 덕분에 모은 보상을 모두 받아요!" : head;
   $("dC").innerHTML = `<div class="reward">
     <div><span>💰 금화</span><b>${full ? G(g) : `<s>${G(b.gold)}</s> → ${G(g)}`}</b></div>
     <div><span>⭐ 경험치</span><b>${full ? xp : `<s>${b.xp}</s> → ${xp}`}</b></div>
@@ -1488,6 +1503,8 @@ async function battle(m, kid, opt = {}) {
     const btns = [`<button class="btn go" data-f="atk">${S.cls === "mag" ? "🔹 마력 화살" : "⚔️ 공격"}</button>`];
     if (cl) btns.push(`<button class="btn" data-f="sk" ${skLeft ? "" : "disabled"} title="${cl.skD}">${cl.i} ${cl.sk} (${skLeft}/${skMax})${skLeft < skMax ? `<small style="display:block;font-size:.72em;opacity:.8">${S.cls === "mag" ? "마나" : "기력"} 충전 ${"●".repeat(skCharge)}${"○".repeat(skEvery - skCharge)}<br>다른 행동 ${skEvery - skCharge}번 더 하면 스킬 +1</small>` : ""}</button>`);
     btns.push(`<button class="btn" data-f="pot" ${S.pot && S.hp < maxHp() ? "" : "disabled"}>🧪 물약 (${S.pot})</button>`);
+    if (IT().bomb) btns.push(`<button class="btn" data-f="bomb" title="막을 수 없는 ${bombDmg()} 피해">💣 폭탄 (${IT().bomb})</button>`);
+    if (IT().big) btns.push(`<button class="btn" data-f="big" ${S.hp < maxHp() ? "" : "disabled"}>💖 큰 물약 (${IT().big})</button>`);
     btns.push(`<button class="btn alt" data-f="run">🏃 도망</button>`);
     $("fbtns").innerHTML = btns.join("");
     let ch;
@@ -1498,6 +1515,13 @@ async function battle(m, kid, opt = {}) {
     if (ch === "pot") {
       S.pot--; const h = 15 + S.lv * 3; S.hp = Math.min(maxHp(), S.hp + h); flog(`🧪 물약을 마셔 HP ${h}를 채웠어요.`); $("vs").textContent = `🧪 HP +${h}`; $("vs").classList.add("good");
       await healAnim(h); upd();
+    } else if (ch === "big") {
+      IT().big--; const h = maxHp() - S.hp; S.hp = maxHp(); flog(`💖 큰 물약을 마셔 HP를 모두 채웠어요.`); $("vs").textContent = `💖 HP +${h}`; $("vs").classList.add("good");
+      await healAnim(h); upd();
+    } else if (ch === "bomb") {
+      IT().bomb--; const dmg = bombDmg(); await heroAttack("fire"); foe.hp -= dmg;
+      $("vs").textContent = `💣 쾅! ${m.n}에게 ${dmg} 피해!`; $("vs").classList.add("good"); flog(`불꽃 폭탄: ${m.n}에게 ${dmg} 피해`);
+      await hitAnim("m", dmg); upd(); await sleep(400);
     } else if (ch === "run") {
       const r = await showRoll(box, "🏃 도망", "주사위 2개", rollDice(2), [["민첩 보정", half(S.agi)], ["레벨 보정", lvB()], ["재능·말", run]]);
       const need = 8 + Math.floor(m.lv / 2) + (m.boss ? 4 : 0);
@@ -1700,6 +1724,13 @@ function renderShop() {
     rows.push(`<div class="arow"><span class="ai">🗡️</span><span><b>${WEAP[S.wep].n} ${WNAME[S.cls]}</b> (공격 +${WEAP[S.wep].atk})<small>${nw ? `다음: ${nw.n} ${WNAME[S.cls]} +${nw.atk} · ${G(nw.p)}` : "가장 좋은 무기예요!"}</small></span><span class="ab"><button class="btn mini" data-g="wep" ${nw && S.gold >= nw.p && !busy ? "" : "disabled"}>바꾸기</button></span></div>`);
     rows.push(`<div class="arow"><span class="ai">🛡️</span><span><b>${ARMOR[S.arm].n}</b> (막기 +${ARMOR[S.arm].def})<small>${na ? `다음: ${na.n} +${na.def} · ${G(na.p)}` : "가장 좋은 갑옷이에요!"}</small></span><span class="ab"><button class="btn mini" data-g="arm" ${na && S.gold >= na.p && !busy ? "" : "disabled"}>바꾸기</button></span></div>`);
   } else rows.push(`<div class="note">16살에 길을 고르면 무기와 갑옷을 바꿀 수 있어요.</div>`);
+  const its = Object.keys(AITEM).filter(k => IT()[k]).map(k => `${AITEM[k].i} ${AITEM[k].n} ${IT()[k]}`);
+  if (its.length) rows.push(`<div class="note">🎒 모험 전용 물건: ${its.join(", ")}</div>`);
+  if (S.merch) {
+    rows.push(`<div class="merch"><b>🧳 특이한 상인이 마을에 왔어요!</b> <small>다음 모험을 떠나면 다른 곳으로 가요.</small></div>`);
+    S.merch.forEach((id, i) => { const x = MERCH[id]; if (!x || (x.ok && !x.ok())) return; const p = x.p(); rows.push(`<div class="arow merch"><span class="ai">${x.i}</span><span><b>${x.n}</b><small>${x.d()} · ${G(p)}</small></span><span class="ab"><button class="btn mini" data-mc="${i}" ${S.gold >= p && !busy ? "" : "disabled"}>사기</button></span></div>`); });
+  }
+  if (S.age >= 16) { const done = S.betAt === S.acts; rows.push(`<div class="arow"><span class="ai">🎲</span><span><b>광장 주사위 내기</b><small>${done ? "이번 계절에는 이미 했어요" : "상인과 주사위 2개씩 굴려 더 크면 건 돈만큼 벌고, 작으면 잃어요. 같으면 돌려받아요."}</small></span><span class="ab">${[10, 30, 100].map(v => `<button class="btn mini" data-bet="${v}" ${!done && !busy && S.gold >= v ? "" : "disabled"}>${v}</button>`).join(" ")}</span></div>`); }
   $("gear").innerHTML = rows.join("");
   $("netT").textContent = `· 순자산 ${G(netWorth())}`;
   $("alist").innerHTML = S.age >= 16 ? ASSETS.map(a => { const n = S.assets[a.id] || 0, can = S.gold >= a.price && (!a.max || n < a.max) && !busy; return `<div class="arow"><span class="ai">${a.i}</span><span><b>${a.n}</b> ${n ? "× " + n : ""}<small>값 ${G(a.price)}${a.note ? " · " + a.note : ""}${a.id !== "horse" ? " · 해마다 수입" : ""}</small></span><span class="ab"><button class="btn mini" data-buy="${a.id}" ${can ? "" : "disabled"}>사기</button><button class="btn mini alt" data-sell="${a.id}" ${n && !busy ? "" : "disabled"}>팔기</button></span></div>`; }).join("") : `<div class="note">16살부터 자산을 살 수 있어요.</div>`;
@@ -1712,7 +1743,35 @@ function renderShop() {
   }).join("");
 }
 const netWorth = () => S.gold + ASSETS.reduce((t, a) => t + (S.assets[a.id] || 0) * a.price, 0);
-$("gear").onclick = e => {
+// 가끔 마을에 오는 특이한 상인 (마을 상점보다 좋은 물건)
+const MERCH = {
+  apple: { i: "🍎", n: "황금 사과", p: () => 120, d: () => "먹으면 최대 HP +6 (영원히)", buy: () => { S.oHp = (S.oHp || 0) + 6; S.hp += 6; } },
+  scroll: { i: "📜", n: "수련의 두루마리", p: () => 150, d: () => `${statName(S.cls ? CLS[S.cls].main : "str")} +1`, buy: () => fx({ [S.cls ? CLS[S.cls].main : "str"]: 1 }) },
+  wep: { i: "⚒️", n: "명장의 무기", p: () => Math.round(WEAP[S.wep + 1].p * .7), ok: () => S.cls && WEAP[S.wep + 1], d: () => `${WEAP[S.wep + 1].n} ${WNAME[S.cls]} +${WEAP[S.wep + 1].atk} (30% 싸게)`, buy: () => S.wep++ },
+  arm: { i: "🛡️", n: "명장의 갑옷", p: () => Math.round(ARMOR[S.arm + 1].p * .7), ok: () => S.cls && ARMOR[S.arm + 1], d: () => `${ARMOR[S.arm + 1].n} +${ARMOR[S.arm + 1].def} (30% 싸게)`, buy: () => S.arm++ },
+  pots: { i: "🧪", n: "물약 꾸러미", p: () => 55, d: () => "회복 물약 5개", buy: () => { S.pot += 5; } },
+  luck: { i: "🍀", n: "행운의 깃털 묶음", p: () => 100, d: () => "🪶 귀환 깃털 2개 (모험 전용 물건)", buy: () => { IT().feather = (IT().feather || 0) + 2; } }
+};
+async function merchVisit() {
+  if (S.age < 16 || !chance(.3)) { S.merch = null; return; }
+  const ids = Object.keys(MERCH).filter(k => !MERCH[k].ok || MERCH[k].ok());
+  S.merch = shuffle(ids).slice(0, 3);
+  sfx("coin"); log("🧳 특이한 상인이 마을에 찾아왔어요.");
+  await ask("🧳 특이한 상인이 왔어요!", `먼 나라에서 온 상인이 마을 상점 옆에 짐을 풀었어요.\n${S.merch.map(k => MERCH[k].i + " " + MERCH[k].n).join(", ")}을 팔아요. 다음 모험을 떠나기 전까지만 있어요!`, [{ t: "구경하러 가기", v: 1 }]);
+}
+$("gear").onclick = async e => {
+  const mc = e.target.closest("[data-mc]");
+  if (mc && !busy && S.merch) { const id = S.merch[+mc.dataset.mc], x = MERCH[id]; if (x && (!x.ok || x.ok())) { const p = x.p(); if (S.gold >= p) { S.gold -= p; x.buy(); S.merch.splice(+mc.dataset.mc, 1); if (!S.merch.length) S.merch = null; sfx("coin"); log(`🧳 특이한 상인에게서 ${x.i} ${j(x.n, "을", "를")} 샀어요. (${G(p)})`, true); render(); } } return; }
+  const bt = e.target.closest("[data-bet]");
+  if (bt && !busy && S.betAt !== S.acts) {
+    const v = +bt.dataset.bet; if (S.gold < v) return; busy = true; S.betAt = S.acts;
+    const dl = rollDice(2), dt = dl[0] + dl[1];
+    const d = await rollDlg("🎲 광장 주사위 내기", `금화 ${v}을 걸었어요. 상인의 주사위는 ${dl.join(" + ")} = <b>${dt}</b>! 나는 몇이 나올까요?`, 2, [], dt + 1);
+    let msg; if (d.tot > dt) { S.gold += v; msg = `이겼어요! 금화 ${v}을 벌었어요. 🎉`; fx({ joy: 2 }); }
+    else if (d.tot === dt) { msg = "비겼어요. 건 돈을 그대로 돌려받았어요."; $("rdVs").textContent = `${d.tot} = ${dt} · 비김`; $("rdVs").className = "vs"; }
+    else { S.gold -= v; msg = `졌어요… 금화 ${v}을 잃었어요.`; fx({ joy: -2 }); }
+    log(`🎲 광장 주사위 내기: ${msg}`); await d.done(msg); busy = false; render(); return;
+  }
   const b = e.target.closest("[data-g]"); if (!b || busy) return;
   if (b.dataset.g === "pot" && S.gold >= 15) { S.gold -= 15; S.pot++; }
   if (b.dataset.g === "wep") { const n = WEAP[S.wep + 1]; if (n && S.gold >= n.p) { S.gold -= n.p; S.wep++; log(`🗡️ ${n.n} ${WNAME[S.cls]}${nameJ(WNAME[S.cls], "을", "를")} 샀어요. (공격 +${n.atk})`, true); } }

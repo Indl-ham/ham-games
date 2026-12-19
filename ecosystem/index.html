@@ -173,9 +173,9 @@ const EVENTS = [
   { id: "spring", ic: "🌸", t: "따뜻한 봄바람", d: "토끼가 새끼를 많이 낳아요.", w: [4, 0, 0, 0], rb: 1.5 },
   { id: "cold", ic: "❄️", t: "몹시 추운 겨울", d: "풀이 거의 자라지 않고, 토끼와 여우가 새끼를 적게 낳아요.", w: [0, 0, 1, 5], rg: .2, rb: .4, fb: .5 },
   { id: "sick", ic: "🦠", t: "토끼 전염병", d: "토끼가 열 마리 중 세 마리꼴로 줄어요.", w: [1, 1, 1, 1], kill: { R: .3 } },
-  { id: "hunt", ic: "👣", t: "사람들이 여우를 잡았어요", d: "여우가 절반으로 줄어요.", w: [1, 1, 2, 1], kill: { F: .5 } },
+  { id: "hunt", ic: "👣", t: "사람들이 여우를 잡았어요", d: "여우가 열 마리 중 네 마리꼴로 줄어요.", w: [1, 1, 2, 1], kill: { F: .4 } },
   { id: "fire", ic: "🔥", t: "산불이 났어요", d: "풀이 절반으로 줄어요.", w: [0, 2, 2, 0], kill: { G: .5 } },
-  { id: "locust", ic: "🦗", t: "메뚜기 떼가 몰려왔어요!", d: "풀이 열에 일곱이나 사라져요.", w: [0, 1, 1, 0], kill: { G: .7 } },
+  { id: "locust", ic: "🦗", t: "메뚜기 떼가 몰려왔어요!", d: "풀이 열에 여섯이나 사라져요.", w: [0, 1, 1, 0], kill: { G: .6 } },
   { id: "flood", ic: "🐇", t: "이웃 숲 토끼들이 몰려왔어요!", d: "토끼가 30마리나 늘어요.", w: [2, 1, 1, 0], add: { R: 30 } },
 ];
 /* 모둠이 고르는 일. n = 8계절 기준 쓸 수 있는 횟수 (지켜보기는 무제한) */
@@ -203,16 +203,17 @@ const MISSIONS = [
 /* 한 계절 동안의 변화. 토끼는 풀을 먹고, 여우는 토끼를 먹는다 */
 function step(s, ev) {
   let { G, R, F } = s;
-  // 변화가 크게 일어나도록: 토끼는 빨리 불어나고, 먹이가 모자라면 빨리 줄어요
+  // 토끼는 풀이 넉넉하면 불어나고, 모자라면 줄어요
   const K = 1000, rg = .65 * (ev.rg || 1);
   const need = R * 2.5, eaten = Math.min(G, need), rf = R ? eaten / need : 1;
   let G1 = G - eaten; G1 = G1 + rg * Math.max(G1, 90) * (1 - G1 / K);
   const Rv = Math.max(0, R - 6); // 굴에 숨은 토끼 몇 마리는 잡히지 않아요
-  const caught = Math.min(Rv, F * 4.5 * Rv / (Rv + 30) * (ev.cm || 1)), ff = F ? Math.min(1, caught / (F * 2)) : 1;
-  const R1 = R - caught + R * .75 * rf * (ev.rb || 1) - R * .12 - R * .45 * (1 - rf);
-  const F1 = F + F * .45 * ff * (ev.fb || 1) - F * .2 - F * .3 * (1 - ff);
+  const caught = Math.min(Rv, F * 4 * Rv / (Rv + 30) * (ev.cm || 1)), ff = F ? Math.min(1, caught / (F * 2)) : 1;
+  const R1 = R - caught + R * .6 * rf * (ev.rb || 1) - R * .12 - R * .35 * (1 - rf);
+  const F1 = F + F * .45 * ff * (ev.fb || 1) - F * .15 - F * .25 * (1 - ff);
   const rnd = x => Math.max(0, Math.floor(x + Math.random())); // 확률 반올림: 작은 수도 자연스럽게
-  return { G: Math.round(Math.min(K, Math.max(0, G1))), R: rnd(R1), F: rnd(F1) };
+  const D = .65, sm = (a, b) => a + (b - a) * D; // 한 계절에 너무 크게 바뀌지 않게
+  return { G: Math.round(Math.min(K, Math.max(0, sm(G, G1)))), R: rnd(sm(R, R1)), F: rnd(sm(F, F1)) };
 }
 const inRange = (k, v) => v >= RANGE[k][0] && v <= RANGE[k][1];
 function migrate(tm) {

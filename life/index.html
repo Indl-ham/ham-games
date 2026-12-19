@@ -795,6 +795,10 @@ const REAL = [
   { a: [19, 90], w: 3, q: "모르는 번호로 ‘가족이 다쳤으니 돈을 보내라’는 전화가 왔어요.", ch: [
     { t: "끊고 가족에게 직접 전화해 확인해요", f: () => { fx({ smart: 1 }); return "가족은 무사했어요. 보이스피싱이었어요! 침착하게 확인해서 다행이에요. ☎️"; } },
     { t: "놀라서 바로 돈을 보내요", f: () => { const m = Math.max(100, Math.round(Math.max(0, S.money) * .2)); fx({ money: -m, joy: -8 }); return { t: `보이스피싱 사기였어요… ${won(m)}을 잃었어요. 꼭 먼저 확인해야 해요. 😞`, big: true, bad: true }; } }] },
+  { a: [19, 90], w: 3, c: () => aN("car"), f: () => { fx({ joy: 5, social: 2 }); return S.married || S.kids.length ? "주말에 가족과 차를 타고 바닷가로 나들이를 다녀왔어요. 🚗🌊" : "주말에 친구들을 태우고 산으로 드라이브를 다녀왔어요. 🚗⛰️"; } },
+  { a: [19, 90], w: 2, c: () => aN("car"), f: () => { fx({ social: 3, joy: 2 }); return "한밤중에 아픈 이웃을 차로 병원에 데려다주었어요. 고맙다는 인사를 받았어요. 🏥"; } },
+  { a: [19, 64], w: 2, c: () => aN("car") && S.job, f: () => { fx({ hp: 2, joy: 1 }); return "차로 출퇴근하니 시간이 남아서 저녁마다 운동을 했어요. 🏃"; } },
+  { a: [19, 90], w: 2, c: () => aN("car") && S.money >= 300, f: () => { fx({ joy: 4 }); return "차를 타고 시골 장터에 가서 싸고 싱싱한 먹거리를 잔뜩 사 왔어요. 🧺"; } },
   { a: [19, 90], w: 2, c: () => aN("car"), f: () => { fx({ money: -80, joy: -4 }); return "주차하다 다른 차를 살짝 긁었어요. 수리비를 물어 줬어요. 🚗"; } },
   { a: [19, 90], w: 2, c: () => aN("car"), f: () => { fx({ money: -10, joy: -1 }); return "과속 단속 카메라에 찍혀 과태료를 냈어요. 천천히 다녀야겠어요. 📸"; } },
   { a: [19, 90], w: 2, f: () => { fx({ money: S.age >= 19 ? -150 : 0, joy: -2 }); return "물가가 크게 올라 장바구니가 가벼워졌어요. 생활비가 더 들었어요. 🧾"; } },
@@ -1009,7 +1013,7 @@ function graduate() {
 const ASSETS = [
   { id: "dep", i: "🏦", n: "정기 예금", buy: () => 1000, price: () => 1000, inc: () => R(20, 35), note: "1,000만 원씩 · 이자 2~3.5%" },
   { id: "stock", i: "📈", n: "주식·펀드", buy: () => S.stockP, price: () => S.stockP, inc: () => R(0, 20), note: "값이 크게 오르내려요" },
-  { id: "car", i: "🚗", n: "자동차", buy: () => 3000, price: () => S.carV, inc: () => -150, max: 1, note: "해마다 유지비 150만 원" },
+  { id: "car", i: "🚗", n: "자동차", buy: () => 3000, price: () => S.carV, inc: () => -150, max: 1, note: "해마다 유지비 150만 원 · 행복 +2, 가족 나들이·급한 일에 도움" },
   { id: "shopR", i: "🏬", n: "상가 (월세 받기)", buy: () => S.shopP, price: () => S.shopP, inc: () => Math.round(S.shopP * .04), ok: () => S.age >= 30, note: "월세가 들어와요" }
 ];
 const aN = id => (S.assets || (S.assets = {}))[id] || 0;
@@ -1020,7 +1024,7 @@ function assetYear() {
   if (aN("stock") && Math.abs(S.stockP - oldS) / oldS >= .2) log(S.stockP > oldS ? `📈 주식값이 크게 올랐어요! (${won(oldS)} → ${won(S.stockP)})` : `📉 주식값이 크게 떨어졌어요… (${won(oldS)} → ${won(S.stockP)})`, true, S.stockP < oldS);
   S.shopP = Math.round(S.shopP * (1 + R(-2, 5) / 100));
   if (S.house) S.houseV = Math.round((S.houseV || housePrice()) * (1 + R(-4, 9) / 100));
-  if (aN("car")) S.carV = Math.round(S.carV * .88);
+  if (aN("car")) { S.carV = Math.round(S.carV * .88); fx({ joy: 2 }); }
   let inc = 0; for (const a of ASSETS) inc += aN(a.id) * a.inc(); S.money += inc;
 }
 // ---------- 돈 쓰기 ----------

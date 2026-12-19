@@ -222,7 +222,7 @@ function makeQ() {
     const os = shuffle(MOONS.filter(x => x !== t)).slice(0, 3);
     return { kind, pics: true, view: `<div style="text-align:center">${moonSvg(m.p, 200, m.name)}<div class="jua" style="font-size:22px">${setup.showName ? m.name : "오늘 본 달"}</div></div>`, q: nx ? "오늘 이 달을 봤어요. 약 일주일 뒤에 볼 수 있는 달은?" : "오늘 이 달을 봤어요. 약 일주일 전에 볼 수 있던 달은?", opts: shuffle([t, ...os]).map(x => ({ id: x.id, t: x.name, pic: x.p })), ans: t.id, tip: "초승달 → 상현달 → 보름달 → 하현달 → 그믐달 → (다시) 초승달" };
   }
-  if (kind === "fact") { const f = pick(FACTS); return { kind, view: `<div style="text-align:center">${moonSvg(pick([.25, .5, .75]), 200, "달")}</div>`, q: f[0], opts: f[1].map((t, i) => ({ id: i, t })), ans: f[2], tip: f[3], long: true }; }
+  if (kind === "fact") { const f = pick(FACTS); return { kind, view: `<div style="text-align:center">${moonSvg(.5, 200, "보름달")}</div>`, q: f[0], opts: f[1].map((t, i) => ({ id: i, t })), ans: f[2], tip: f[3], long: true }; }
   return { kind, view: `<div style="text-align:center">${moonSvg(.1, 120, "초승달")}<div class="jua" style="font-size:20px">초승달부터 시작!</div></div>`, q: "초승달부터 달 모양이 바뀌는 차례대로 카드를 눌러 놓아요.", pool: shuffle([...MOONS]).map(x => x.id), ans: [0, 1, 2, 3, 4], tip: "초승달 → 상현달 → 보름달 → 하현달 → 그믐달" };
 }
 

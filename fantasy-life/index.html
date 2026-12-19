@@ -376,7 +376,7 @@ dialog h3{margin:0 0 8px;font-size:1.4rem}
     <li>목숨은 처음에 <b>3개</b>예요.</li>
     <li><b>3레벨마다</b>(3·6·9·12…) 승급 문제를 풀어야 레벨이 올라요. 틀리면 <b>목숨 1개</b>를 잃고 경험치가 절반으로 줄어요.</li>
     <li>목숨을 모두 잃으면 모험이 끝나요. 신전의 '생명의 별'이나 숲속 '별빛 샘'에서 다시 채울 수 있어요.</li></ul></section>
-  <section><h4>💪 능력치</h4><p>힘·민첩·지혜의 <b>절반</b>이 주사위 보정이 돼요. 직업마다 중심 능력치가 있어요(전사 힘, 궁수·탐험가 민첩, 마법사·사제 지혜). 민첩은 막기와 도망에도 쓰여요. 직업을 고른 뒤에도 <b>수련하기</b>에서 키울 능력치를 고를 수 있어요(주 능력치가 조금 더 잘 올라요).</p></section>
+  <section><h4>💪 능력치</h4><p>힘·민첩·지혜의 <b>절반</b>이 주사위 보정이 돼요. 직업마다 중심 능력치가 있어요(전사 힘, 궁수·탐험가 민첩, 마법사·사제 지혜). 막기에는 <b>민첩÷3 + 힘÷4</b>가 더해지고, 도망에는 민첩의 절반이 쓰여요. 힘은 최대 HP를 힘÷2만큼 늘려 주고, 지혜는 1마다 경험치를 2% 더 줘요. 직업을 고른 뒤에도 <b>수련하기</b>에서 키울 능력치를 고를 수 있어요(주 능력치가 조금 더 잘 올라요).</p></section>
   <section><h4>🎓 직업과 전직 (3차까지)</h4><ul>
     <li>16살에 1차 직업을 골라요. <b>Lv.10</b>에 2차, <b>Lv.20</b>에 3차 전직 시험을 볼 수 있어요.</li>
     <li>시험은 문제 3개 중 2개를 맞히면 합격. 떨어지면 1년 뒤 다시 도전해요.</li>
@@ -705,7 +705,7 @@ const MON = [
   { id: "lgol", n: "용암 골렘", s: "golem", pal: { s: "#5A4040", d: "#FF7A45", y: "#FFD166" }, lv: 22, r: "volcano", d: "몸속에 용암이 흘러요." },
   { id: "dragon", n: "붉은 용", s: "dragon", lv: 25, r: "nest", boss: 1, d: "별빛 대륙에서 가장 오래 산 전설의 용이에요." }
 ];
-const monStat = m => ({ hp: m.boss ? 200 : 8 + m.lv * 4, atk: m.boss ? 17 : Math.floor(m.lv * .95) + 1, def: m.boss ? 16 : Math.floor(m.lv * .85), dice: m.boss ? 3 : 2, xp: m.boss ? 300 : m.lv * 3 + 4, gold: m.boss ? 1500 : m.lv * 2 + R(0, m.lv * 2) });
+const monStat = m => ({ hp: m.boss ? 200 : 8 + m.lv * 4, atk: m.boss ? 17 : Math.floor(m.lv * .95) + 1, def: m.boss ? 16 : Math.floor(m.lv * .85), dice: m.boss ? 3 : 2, xp: m.boss ? 400 : m.lv * 4 + 6, gold: m.boss ? 1500 : m.lv * 2 + R(0, m.lv * 2) });
 
 // 출신 (100면 주사위)
 const ORIGIN = [
@@ -857,10 +857,14 @@ const lvB = () => Math.floor(S.lv / 2);
 const half = v => Math.floor(v / 2);
 const tierB = () => S.cls ? S.tier - 1 : 0;
 const mainStat = () => S.cls ? S[CLS[S.cls].main] : Math.max(S.str, S.agi, S.wis);
-const xpNeed = () => 4 * S.lv * S.lv + 8 * S.lv;
+const xpNeed = () => 3 * S.lv * S.lv + 6 * S.lv;
+// 막기: 민첩의 1/3 + 힘의 1/4 (민첩 하나만 너무 세지 않게)
+const blockAgi = () => Math.floor(S.agi / 3), blockStr = () => Math.floor(S.str / 4);
+// 지혜가 높을수록 경험치를 더 얻어요 (지혜 1당 +2%)
+const wisXp = () => 1 + S.wis * .02;
 const clsName = () => S.cls ? CLS[S.cls].t[S.tier - 1] : "";
 const hearts = () => "❤️".repeat(clamp(S.lives, 0, 3)) + "🤍".repeat(3 - clamp(S.lives, 0, 3));
-function maxHp() { return 20 + S.lv * 4 + (S.cls ? CLS[S.cls].hp + tierB() * 8 : 0) + tSum("hp") + (S.oHp || 0) - (S.age > 55 ? (S.age - 55) : 0); }
+function maxHp() { return 20 + S.lv * 4 + Math.floor(S.str / 2) + (S.cls ? CLS[S.cls].hp + tierB() * 8 : 0) + tSum("hp") + (S.oHp || 0) - (S.age > 55 ? (S.age - 55) : 0); }
 function log(t, big, bad) { S.log.push({ a: S.age, q: S.q, t, big: !!big, bad: !!bad }); }
 function toast(t) { const e = $("toast"); e.textContent = t; e.classList.remove("hidden"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add("hidden"), 2600); }
 function fx(o) {
@@ -1190,8 +1194,8 @@ async function doAct(id) {
   else if (id === "work") { const g = gainGold(workPay() + R(-2, 3)); log(`${pick(["대장간", "빵집", "농장", "여관", "항구"])} 일을 도와 ${G(g)}을 벌었어요.`); }
   else if (id === "train") {
     let k = pick(["str", "agi", "wis"]);
-    if (S.cls) { const mk = CLS[S.cls].main, use = { str: "전사 공격", agi: "막기·도망·궁수·탐험가 공격", wis: "마법사·사제 공격, 치유" };
-      k = await ask("🏋️ 무엇을 단련할까요?", `주 능력치(${statName(mk)})는 오를 확률이 조금 더 높아요. 민첩은 몬스터 공격을 막을 때와 도망칠 때 쓰여요.`,
+    if (S.cls) { const mk = CLS[S.cls].main, use = { str: "전사 공격, 막기 (힘÷4), 최대 HP +힘÷2", agi: "궁수·탐험가 공격, 막기 (민첩÷3), 도망", wis: "마법사·사제 공격, 치유, 경험치 +지혜×2%" };
+      k = await ask("🏋️ 무엇을 단련할까요?", `주 능력치(${statName(mk)})는 오를 확률이 조금 더 높아요. 막기는 민첩과 힘이 함께 도와요.`,
         ["str", "agi", "wis"].map(x => ({ t: `${statName(x)} ${S[x]} · ${use[x]} · 오를 확률 ${x === mk ? "50% ⭐" : "40%"}`, v: x }))); }
     const u = up(k, S.cls && k !== CLS[S.cls].main ? .4 : .5); const xp = gainXp(2 + Math.floor(S.lv / 2)); log(`수련장에서 땀 흘렸어요.${u || " 조금씩 몸에 익고 있어요."} (경험치 +${xp})`); }
   else if (id === "rest") { S.hp = maxHp(); fx({ joy: 3 }); log("푹 쉬며 몸과 마음을 돌봤어요."); }
@@ -1419,13 +1423,15 @@ async function mapEvent() {
 async function claim(result) {
   const fe = result !== "clear" && IT().feather > 0; if (fe) IT().feather--;
   const b = ADV.bag, full = result === "clear" || fe;
-  const g = full ? b.gold : Math.floor(b.gold / 2), xp = full ? b.xp : Math.floor(b.xp / 2);
+  const bonus = result === "clear" && !ADV.kid ? Math.round(b.xp * .3) : 0;
+  const g = full ? b.gold : Math.floor(b.gold / 2), xp = (full ? b.xp : Math.floor(b.xp / 2)) + bonus;
   const head = result === "fail" ? "😵 모험에 실패했어요… 모은 보상의 절반만 얻습니다." : result === "escape" ? "🚪 중간에 탈출했어요. 모은 보상의 절반만 얻습니다." : "🏆 모험을 끝까지 마쳤어요! 모은 보상을 모두 받아요.";
   $("dT").textContent = "🎒 모험 보상";
   $("dP").textContent = fe ? (result === "fail" ? "😵 쓰러졌지만 " : "🚪 중간에 나왔지만 ") + "🪶 귀환 깃털 덕분에 모은 보상을 모두 받아요!" : head;
   $("dC").innerHTML = `<div class="reward">
     <div><span>💰 금화</span><b>${full ? G(g) : `<s>${G(b.gold)}</s> → ${G(g)}`}</b></div>
-    <div><span>⭐ 경험치</span><b>${full ? xp : `<s>${b.xp}</s> → ${xp}`}</b></div>
+    <div><span>⭐ 경험치</span><b>${full ? xp - bonus : `<s>${b.xp}</s> → ${xp}`}</b></div>
+    ${bonus ? `<div><span>🏁 끝까지 해낸 보너스 (경험치 +30%)</span><b>+${bonus}</b></div>` : ""}
     <div><span>⚔️ 물리친 몬스터</span><b>${b.kills}마리</b></div>
     <div><span>🧭 지나온 구역</span><b>${ADV.zones}곳</b></div>
     ${b.got.length ? `<div><span>🎁 얻은 것 (이미 받았어요)</span><b>${b.got.join(", ")}</b></div>` : ""}
@@ -1572,7 +1578,7 @@ async function battle(m, kid, opt = {}) {
     // 몬스터 차례
     const mbox = document.createElement("div"); mbox.className = "dicebox"; $("dicebox").appendChild(mbox);
     const ma = await showRoll(mbox, `👊 ${m.n}`, "공격", rollDice(foe.dice), [["공격 보정", foe.atk]], true);
-    const md = await showRoll(mbox, "🛡️ 나의 막기", "주사위 2개", rollDice(2), [["민첩 보정", half(S.agi)], ["레벨 보정", lvB()], ["갑옷", S.cls ? ARMOR[S.arm].def : 0], ["전직 보정", tierB()], ["재능", tSum("def")]]);
+    const md = await showRoll(mbox, "🛡️ 나의 막기", "주사위 2개", rollDice(2), [["민첩 막기 (민첩÷3)", blockAgi()], ["힘 막기 (힘÷4)", blockStr()], ["레벨 보정", lvB()], ["갑옷", S.cls ? ARMOR[S.arm].def : 0], ["전직 보정", tierB()], ["재능", tSum("def")]]);
     const prev = $("vs").textContent;
     await monAttack();
     if (ma.tot > md.tot) {
@@ -1592,7 +1598,7 @@ async function battle(m, kid, opt = {}) {
   if (foe.hp <= 0) {
     S.kills[m.id] = (S.kills[m.id] || 0) + 1; S.wins++;
     sfx("good"); await animate(500, t => { FX.mAlpha = 1 - t; FX.my = t * 10; }); FX.my = 0;
-    const xpv = Math.round((kid ? 5 : ms.xp) * loot * (hasT("grow") ? 1.5 : 1)), gv = Math.round((kid ? 3 : ms.gold) * loot * (hasT("goldnose") ? 1.5 : 1) * (S.assets.horse ? 1.2 : 1));
+    const xpv = Math.round((kid ? 5 : ms.xp) * loot * wisXp() * (hasT("grow") ? 1.5 : 1)), gv = Math.round((kid ? 3 : ms.gold) * loot * (hasT("goldnose") ? 1.5 : 1) * (S.assets.horse ? 1.2 : 1));
     if (opt.bag) { ADV.bag.xp += xpv; ADV.bag.gold += gv; ADV.bag.kills++; } else { S.xp += xpv; S.gold += gv; }
     const xp = xpv, g = gv;
     const heal = Math.round(maxHp() * (hasT("warm") ? .3 : .12)); S.hp = Math.min(maxHp(), S.hp + heal);

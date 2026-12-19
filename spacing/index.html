@@ -200,8 +200,22 @@ function startGame() {
 }
 const team = () => G.tm[G.k % G.tm.length];
 function parse(s) { const chars = [], ans = new Set(); for (const ch of s) { if (ch === " ") ans.add(chars.length - 1); else chars.push(ch); } return { chars, ans }; }
+
+// 같은 문장이라도 사람·수를 바꿔 새 문제로 (받침이 같은 말끼리만 바꿔요)
+function vary(s, tip) {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const g1 = ["동생", "형"], g2 = ["누나", "언니", "오빠"], g3 = ["두", "세", "네"];
+  const m1 = pick(g1), m2 = pick(g2), m3 = {};
+  const num = n => (m3[n] = m3[n] || pick(g3));
+  const f = s => s.replace(/(^|[ \/])(동생|형)(?=이|은|과|을|의|도|에게|이랑|[ \/])/g, (_, a) => a + m1)
+          .replace(/(^|[ \/])(누나|언니|오빠)(?=가|는|와|를|의|도|에게|랑|[ \/])/g, (_, a) => a + m2)
+          .replace(/(^|[ \/])(두|세|네)(?= (개|살|자루|권|명|마리|시간|번|컵|장|송이|그릇))/g, (_, a, n) => a + num(n));
+  const out = f(s);
+  // 풀이에 나온 수 낱말('세'와 '개')도 똑같이 바꿔요
+  return [out, tip ? tip.replace(/'(두|세|네)'/g, (_, n) => "'" + (m3[n] || n) + "'") : tip];
+}
 function newQ() {
-  const [s, tip] = LV[setup.lv].S[G.order[G.k % G.order.length]];
+  const [s0, t0] = LV[setup.lv].S[G.order[G.k % G.order.length]], [s, tip] = vary(s0, t0);
   G.q = { s, tip, ...parse(s) }; G.sp = []; G.res = null;
   render();
 }

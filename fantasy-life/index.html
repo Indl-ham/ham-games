@@ -362,7 +362,7 @@ dialog h3{margin:0 0 8px;font-size:1.4rem}
     <li>목숨은 처음에 <b>3개</b>예요.</li>
     <li><b>3레벨마다</b>(3·6·9·12…) 승급 문제를 풀어야 레벨이 올라요. 틀리면 <b>목숨 1개</b>를 잃고 경험치가 절반으로 줄어요.</li>
     <li>목숨을 모두 잃으면 모험이 끝나요. 신전의 '생명의 별'이나 숲속 '별빛 샘'에서 다시 채울 수 있어요.</li></ul></section>
-  <section><h4>💪 능력치</h4><p>힘·민첩·지혜의 <b>절반</b>이 주사위 보정이 돼요. 직업마다 중심 능력치가 있어요(전사 힘, 궁수·탐험가 민첩, 마법사·사제 지혜). 민첩은 막기와 도망에도 쓰여요.</p></section>
+  <section><h4>💪 능력치</h4><p>힘·민첩·지혜의 <b>절반</b>이 주사위 보정이 돼요. 직업마다 중심 능력치가 있어요(전사 힘, 궁수·탐험가 민첩, 마법사·사제 지혜). 민첩은 막기와 도망에도 쓰여요. 직업을 고른 뒤에도 <b>수련하기</b>에서 키울 능력치를 고를 수 있어요(주 능력치가 조금 더 잘 올라요).</p></section>
   <section><h4>🎓 직업과 전직 (3차까지)</h4><ul>
     <li>16살에 1차 직업을 골라요. <b>Lv.10</b>에 2차, <b>Lv.20</b>에 3차 전직 시험을 볼 수 있어요.</li>
     <li>시험은 문제 3개 중 2개를 맞히면 합격. 떨어지면 1년 뒤 다시 도전해요.</li>
@@ -373,7 +373,7 @@ dialog h3{margin:0 0 8px;font-size:1.4rem}
     <li>⚔️ 몬스터 · 💀 강한 몬스터 · 🎁 보물 · 🛒 상점 · ⛲ 샘(회복) · ❓ 사건(좋은 일도, 나쁜 일도!)</li>
     <li>번 금화·경험치는 🎒 가방에 모였다가 모험이 끝나면 받아요. <b>중간에 탈출하거나 쓰러지면 절반만</b> 받아요.</li>
     <li>구역 주인을 이기면 다음 구역으로 더 갈지, 멈추고 보상을 받을지 골라요. 구역 하나에 한 계절이 지나요.</li></ul></section>
-  <section><h4>🎲 전투</h4><p>내 <b>공격 합</b>이 상대 <b>막기 합</b>보다 크면 그 차이만큼(조금 더) 피해를 줘요. 상대도 똑같이 공격해 와요. 지면 금화를 조금 잃고 다음 계절은 쉬어야 해요.</p></section>
+  <section><h4>🎲 전투</h4><p>내 <b>공격 합</b>이 상대 <b>막기 합</b>보다 크면 그 차이만큼(조금 더) 피해를 줘요. 상대도 똑같이 공격해 와요. 지면 금화를 조금 잃고 다음 계절은 쉬어야 해요.</p><p><b>기술</b>은 다 써도 기본 공격을 3번(마법사는 2번) 하면 1번씩 다시 차요. 마법사의 기본 공격 <b>마력 화살</b>은 상대 막기 보정을 절반만 받아요.</p></section>
   <section><h4>💰 돈 쓰는 법</h4><ul>
     <li><b>물약</b>(15G): 싸움 중 HP를 채워요. 늘 2~3개는 챙겨요.</li>
     <li><b>무기·갑옷</b>: 바꿀수록 공격·막기 보정이 커져요. 무기를 먼저 바꾸면 좋아요.</li>
@@ -722,7 +722,7 @@ const TALENT = [
 const CLS = {
   war: { t: ["전사", "검사", "검성"], n: "전사", i: "⚔️", main: "str", hp: 10, gear: "sword", col: "#D9363E", sk: "강타", skD: "주사위 3개로 내리쳐요", skN: 2 },
   arc: { t: ["궁수", "명사수", "바람의 사수"], n: "궁수", i: "🏹", main: "agi", hp: 4, gear: "bow", col: "#2FBF98", sk: "겨누어 쏘기", skD: "두 번 굴려 높은 쪽을 써요", skN: 3 },
-  mag: { t: ["마법사", "대마법사", "별의 현자"], n: "마법사", i: "🔮", main: "wis", hp: -1, gear: "staff", col: "#7C6CFF", sk: "불꽃 마법", skD: "주사위 3개, 상대 막기 주사위를 무시해요", skN: 2 },
+  mag: { t: ["마법사", "대마법사", "별의 현자"], n: "마법사", i: "🔮", main: "wis", hp: -1, gear: "staff", col: "#7C6CFF", sk: "불꽃 마법", skD: "주사위 3개, 상대 막기 주사위를 무시해요. 기본 공격 '마력 화살'은 상대 막기 보정을 절반만 받아요", skN: 2 },
   pri: { t: ["사제", "대사제", "빛의 성자"], n: "사제", i: "✨", main: "wis", hp: 2, gear: "holy", col: "#F2EFE6", sk: "치유의 빛", skD: "주사위 2개 + 지혜만큼 HP를 채워요", skN: 2 },
   exp: { t: ["탐험가", "보물 사냥꾼", "전설의 탐험가"], n: "탐험가", i: "🗝️", main: "agi", hp: 0, gear: "dagger", col: "#8D5A3B", sk: "급소 찌르기", skD: "6이 하나라도 나오면 피해 2배", skN: 3 }
 };
@@ -1143,7 +1143,7 @@ function acts() {
     a.push({ id: "adv", ic: "⚔️", t: "모험 떠나기", s: S.injured ? "부상 중이라 쉬어야 해요" : "몬스터와 싸워 경험치·금화", dis: !!S.injured });
     if (canExam()) { const nm = CLS[S.cls].t[S.tier], wait = S.acts < S.examAt; a.push({ id: "exam", ic: "🎓", t: `${S.tier + 1}차 전직 시험`, s: wait ? "다음 해에 다시 도전할 수 있어요" : `${j(nm, "이", "가")} 되는 시험 (문제 3개)`, dis: wait }); }
     a.push({ id: "work", ic: "🔨", t: "마을 일 돕기", s: `금화 약 ${G(workPay())}` });
-    a.push({ id: "train", ic: "🏋️", t: "수련하기", s: S.cls ? `${statName(CLS[S.cls].main)}이 오를지도 · 경험치 조금` : "능력치가 오를지도" });
+    a.push({ id: "train", ic: "🏋️", t: "수련하기", s: S.cls ? `힘·민첩·지혜 중 골라 단련 · 경험치 조금` : "능력치가 오를지도" });
     a.push({ id: "rest", ic: "🛌", t: "푹 쉬기", s: "HP 모두 회복 · 행복 +3" });
     if (S.age >= 50) a.push({ id: "fast", ic: "🌅", t: "조용히 5년", s: "마을 일하며 5년을 보내요" });
   }
@@ -1164,7 +1164,12 @@ async function doAct(id) {
   else if (id === "read") { const u = up("wis", .35); log(pick(["옛 영웅 이야기를 읽으며 꿈을 키웠어요.", "몬스터 도감을 읽으며 약점을 외웠어요.", "별자리 책을 읽고 밤하늘을 올려다봤어요."]) + u); }
   else if (id === "errand") { const g = gainGold(R(2, 5)); fx({ joy: 1 }); log(`이웃의 심부름을 도와 ${G(g)}을 받았어요.`); }
   else if (id === "work") { const g = gainGold(workPay() + R(-2, 3)); log(`${pick(["대장간", "빵집", "농장", "여관", "항구"])} 일을 도와 ${G(g)}을 벌었어요.`); }
-  else if (id === "train") { const k = S.cls ? CLS[S.cls].main : pick(["str", "agi", "wis"]); const u = up(k, .5); const xp = gainXp(2 + Math.floor(S.lv / 2)); log(`수련장에서 땀 흘렸어요.${u || " 조금씩 몸에 익고 있어요."} (경험치 +${xp})`); }
+  else if (id === "train") {
+    let k = pick(["str", "agi", "wis"]);
+    if (S.cls) { const mk = CLS[S.cls].main, use = { str: "전사 공격", agi: "막기·도망·궁수·탐험가 공격", wis: "마법사·사제 공격, 치유" };
+      k = await ask("🏋️ 무엇을 단련할까요?", `주 능력치(${statName(mk)})는 오를 확률이 조금 더 높아요. 민첩은 몬스터 공격을 막을 때와 도망칠 때 쓰여요.`,
+        ["str", "agi", "wis"].map(x => ({ t: `${statName(x)} ${S[x]} · ${use[x]}${x === mk ? " ⭐" : ""}`, v: x }))); }
+    const u = up(k, S.cls && k !== CLS[S.cls].main ? .4 : .5); const xp = gainXp(2 + Math.floor(S.lv / 2)); log(`수련장에서 땀 흘렸어요.${u || " 조금씩 몸에 익고 있어요."} (경험치 +${xp})`); }
   else if (id === "rest") { S.hp = maxHp(); fx({ joy: 3 }); log("푹 쉬며 몸과 마음을 돌봤어요."); }
   else if (id === "exam") await promoExam();
   else if (id === "fast") { log("마을 일을 하며 조용히 5년을 보내기로 했어요."); for (let i = 0; i < 20 && !S.done; i++) { gainGold(workPay()); if (i < 19) await endSeason(true); } }
@@ -1453,7 +1458,7 @@ async function battle(m, kid, opt = {}) {
   S.seen[m.id] = 1; scene.mon = m; FX.mAlpha = 1; FX.hAlpha = 1;
   $("fightBox").classList.remove("hidden"); $("flog").innerHTML = ""; $("dicebox").innerHTML = ""; $("vs").textContent = ""; $("vs").className = "vs";
   const cl = S.cls ? CLS[S.cls] : null;
-  let skLeft = cl ? cl.skN + tierB() : 0;
+  const skMax = cl ? cl.skN + tierB() : 0, skEvery = S.cls === "mag" ? 2 : 3; let skLeft = skMax, skCharge = 0;
   $("fMe").textContent = `${S.name} · Lv.${S.lv}`; $("fFoe").textContent = `${opt.boss && !m.boss ? "👑 " : opt.elite ? "💀 " : ""}${m.n} · Lv.${m.lv}${opt.boss && !m.boss ? " (구역 주인)" : opt.elite ? " (강한 녀석)" : ""}`;
   const upd = () => {
     $("fMeI").style.width = (S.hp / maxHp() * 100) + "%"; $("fMeT").textContent = `HP ${S.hp} / ${maxHp()}`;
@@ -1468,8 +1473,8 @@ async function battle(m, kid, opt = {}) {
   const run = (S.assets.horse ? 3 : 0) + tSum("run");
   const atkKind = sk => S.cls === "arc" ? "arrow" : S.cls === "mag" ? (sk ? "fire" : "magic") : S.cls === "pri" ? "magic" : "melee";
   while (true) {
-    const btns = [`<button class="btn go" data-f="atk">⚔️ 공격</button>`];
-    if (cl) btns.push(`<button class="btn" data-f="sk" ${skLeft ? "" : "disabled"} title="${cl.skD}">${cl.i} ${cl.sk} (${skLeft})</button>`);
+    const btns = [`<button class="btn go" data-f="atk">${S.cls === "mag" ? "🔹 마력 화살" : "⚔️ 공격"}</button>`];
+    if (cl) btns.push(`<button class="btn" data-f="sk" ${skLeft ? "" : "disabled"} title="${cl.skD}">${cl.i} ${cl.sk} (${skLeft}/${skMax})${skLeft < skMax ? `<small style="display:block;font-size:.72em;opacity:.8">${S.cls === "mag" ? "마나" : "기력"} 충전 ${"●".repeat(skCharge)}${"○".repeat(skEvery - skCharge)}</small>` : ""}</button>`);
     btns.push(`<button class="btn" data-f="pot" ${S.pot && S.hp < maxHp() ? "" : "disabled"}>🧪 물약 (${S.pot})</button>`);
     btns.push(`<button class="btn alt" data-f="run">🏃 도망</button>`);
     $("fbtns").innerHTML = btns.join("");
@@ -1502,10 +1507,11 @@ async function battle(m, kid, opt = {}) {
         let lucky = false;
         if (hasT("clover") && dice.reduce((a, b) => a + b, 0) <= 5) { dice = rollDice(dice.length); lucky = true; }
         const mods = [[`${statName(mainK)} 보정`, half(S[mainK])], ["레벨 보정", lvB()], ["무기", cl ? WEAP[S.wep].atk : 0], ["전직 보정", tierB() * 2], ["재능", tSum("atk") + (useSk ? tSum("skill") : 0)]];
-        const who = useSk ? `${cl.i} ${cl.sk}` : "⚔️ 나의 공격";
+        const who = useSk ? `${cl.i} ${cl.sk}` : S.cls === "mag" ? "🔹 마력 화살" : "⚔️ 나의 공격";
         const mine = await showRoll(box, who, lucky ? "🍀 행운! 다시 굴렸어요" : `주사위 ${dice.length}개`, dice, mods);
         const ignore = useSk && S.cls === "mag";
-        const theirs = await showRoll(box, `🛡️ ${m.n}`, ignore ? "불꽃은 막을 수 없어요!" : "막기", ignore ? [] : rollDice(foe.dice), [["막기 보정", foe.def], ["올빼미 눈", -tSum("pierce")]], true);
+        const bolt = !useSk && S.cls === "mag";
+        const theirs = await showRoll(box, `🛡️ ${m.n}`, ignore ? "불꽃은 막을 수 없어요!" : bolt ? "마력 화살: 막기 보정이 절반만 들어가요" : "막기", ignore ? [] : rollDice(foe.dice), [["막기 보정", bolt ? Math.ceil(foe.def / 2) : foe.def], ["올빼미 눈", -tSum("pierce")]], true);
         await heroAttack(atkKind(useSk));
         if (mine.tot > theirs.tot) {
           let dmg = mine.tot - theirs.tot + 2 + Math.floor(S.lv * .35);
@@ -1522,6 +1528,7 @@ async function battle(m, kid, opt = {}) {
       }
     }
     if (foe.hp <= 0) break;
+    if (cl && skLeft < skMax && ch !== "sk" && ++skCharge >= skEvery) { skLeft++; skCharge = 0; flog(`${S.cls === "mag" ? "🔮 마나가" : "💪 기력이"} 차올라 ${j(cl.sk, "을", "를")} 한 번 더 쓸 수 있어요.`); }
     // 몬스터 차례
     const mbox = document.createElement("div"); mbox.className = "dicebox"; $("dicebox").appendChild(mbox);
     const ma = await showRoll(mbox, `👊 ${m.n}`, "공격", rollDice(foe.dice), [["공격 보정", foe.atk]], true);

@@ -203,6 +203,8 @@ dialog h3{margin:0 0 8px;font-size:1.4rem}
 .sec-t small{margin-left:4px}
 @media (max-width:620px){.tbls{grid-template-columns:1fr}.tw{display:none}.scene .yr{top:auto;bottom:8px;font-size:.85rem}.hud{max-width:96%}}
 #play.adv>.box:not(.advbox),#play.adv>details{display:none!important}
+#play.adv{display:flex;flex-direction:column}
+#play.adv>#mapBox{order:-1}
 #fade{position:fixed;inset:0;background:#0B0D1A;opacity:0;pointer-events:none;transition:opacity .38s;z-index:90}
 #fade.on{opacity:1;pointer-events:auto}
 #dP{white-space:pre-line}
@@ -1022,7 +1024,16 @@ function overlay(d, key) {
 function drawScene(cv, opts = {}) {
   const x = cv.getContext("2d"), W = cv.width, H = cv.height;
   x.imageSmoothingEnabled = false;
-  const rg = opts.reg || REG[0], town = opts.town;
+  const base = opts.reg || REG[0], town = opts.town;
+  // 계절 (0 봄, 1 여름, 2 가을, 3 겨울): 들판·숲·마을만 바뀌어요
+  const sea = opts.season ?? (S ? S.q : 1), outdoor = !base.cave && !base.lava && !base.snow;
+  const SEA = [
+    { sky: ["#A8DDF7", "#E3F4FF"], far: base.tree ? "#3F8A4E" : "#7BC86C", gnd: "#94D97A", tc: "#3F8A4E", dot: "#FFB7D5" },
+    null,
+    { sky: ["#F3C98F", "#FCEBD2"], far: base.tree ? "#A65A2A" : "#C98A3E", gnd: "#D9B060", tc: "#B5542C", dot: "#E8742C" },
+    { sky: ["#B9C6D6", "#E8EEF5"], far: "#DDE6F0", gnd: "#F4F8FF", tc: "#5E7A8A", dot: "#FFFFFF" }
+  ][sea];
+  const rg = outdoor && SEA ? { ...base, ...SEA } : base;
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, rg.sky[0]); g.addColorStop(1, rg.sky[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
   if (rg.cave) { x.fillStyle = "#1E1B2E"; for (let i = 0; i < W; i += 8) x.fillRect(i, 0, 6, 4 + ((i * 7) % 11)); }
   else {
@@ -1033,10 +1044,16 @@ function drawScene(cv, opts = {}) {
   for (let i = 0; i < W; i++) { const h = 22 + Math.sin(i / 13) * 6 + Math.sin(i / 5.3) * 2 + (rg.snow || rg.lava ? Math.abs(((i % 48) - 24)) * -.9 + 10 : 0); x.fillRect(i, H - 30 - h, 1, h + 30); }
   if (rg.snow) { x.fillStyle = "#fff"; for (let i = 0; i < W; i += 48) { x.fillRect(i + 20, H - 70, 8, 3); x.fillRect(i + 22, H - 72, 4, 2); } }
   if (rg.lava) { x.fillStyle = "#FF7A45"; for (let i = 0; i < W; i += 48) x.fillRect(i + 22, H - 66, 4, 8); }
-  if (rg.tree) for (let i = 6; i < W; i += 22) { x.fillStyle = "#24553A"; x.fillRect(i, H - 52, 12, 18); x.fillRect(i + 2, H - 58, 8, 6); x.fillStyle = "#5A3A22"; x.fillRect(i + 5, H - 34, 3, 6); }
+  if (rg.tree) for (let i = 6; i < W; i += 22) { x.fillStyle = outdoor && SEA ? SEA.tc : "#24553A"; x.fillRect(i, H - 52, 12, 18); x.fillRect(i + 2, H - 58, 8, 6); if (outdoor && sea === 3) { x.fillStyle = "#fff"; x.fillRect(i + 2, H - 58, 8, 2); x.fillRect(i, H - 52, 12, 2); } x.fillStyle = "#5A3A22"; x.fillRect(i + 5, H - 34, 3, 6); }
   x.fillStyle = rg.gnd; x.fillRect(0, H - 26, W, 26);
   x.fillStyle = "rgba(0,0,0,.12)"; for (let i = 0; i < W; i += 6) x.fillRect(i, H - 26 + ((i * 3) % 7), 3, 1);
   if (rg.lava) { x.fillStyle = "#FF7A45"; x.fillRect(0, H - 6, W, 2); }
+  if (outdoor && SEA) { // 꽃잎·낙엽·눈
+    const ph = (performance.now() / 90) | 0;
+    x.fillStyle = SEA.dot;
+    for (let k = 0; k < 26; k++) { const px = (k * 47 + ph * (k % 3 + 1)) % W, py = (k * 29 + ph * (sea === 3 ? 1 : 2) + k * 7) % (H - 10); x.fillRect(px, py, sea === 3 ? 2 : 3, 2); }
+    if (sea === 0) { x.fillStyle = "#FFE45C"; for (let k = 0; k < W; k += 17) x.fillRect(k + 5, H - 18 + (k % 5), 2, 2); }
+  }
   if (town) [118, 146, 170].forEach((h, k) => { x.fillStyle = ["#F3E1C7", "#FFE4E1", "#E6F0FF"][k]; x.fillRect(h, H - 46, 18, 20); x.fillStyle = ["#C0504A", "#5A6BC0", "#4E9A5B"][k]; x.fillRect(h - 2, H - 52, 22, 6); x.fillRect(h + 2, H - 56, 14, 4); x.fillStyle = "#6B3E26"; x.fillRect(h + 7, H - 38, 5, 12); });
   // 주인공
   let hx = 0, hy = 0, sc = 3;
@@ -1750,6 +1767,7 @@ function drawTitle() {
   const ws = sprite("wolf"); x.drawImage(ws, cv.width - 84 - ws.width * 2, cv.height - 22 - ws.height * 2, ws.width * 2, ws.height * 2);
 }
 document.fonts?.ready.then(drawTitle); drawTitle();
+if (!reduce) setInterval(() => { if (S && !S.done && !$("play").classList.contains("hidden") && !document.hidden) drawScene($("cv"), { reg: scene.reg || REG[0], mon: scene.mon, town: !scene.mon && !scene.reg }); }, 140);
 window.__FL = { get S() { return S; } };
 }
 </script>

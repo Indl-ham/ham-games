@@ -51,25 +51,25 @@ button:disabled{opacity:.4;cursor:default}
 .tm b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
 .sign{position:relative;background:#FFF8E6;border:4px solid #8A6A3B;border-radius:14px;padding:14px 20px;margin:0 auto 18px;max-width:760px;text-align:center;box-shadow:0 8px 0 #6E5230}
 .sign .who{font-family:Jua,sans-serif;font-size:19px;color:var(--muted)}
-.sign .q{font-family:Jua,sans-serif;font-size:clamp(24px,3.8vw,34px);line-height:1.35;margin-top:4px}
+.sign .q{font-family:Jua,sans-serif;font-size:clamp(28px,4.6vw,44px);line-height:1.35;margin-top:4px}
 .sign .q .blank{display:inline-block;min-width:4em;border-bottom:4px dashed var(--pond);margin-left:6px}
 .sign .sub{font-size:19px;color:var(--muted);margin-top:4px}
 
 /* 연못 */
-.pond{position:relative;height:min(62vh,500px);min-height:380px;border-radius:46% 54% 50% 50% / 14% 16% 12% 14%;overflow:hidden;
+.pond{position:relative;height:min(68vh,620px);min-height:440px;border-radius:46% 54% 50% 50% / 14% 16% 12% 14%;overflow:hidden;
   background:radial-gradient(ellipse at 30% 20%,#3EA39D,transparent 60%),radial-gradient(ellipse at 70% 80%,var(--pond-dk),transparent 60%),var(--pond);
   box-shadow:inset 0 0 0 10px #9AC78F,inset 0 0 60px rgb(0 0 0 / .25)}
 .pad{position:absolute;width:90px;height:80px;border-radius:50%;background:var(--pad);clip-path:polygon(50% 50%,100% 35%,100% 100%,0 100%,0 0,100% 0,100% 30%);opacity:.9}
 .lotus{position:absolute;font-size:30px}
 .fish{position:absolute;left:0;display:flex;flex-direction:row-reverse;align-items:center;border:0;background:transparent;padding:0;min-height:0;cursor:pointer;will-change:transform}
-.fish .body{position:relative;display:flex;align-items:center;justify-content:center;min-width:150px;max-width:300px;padding:10px 28px 10px 22px;border-radius:50% 46% 46% 50% / 60% 50% 50% 60%;
-  background:var(--fc,var(--koi));color:#fff;font:20px/1.25 Jua,sans-serif;text-align:center;box-shadow:inset 0 -6px 0 rgb(0 0 0 / .12)}
-.fish .body::before{content:"";position:absolute;right:12px;top:50%;width:8px;height:8px;margin-top:-10px;border-radius:50%;background:#1C2A27;box-shadow:0 0 0 3px #fff}
-.fish .tail{width:0;height:0;border-top:22px solid transparent;border-bottom:22px solid transparent;border-left:30px solid var(--fc,var(--koi));margin-right:-6px}
+.fish .body{position:relative;display:flex;align-items:center;justify-content:center;min-width:clamp(150px,22vw,210px);max-width:min(460px,72vw);padding:14px 38px 14px 30px;border-radius:50% 46% 46% 50% / 60% 50% 50% 60%;
+  background:var(--fc,var(--koi));color:#fff;font:clamp(21px,2.7vw,29px)/1.25 Jua,sans-serif;text-align:center;box-shadow:inset 0 -6px 0 rgb(0 0 0 / .12)}
+.fish .body::before{content:"";position:absolute;right:15px;top:50%;width:11px;height:11px;margin-top:-13px;border-radius:50%;background:#1C2A27;box-shadow:0 0 0 3px #fff}
+.fish .tail{width:0;height:0;border-top:30px solid transparent;border-bottom:30px solid transparent;border-left:42px solid var(--fc,var(--koi));margin-right:-6px}
 .fish.rev{flex-direction:row}
-.fish.rev .tail{border-left:0;border-right:30px solid var(--fc,var(--koi));margin-right:0;margin-left:-6px}
-.fish.rev .body::before{right:auto;left:12px}
-.fish.rev .body{padding:10px 22px 10px 28px}
+.fish.rev .tail{border-left:0;border-right:42px solid var(--fc,var(--koi));margin-right:0;margin-left:-8px}
+.fish.rev .body::before{right:auto;left:15px}
+.fish.rev .body{padding:14px 30px 14px 38px}
 .fish:hover .body,.fish:focus-visible .body{outline:4px solid #fff;outline-offset:2px}
 .fish:focus{outline:none}
 .fish.right .body{background:var(--ok)}.fish.right .tail{border-left-color:var(--ok);border-right-color:var(--ok)}
@@ -77,8 +77,8 @@ button:disabled{opacity:.4;cursor:default}
 .fish.wrong{opacity:.35}
 .fb{min-height:80px;text-align:center;margin-top:16px}
 .fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
-.fb .full{font-family:Jua,sans-serif;font-size:26px;margin-top:4px}
-.fb p{margin:2px 0 0;font-size:20px;color:var(--muted)}
+.fb .full{font-family:Jua,sans-serif;font-size:clamp(26px,3.4vw,34px);margin-top:4px}
+.fb p{margin:2px 0 0;font-size:22px;color:var(--muted)}
 .ctl{display:flex;justify-content:center;margin-top:10px}
 
 #end{max-width:640px;margin:0 auto;text-align:center}
@@ -290,7 +290,7 @@ function layFish() {
   const rows = G.q.opts.length;
   G.q.opts.forEach((o, i) => {
     const rev = i % 2 === 1;
-    const top = 44 + i * ((H - 120) / rows);
+    const top = 30 + i * ((H - 100) / rows); // 물고기가 커져서 줄 간격을 넉넉히
     h += `<button class="fish${rev ? " rev" : ""}" data-o="${i}" style="top:${top}px;--fc:${FISH[i % FISH.length]}" aria-label="${esc(o)}"><span class="body">${esc(o)}</span><span class="tail"></span></button>`;
   });
   pond.innerHTML = h;

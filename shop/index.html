@@ -149,6 +149,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -221,7 +222,7 @@ function startGame() {
   show("play"); newQ();
 }
 const team = () => G.tm[G.k % G.tm.length];
-function newQ() { G.Q = makeQ(); G.tray = []; G.typed = ""; G.res = null; render(); }
+function newQ() { G.Q = HamUniq.pick(G, makeQ, q => JSON.stringify([q.gs.map(x => [x.g[0] ?? x.g.n ?? x.g, x.p]), q.pay])); G.tray = []; G.typed = ""; G.res = null; render(); }
 const traySum = () => G.tray.reduce((s, v) => s + v, 0);
 function render() {
   const t = team(), Q = G.Q;

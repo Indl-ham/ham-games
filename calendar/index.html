@@ -149,6 +149,7 @@ button:disabled{opacity:.5;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -231,7 +232,7 @@ function startGame() {
 const team = () => G.tm[G.k % G.tm.length];
 function newQ() {
   let Q, tries = 0;
-  do { Q = makeQ(G.mode); } while (G.Q && Q.en === G.Q.en && tries++ < 5);
+  Q = HamUniq.pick(G, () => { let q; do q = makeQ(G.mode); while (G.Q && q.en === G.Q.en && tries++ < 5); return q; }, q => JSON.stringify([q.kind, q.m, q.en, q.ans, q.mark, q.sticker]));
   G.Q = Q; G.res = null; G.pick = null; render(); setTimeout(() => G && G.Q === Q && speakQ(), 300);
 }
 function speakQ() { const Q = G.Q; say(Q.speakText || Q.en); }

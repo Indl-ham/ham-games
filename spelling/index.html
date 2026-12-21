@@ -134,6 +134,7 @@ button:disabled{cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -357,7 +358,7 @@ function startGame() {
   const order = Q.map((_, i) => i).sort(() => Math.random() - .5);
   G = {
     tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], score: 0 })),
-    order, k: 0, total: setup.n * setup.per, swap: Math.random() < .5, chosen: null, wrong: []
+    order: HamUniq.trim(order, setup.n), k: 0, total: setup.n * setup.per, swap: Math.random() < .5, chosen: null, wrong: []
   };
   show("play"); newQ();
 }

@@ -146,6 +146,7 @@ tr.wrongRow td.bal{color:var(--no)}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -218,7 +219,7 @@ function startGame() {
   show("play"); newQ();
 }
 const team = () => G.tm[G.k % G.tm.length];
-function newQ() { G.E = makeEvent(); G.step = 0; G.kind = null; G.typed = ""; G.res = null; G.fb = ""; render(); }
+function newQ() { G.E = HamUniq.pick(G, makeEvent, e => JSON.stringify([e.ev, e.amt])); G.step = 0; G.kind = null; G.typed = ""; G.res = null; G.fb = ""; render(); }
 function render() {
   const t = team(), E = G.E;
   $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";

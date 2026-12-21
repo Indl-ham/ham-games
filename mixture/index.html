@@ -138,6 +138,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -329,11 +330,14 @@ function startGame() {
 }
 const team = () => G.tm[G.k % G.tm.length];
 function newQ() {
-  if (!G.bag.length) G.bag = shuffle(G.pool.slice());
-  let mi = -1, mix = null;
   // 절반쯤은 새로 만든 혼합물, 나머지는 준비된 혼합물
-  if (Math.random() < .55) mix = genMix(setup.lv);
-  if (!mix) { mi = G.bag.pop(); mix = MIXES[mi]; }
+  const { mi, mix } = HamUniq.pick(G, () => {
+    if (!G.bag.length) G.bag = shuffle(G.pool.slice());
+    let mi = -1, mix = null;
+    if (Math.random() < .55) mix = genMix(setup.lv);
+    if (!mix) { mi = G.bag.pop(); mix = MIXES[mi]; }
+    return { mi, mix };
+  }, o => JSON.stringify([...o.mix.items].sort()) + (o.mix.water ? "w" : ""));
   G.Q = { mi, mix, seq: [], piles: [{ items: mix.items.map(id => ({ id, dis: mix.water && STUFF[id].sol ? 1 : 0 })), water: mix.water ? 1 : 0 }], ran: -1, logs: [] };
   G.res = null; G.busy = false; G.seed = rnd(1000); render();
 }

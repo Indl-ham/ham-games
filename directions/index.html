@@ -154,6 +154,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -346,8 +347,8 @@ function startGame() {
 const team = () => G.tm[G.k % G.tm.length];
 function newQ() {
   const build = setup.lv === 3;
-  if (build) { let target; do target = rnd(BX * BY); while (G.Q && G.Q.target === target); G.Q = { build, target, steps: [] }; }
-  else { let r; do r = genRoute(setup.turns); while (G.Q && G.Q.dest === r.dest); G.Q = { build, ...r }; }
+  if (build) { const target = HamUniq.pick(G, () => { let x; do x = rnd(BX * BY); while (G.Q && G.Q.target === x); return x; }, String); G.Q = { build, target, steps: [] }; }
+  else { const r = HamUniq.pick(G, () => { let x; do x = genRoute(setup.turns); while (G.Q && G.Q.dest === x.dest); return x; }, x => JSON.stringify(x)); G.Q = { build, ...r }; }
   G.res = null; G.picked = -1; G.busy = false;
   $("map").innerHTML = mapSvg(); render();
   if (setup.lv === 2) setTimeout(() => G && !G.res && speak(sayEn(G.Q.steps)), 300);

@@ -144,6 +144,7 @@ svg.map{width:100%;height:auto;display:block;max-height:82vh}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -227,7 +228,7 @@ function startGame() {
   const items = GRADES[setup.grade].items;
   const order = items.map((_, i) => i).sort(() => Math.random() - .5);
   G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], score: 0 })),
-        order, k: 0, total: setup.n * setup.per, pick: null };
+        order: HamUniq.trim(order, setup.n), k: 0, total: setup.n * setup.per, pick: null };
   show("play"); render();
 }
 const item = () => GRADES[setup.grade].items[G.order[G.k % G.order.length]];

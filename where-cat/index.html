@@ -134,6 +134,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -231,7 +232,8 @@ function newQ() {
   const pool = SPOTS.filter(p => p.lv <= setup.lv);
   // 높은 단계는 새 낱말이 자주 나오게
   const fresh = pool.filter(p => p.lv === setup.lv);
-  let sp; do sp = setup.lv && Math.random() < .45 ? pick(fresh) : pick(pool); while (G.last === sp.id);
+  const kd = setup.mode === 2 ? G.k % 2 : setup.mode;
+  const sp = HamUniq.pick(G, () => { let x; do x = setup.lv && Math.random() < .45 ? pick(fresh) : pick(pool); while (G.last === x.id && pool.length > 1); return x; }, x => x.id + "|" + kd);
   G.last = sp.id;
   const kind = setup.mode === 2 ? (G.k % 2 ? "choose" : "move") : setup.mode ? "choose" : "move";
   const Q = { kind, ans: sp.id };

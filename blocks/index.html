@@ -147,6 +147,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -268,7 +269,7 @@ function startGame() {
 }
 const team = () => G.tm[G.k % G.tm.length];
 function newQ() {
-  const target = genShape(setup.lv), kind = setup.mode === 2 ? (Math.floor(G.k / G.tm.length) % 2 ? "build" : "count") : setup.mode ? "build" : "count";
+  const target = HamUniq.pick(G, () => genShape(setup.lv), t => JSON.stringify(t)), kind = setup.mode === 2 ? (Math.floor(G.k / G.tm.length) % 2 ? "build" : "count") : setup.mode ? "build" : "count";
   const Q = { kind, target };
   if (kind === "count") { const n = sum(target); Q.opts = shuffle([...new Set([n, n + 1, n - 1, n + 2, n - 2].filter(v => v > 0))].slice(0, 4)).sort((a, b) => a - b); Q.ans = n; }
   else { Q.min = minCount(target); Q.h = Array.from({ length: N }, () => Array(N).fill(0)); }

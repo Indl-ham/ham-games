@@ -140,6 +140,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -300,11 +301,13 @@ function startGame() {
 }
 const team = () => G.tm[G.k % G.tm.length];
 function newQ() {
-  if (!G.bag.length) {
-    G.bag = shuffle(G.pool.slice());
-    if (setup.lv === 2) G.bag.sort((a, b) => (ITEMS[a][0] === 2) - (ITEMS[b][0] === 2)); // 어려움: 사물 높임 문제를 자주
-  }
-  const idx = G.bag.pop(), sw = rnd(4), toks = parse(swapFam(ITEMS[idx][2], sw));
+  const idx = HamUniq.pick(G, () => {
+    if (!G.bag.length) {
+      G.bag = shuffle(G.pool.slice());
+      if (setup.lv === 2) G.bag.sort((a, b) => (ITEMS[a][0] === 2) - (ITEMS[b][0] === 2)); // 어려움: 사물 높임 문제를 자주
+    }
+    return G.bag.pop();
+  }, String), sw = rnd(4), toks = parse(swapFam(ITEMS[idx][2], sw));
   G.Q = { idx, sw, toks: toks.map(t => ({ ...t, state: t.ok ? "ok" : "wrong", opts: t.opts ? shuffle(t.opts.slice()) : null })), miss: 0, sel: -1 };
   G.res = null; render();
 }

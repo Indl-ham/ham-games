@@ -156,6 +156,7 @@ button:disabled{opacity:.4;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -304,7 +305,7 @@ function startGame() {
 }
 const team = () => G.tm[G.k % G.tm.length];
 function newQ() {
-  G.Q = makeQ(setup.lv); G.res = null; G.picked = null;
+  G.Q = HamUniq.pick(G, () => makeQ(setup.lv), q => JSON.stringify([q.kind, q.q, q.ans, q.show])); G.res = null; G.picked = null;
   G.T = G.Q.kind === "set" ? G.Q.start : G.Q.show ?? G.Q.card?.t ?? null;
   if (G.Q.kind === "set" && norm(G.T) === G.Q.ans) G.T = norm(G.T + 65);
   drawClock(); render();

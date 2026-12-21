@@ -144,6 +144,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -242,8 +243,7 @@ function startGame() {
 }
 const team = () => G.tm[G.k % G.tm.length];
 function newQ() {
-  let a;
-  do a = Math.random() < .12 ? 90 : 8 + rnd(165); while (G.Q && Math.abs(a - G.Q.a) < 20);
+  const a = HamUniq.pick(G, () => { let x; do x = Math.random() < .12 ? 90 : 8 + rnd(165); while (G.Q && Math.abs(x - G.Q.a) < 20); return x; }, String);
   G.Q = { a, r: 190 + rnd(140) }; G.res = null; G.cls = null;
   $("ang").value = ""; $("fb").innerHTML = ""; render();
 }

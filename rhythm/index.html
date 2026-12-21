@@ -140,6 +140,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -274,7 +275,7 @@ function startGame() {
 const team = () => G.tm[G.k % G.tm.length];
 function newQ() {
   stopAll();
-  const p = genPattern(setup.lv), opts = [p], seen = new Set([key(p)]);
+  const p = HamUniq.pick(G, () => genPattern(setup.lv), x => key(x)), opts = [p], seen = new Set([key(p)]);
   while (opts.length < 4) { const m = mutate(p, setup.lv); if (!seen.has(key(m))) { seen.add(key(m)); opts.push(m); } }
   G.Q = { p, opts: shuffle(opts), heard: 0 }; G.res = null; G.picked = -1; G.busy = false; G.taps = null; G.hl = -1;
   render();

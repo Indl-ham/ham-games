@@ -144,6 +144,7 @@ button:disabled{opacity:.5;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -216,7 +217,7 @@ function startGame() {
 const team = () => G.tm[G.k % G.tm.length];
 function newQ() {
   const kind = G.lv < 3 ? KINDS[G.lv] : KINDS[G.k % 3];
-  G.Q = makeQ(kind, G.nc); G.brush = 1; G.res = null; render();
+  G.Q = HamUniq.pick(G, () => makeQ(kind, G.nc), q => JSON.stringify([q.kind, q.sol || q.grid])); G.brush = 1; G.res = null; render();
 }
 function render() {
   const t = team(), Q = G.Q;

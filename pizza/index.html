@@ -155,6 +155,7 @@ button:disabled{opacity:.4;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -224,7 +225,7 @@ function startGame() {
 }
 const team = () => G.tm[G.k % G.tm.length];
 function newOrder() {
-  G.o = makeOrder(setup.lv); G.o.guest = pick(GUESTS);
+  G.o = HamUniq.pick(G, () => makeOrder(setup.lv)); G.o.guest = pick(GUESTS);
   G.sel = Array.from({ length: G.o.pies }, () => Array(G.o.cut).fill(false));
   G.result = null; G.deadline = setup.sec ? Date.now() + setup.sec * 1000 : 0;
   render(); runClock();

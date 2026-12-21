@@ -126,6 +126,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -252,7 +253,7 @@ function startGame() {
   show("play"); newQ();
 }
 const team = () => G.tm[G.k % G.tm.length];
-function newQ() { let Q; do Q = makeQ(); while (Q.kind === G.last && Math.random() < .7); G.last = Q.kind; G.Q = Q; G.res = null; G.picked = null; render(); }
+function newQ() { const Q = HamUniq.pick(G, () => { let q; do q = makeQ(); while (q.kind === G.last && Math.random() < .7); return q; }, q => JSON.stringify([q.kind, q.t, q.q])); G.last = Q.kind; G.Q = Q; G.res = null; G.picked = null; render(); }
 function render() {
   const t = team(), Q = G.Q;
   $("teams").innerHTML = G.tm.length > 1 ? G.tm.map(x => `<div class="tm${x === t ? " now" : ""}" style="--c:${x.c}"><h3>${esc(x.name)}</h3><b>${x.score}</b>점</div>`).join("") : "";

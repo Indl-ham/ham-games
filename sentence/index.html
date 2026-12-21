@@ -128,6 +128,7 @@ button:disabled{opacity:.4;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -191,7 +192,7 @@ function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !=
 
 function startGame() {
   G = { tm: Array.from({ length: setup.n }, (_, i) => ({ name: (setup.names[i] || "").trim() || `${i + 1}모둠`, c: COLORS[i], score: 0 })),
-        order: shuffle(S[setup.lv].map((_, i) => i)), k: 0, total: setup.n * setup.per };
+        order: HamUniq.trim(shuffle(S[setup.lv].map((_, i) => i)), setup.n), k: 0, total: setup.n * setup.per };
   show("play"); newQ();
 }
 

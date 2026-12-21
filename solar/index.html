@@ -157,6 +157,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/uniq.js"></script>
 <script src="../common/room.js?v=2"></script>
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
@@ -483,7 +484,7 @@ function startGame() {
 const team = () => G.tm[G.k % G.tm.length];
 function nextKind() { if (!G.bag.length) G.bag = shuffle([...setup.kinds]); return G.bag.pop(); }
 function newQ() {
-  let Q, n = 0; do Q = makeQ(nextKind()); while (Q.p && Q.p === G.lastP && n++ < 5);
+  const nk = nextKind(); let n = 0; const Q = HamUniq.pick(G, () => { let q; do q = makeQ(nk); while (q.p && q.p === G.lastP && n++ < 5); return q; }, q => JSON.stringify([q.kind, q.q, q.ans]));
   G.lastP = Q.p; G.Q = Q; G.res = null; G.picked = null; G.miss = 0; render();
 }
 const POINTS = { clue: [3, 2, 1], order: [2], size: [2], star: [2], concept: [1] };

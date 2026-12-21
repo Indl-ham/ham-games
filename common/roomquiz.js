@@ -56,6 +56,8 @@ window.HamRQ = (() => {
 .hrq-cnt{display:flex;gap:8px;justify-content:center;margin:4px 0 6px}
 .hrq-cnt button{flex:1;padding:.55em;border-radius:12px;border:2px solid #d6dbea;background:#fff;font:inherit;font-weight:800;cursor:pointer;color:#1d2238}
 .hrq-cnt button[aria-pressed=true]{border-color:var(--acc,#3f68e0);background:var(--acc,#3f68e0);color:#fff}
+.hrq-wrap[hidden],.hrq-pill[hidden]{display:none!important}
+.hrq-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}.hrq-btns .hrq-btn{margin:0}
 .hrq-pill{position:fixed;right:12px;bottom:12px;z-index:8900;display:flex;flex-direction:column;align-items:stretch;gap:6px;max-width:min(260px,70vw);font-family:inherit}
 .hrq-pill>button{border:0;border-radius:999px;padding:.55em 1em;background:var(--acc,#3f68e0);color:#fff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 .hrq-mini{background:rgba(255,255,255,.96);color:#1d2238;border-radius:16px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:.9rem;text-align:left}
@@ -77,7 +79,7 @@ window.HamRQ = (() => {
   function entry(tab = "make", err = "") {
     const pre = new URLSearchParams(location.search).get("room") || "";
     const c = modal(`<button class="hrq-x" aria-label="닫기">✕</button>
-      <h2>💻 각자 컴퓨터로 같이 풀기</h2>
+      <h2>🏁 방에서 같이 풀기</h2>
       <p class="hrq-hint">모두 같은 문제를 풀고, 점수와 걸린 시간으로 순위를 겨뤄요.</p>
       <div class="hrq-tabs"><button data-t="make" aria-pressed="${tab === "make"}">방 만들기</button><button data-t="join" aria-pressed="${tab === "join"}">방 들어가기</button></div>
       ${tab === "make" ? `
@@ -167,7 +169,7 @@ window.HamRQ = (() => {
     const link = location.origin + location.pathname + "?room=" + code;
     const c = modal(`<h2>${isHost ? "방을 만들었어요" : "방에 들어왔어요"}</h2>
       <p>방 번호</p><div class="hrq-code">${code}</div>
-      <p class="hrq-hint">친구들은 같은 게임에서 ‘각자 컴퓨터로 같이 풀기 → 방 들어가기’를 누르고 이 번호를 넣어요.<br>${esc(link)}</p>
+      <p class="hrq-hint">친구들은 같은 게임에서 ‘방 들어가기’를 누르고 이 번호를 넣어요.<br>${esc(link)}</p>
       <div class="hrq-chips">${ps.length ? ps.map(p => `<span class="${p.id === HamRoom.me ? "me" : ""}">${esc(p.name)}</span>`).join("") : '<span>아직 아무도 없어요</span>'}</div>
       <p><b>${ps.length}명</b> 들어왔어요</p>
       ${isHost ? `<div class="hrq-set">문제 설정: ${esc(A.describe(set))}</div>
@@ -250,13 +252,19 @@ window.HamRQ = (() => {
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     const hosts = typeof A.anchor === "string" ? [...document.querySelectorAll(A.anchor)] : [A.anchor];
     for (const host of hosts) if (host) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "hrq-btn"; b.textContent = "💻 각자 컴퓨터로 같이 풀기";
-      b.onclick = () => { if (room) { lobbyHidden = false; boardOpen = true; update(); } else entry(); };
-      const holder = document.createElement("div"); holder.style.textAlign = "center"; holder.appendChild(b);
+      const holder = document.createElement("div"); holder.className = "hrq-btns";
+      for (const [t, label] of [["make", "🏠 방 만들기"], ["join", "🚪 방 들어가기"]]) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "hrq-btn"; b.textContent = label;
+        b.onclick = () => { if (room) { lobbyHidden = false; boardOpen = true; update(); } else entry(t); };
+        holder.appendChild(b);
+      }
       host.appendChild(holder);
     }
     if (new URLSearchParams(location.search).get("room")) setTimeout(() => entry("join"), 300);
+    // Esc 또는 바깥 어두운 곳을 누르면 닫기 (✕가 있는 창만)
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && wrap && !wrap.hidden) wrap.querySelector(".hrq-x")?.click(); });
+    document.addEventListener("click", e => { if (wrap && !wrap.hidden && e.target === wrap) wrap.querySelector(".hrq-x")?.click(); });
   }
 
   /* ---------- 모둠 게임 공용 연결 ----------

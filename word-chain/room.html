@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>단어 사슬 배틀 · 각자 컴퓨터로</title>
+<title>단어 사슬 배틀 · 방에서 같이</title>
 <meta name="claude:search" content="단어 사슬 배틀을 각자 컴퓨터로 함께 하는 방 모드입니다. 방장이 방을 만들면 4자리 방 번호가 생기고, 친구들은 방 번호와 닉네임을 넣고 들어와 차례대로 끝말잇기를 합니다. 국어사전에 없는 낱말, 끝 글자가 안 맞는 낱말, 이미 나온 낱말, 시간 초과는 목숨이 줄어요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
@@ -91,7 +91,7 @@ input{font:inherit;font-size:20px;padding:10px 14px;border-radius:14px;border:2p
 <body>
 <a class="back-pill" href="./">← 단어 사슬 배틀</a>
 <main>
-  <h1>단어 사슬 배틀 · 각자 컴퓨터로</h1>
+  <h1>단어 사슬 배틀 · 방에서 같이</h1>
   <p class="sub">방장이 방을 만들면 4자리 방 번호가 생겨요. 친구들은 방 번호와 닉네임을 넣고 들어와요.</p>
 
   <section id="entry">
@@ -207,6 +207,7 @@ try { $("jNick").value = localStorage.getItem("wc-nick") || ""; $("hNick").value
 $("jCode").oninput = () => { $("jCode").value = $("jCode").value.replace(/\D/g, "").slice(0, 4); };
 const q = new URLSearchParams(location.search).get("room");
 if (q && /^\d{4}$/.test(q)) $("jCode").value = q;
+if (new URLSearchParams(location.search).has("join")) setTimeout(() => { $("jCode").scrollIntoView({ block: "center" }); $("jCode").focus(); }, 100);
 
 let ROOM = null, CODE = "", IS_HOST = false, R = null, stop = null;
 const show = id => { for (const s of ["entry", "lobby", "play", "end"]) $(s).hidden = s !== id; };

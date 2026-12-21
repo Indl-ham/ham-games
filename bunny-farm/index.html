@@ -94,6 +94,30 @@ button:disabled{opacity:.45;cursor:default}
 .stats div{background:#F5FAEE;border-radius:14px;padding:10px}
 .stats b{display:block;font:400 30px Jua,sans-serif}
 
+/* 눈에 잘 띄게: 하늘→들판 바탕, 나무 울타리 판, 진한 풀밭 위 밝은 칸 */
+body{background:linear-gradient(180deg,#CDEBFF 0,#E6F6D2 300px,#D3EBAE 100%) fixed}
+.top h1{color:#F07A22;text-shadow:0 3px 0 #fff,0 6px 0 rgb(170 80 20 / .25);letter-spacing:.5px}
+.box{border:3px solid #B4D88F;box-shadow:0 6px 0 #C2DFA2}
+.rules li{background:#EEF8E2;border:2px solid #D8ECC3}
+.mode{border-width:3px}
+.chip{border:3px solid #B4D88F;box-shadow:0 3px 0 #C2DFA2;font-size:21px}
+.boardWrap{background:linear-gradient(#78B24E,#629E3C);border:6px solid #9A6534;box-shadow:0 0 0 3px #6E4422,0 10px 0 #6E4422,inset 0 0 0 3px rgb(255 255 255 / .18);border-radius:24px;padding:18px}
+.board{gap:6px;width:min(100%,calc(var(--n) * 84px + 50px))}
+.num{color:#6B3F17;background:#FFF4D8;box-shadow:0 3px 0 #D9B97F;border-radius:12px;margin:2px;font-size:clamp(22px,4vw,30px)}
+.num:hover{background:#FFE7AE}
+.num.full{color:#fff;background:#2E9455;box-shadow:0 3px 0 #1E6B3C}
+.num.over{color:#fff;background:#D2463C;box-shadow:0 3px 0 #9C2E27}
+.corner{background:none}
+.cell{background:#F1FADF;box-shadow:inset 0 -5px 0 #BFDD95,0 2px 0 rgb(0 0 0 / .12);border-radius:14px}
+.cell:nth-child(odd){background:#E6F4CC}
+.cell:hover:not(.patch){outline:3px solid #FFD15A;outline-offset:-3px}
+.cell.patch{background:radial-gradient(circle at 50% 40%,#9C6A3F,#6F4524);box-shadow:inset 0 -5px 0 #4E2F18,0 2px 0 rgb(0 0 0 / .15)}
+.cell.bunny{background:#FFE4EC;box-shadow:inset 0 -5px 0 #F3B6C8,0 2px 0 rgb(0 0 0 / .12)}
+.cell.grass{background:#A5D877;box-shadow:inset 0 -5px 0 #7DB353}
+.cell.bad{background:#FFD3CF;box-shadow:inset 0 0 0 5px var(--no),0 0 0 3px #fff}
+.tools button{border-width:3px}
+.tools button[aria-pressed=true]{background:#F07A22;border-color:#F07A22}
+
 .back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
 .back-pill:hover{transform:translateY(-1px)}
 .back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -408,7 +432,7 @@ function render() {
     const i = +el.dataset.i, v = G.st[i];
     const kind = isPatch.has(i) ? "patch" : v === 1 ? "bunny" : v === 2 ? "grass" : "";
     if (el.dataset.k !== kind) { el.dataset.k = kind; el.innerHTML = kind ? ART[kind] : ""; }
-    el.className = `cell${kind === "patch" ? " patch" : ""}${kind === "grass" ? " grass" : ""}${bad.has(i) ? " bad" : ""}`;
+    el.className = `cell${kind === "patch" ? " patch" : ""}${kind === "grass" ? " grass" : ""}${kind === "bunny" ? " bunny" : ""}${bad.has(i) ? " bad" : ""}`;
     const r = Math.floor(i / s) + 1, c = i % s + 1;
     el.setAttribute("aria-label", `${r}줄 ${c}칸 ${kind === "patch" ? "당근밭" : kind === "bunny" ? "토끼" : kind === "grass" ? "풀" : "빈칸"}`);
   }

@@ -260,8 +260,8 @@ function finish() {
 function render() {
   $("play").classList.toggle("tv", !!G.call);
   $("pool").hidden = !G.call; $("boards").hidden = !!G.call;
+  $("prob").textContent = G.prob; // 공 안의 식: 두 모드 모두
   if (G.call) {
-    $("prob").textContent = G.prob;
     $("cnt").textContent = `${G.ci + 1} / ${G.calls.length}번째 문제`;
     $("ans").innerHTML = G.shown ? `정답은 <b>${answer()}</b>` : "답을 찾아 내 빙고판에 표시해요!";
     $("showBtn").disabled = G.shown;

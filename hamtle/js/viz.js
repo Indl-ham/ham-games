@@ -68,6 +68,8 @@ export function renderMap(svg, { guesses, latest, selected, answer, onSelect }) 
   const labels = el("g", { class: "labels" }, svg);
 
   const labelQueue = [];
+  const dotBoxes = []; // 이름표가 다른 점을 덮지 않게
+  const hover = el("g", { class: "labels hover" }, svg);
   for (const g of sorted) {
     if (g.rank === 0) continue; // 정답은 가운데 ★로 표시
     const isLatest = latest && g.word === latest.word;
@@ -89,6 +91,15 @@ export function renderMap(svg, { guesses, latest, selected, answer, onSelect }) 
     el("circle", { cx: x, cy: y, r: isLatest || isSelected ? 5 : 4, class: "mark" }, dot);
     el("title", {}, dot).textContent = g.word;
     dot.addEventListener("click", () => onSelect?.(g.word));
+    dotBoxes.push({ word: g.word, x1: x - 4.5, x2: x + 4.5, y1: y - 4.5, y2: y + 4.5 });
+    // 이름표가 없는 점은 마우스를 올렸을 때만 이름을 보여 준다
+    dot.addEventListener("mouseenter", () => {
+      if (labels.querySelector(`[data-w="${CSS.escape(g.word)}"]`)) return;
+      const right = x < C + 40;
+      const t = el("text", { x: x + (right ? 7 : -7), y, class: "label strong", "text-anchor": right ? "start" : "end" }, hover);
+      t.textContent = g.word;
+    });
+    dot.addEventListener("mouseleave", () => hover.replaceChildren());
 
     if (g.rank !== 0 && (isLatest || isSelected || best.has(g.word))) {
       const priority = isSelected ? 0 : isLatest ? 1 : 2 + g.rank / 1e6;
@@ -108,7 +119,8 @@ export function renderMap(svg, { guesses, latest, selected, answer, onSelect }) 
     else if (!right && x - 7 - w < 2) right = true;
     const lx = x + (right ? 7 : -7);
     const box = { x1: right ? lx : lx - w, x2: right ? lx + w : lx, y1: y - size * 0.6, y2: y + size * 0.6 };
-    const hit = placed.some((b) => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1);
+    const over = (b) => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1;
+    const hit = placed.some(over) || (!strong && dotBoxes.some((b) => b.word !== g.word && over(b)));
     if (hit) continue;
     placed.push(box);
     const t = el("text", {
@@ -116,6 +128,7 @@ export function renderMap(svg, { guesses, latest, selected, answer, onSelect }) 
       y,
       class: `label${strong ? " strong" : ""}`,
       "text-anchor": right ? "start" : "end",
+      "data-w": g.word,
     }, labels);
     t.textContent = g.word;
   }

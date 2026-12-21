@@ -7,7 +7,7 @@ import {
 } from "./storage.js?v=2";
 import { encodeChallenge, decodeChallenge } from "./challenge.js";
 import { computeStats, shareText } from "./stats.js";
-import { renderMap, renderFlow } from "./viz.js";
+import { renderMap, renderFlow } from "./viz.js?v=2";
 
 const $ = (sel) => document.querySelector(sel);
 const els = {
@@ -1062,7 +1062,23 @@ function enterRoom(code, name) {
   showMessage("방 문제를 불러오는 중이에요…", "info");
   HR.sync(RM.room).catch(() => {});
   RM.stop = HR.listen(RM.room, (d) => { RM.data = d || {}; roomUpdate(); });
+  // 접속 표시: 15초마다 '살아 있음', 창을 닫으면 '나감'
+  const beat = () => HR.patch(`rooms/${RM.room}/p/${HR.me}`, { seen: HR.TS }).catch(() => {});
+  clearInterval(RM.beat); clearInterval(RM.tick);
+  beat(); RM.beat = setInterval(beat, 15000);
+  RM.tick = setInterval(() => RM.code && renderPanel(), 2000);
 }
+function roomGone() {
+  if (!RM.code) return;
+  try { fetch(`${window.ROOM_DB}/rooms/${RM.room}/p/${HR.me}.json`, { method: "PATCH", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seen: 0, typing: 0 }) }); } catch {}
+}
+window.addEventListener("pagehide", roomGone);
+let lastTyping = 0;
+els.input.addEventListener("input", () => {
+  if (!RM.code || state.puzzle?.kind !== "room" || Date.now() - lastTyping < 1500) return;
+  lastTyping = Date.now();
+  HR.patch(`rooms/${RM.room}/p/${HR.me}`, { typing: HR.TS }).catch(() => {});
+});
 
 async function roomResume() {
   let saved;
@@ -1079,6 +1095,7 @@ async function roomResume() {
 function roomLeave() {
   if (!RM.code) return;
   RM.stop?.();
+  clearInterval(RM.beat); clearInterval(RM.tick);
   HR.del(`rooms/${RM.room}/p/${HR.me}`).catch(() => {});
   sessionStorage.removeItem("hamtle:room");
   Object.assign(RM, { code: "", room: "", host: false, setter: false, stop: null, round: 0 });
@@ -1110,15 +1127,33 @@ function renderPanel() {
   for (const x of state.puzzle?.kind === "room" ? state.guesses : []) {
     const o = (by[x.who] ||= { n: 0, best: Infinity }); o.n++; o.best = Math.min(o.best, x.rank);
   }
-  rmEl("rp-people").replaceChildren(...ps.map(([id, p]) => {
+  const now = HR.now();
+  const on = (p) => p.seen === undefined ? true : !!p.seen && now - p.seen < 40000; // 40초 안에 소식이 있으면 접속 중
+  const sortedPs = [...ps].sort((a, b) => on(b[1]) - on(a[1]));
+  rmEl("rp-people").replaceChildren(...sortedPs.map(([id, p]) => {
     const li = document.createElement("li");
-    if (id === HR.me) li.className = "me";
+    const isOn = id === HR.me || on(p);
+    li.className = `${id === HR.me ? "me " : ""}${isOn ? "on" : "off"}`;
     const o = by[p.name];
-    li.innerHTML = `<span class="nm"></span><span class="st"></span>`;
-    li.querySelector(".nm").textContent = (id === d.host ? "👑 " : "") + p.name;
-    li.querySelector(".st").textContent = o ? `${o.n}개 · ${o.best === 0 ? "정답!" : "최고 " + formatRank(o.best)}` : "0개";
+    const typing = isOn && p.typing && now - p.typing < 4000 && id !== HR.me;
+    li.innerHTML = `<span class="nm"><i title="${isOn ? "접속 중" : "나감"}"></i></span><span class="st"></span>`;
+    li.querySelector(".nm").append((id === d.host ? "👑 " : "") + p.name);
+    const st = li.querySelector(".st");
+    if (typing) st.innerHTML = `<span class="typing">입력 중…</span>`;
+    else st.textContent = (o ? `${o.n}개 · ${o.best === 0 ? "정답!" : "최고 " + formatRank(o.best)}` : "0개") + (isOn ? "" : " · 나감");
     return li;
   }));
+  // 최근 추측 (새것부터 8개)
+  const recent = (state.puzzle?.kind === "room" ? [...state.guesses] : []).sort((a, b) => b.order - a.order).slice(0, 8);
+  rmEl("rp-feed").replaceChildren(...(recent.length ? recent.map((x) => {
+    const li = document.createElement("li");
+    li.className = `tier-${tierOf(x.rank).key}`;
+    li.innerHTML = `<span class="fw"></span><b></b><span class="fr"></span>`;
+    li.querySelector(".fw").textContent = x.who || "";
+    li.querySelector("b").textContent = x.word;
+    li.querySelector(".fr").textContent = formatRank(x.rank);
+    return li;
+  }) : [Object.assign(document.createElement("li"), { className: "empty", textContent: "아직 넣은 단어가 없어요" })]));
   // 방장 고르기: 정답이 나와 끝나고, 방장이 정해진 뒤에만
   const hostReady = done && !(!state.gaveUp && RM.winBy && d.host !== RM.winBy);
   const showHost = RM.host && hostReady;
@@ -1213,6 +1248,8 @@ function roomSend(word) {
   RM.pending.push(word);
   roomApply(RM.data.g || {});
   renderPanel();
+  lastTyping = 0;
+  HR.patch(`rooms/${RM.room}/p/${HR.me}`, { typing: 0 }).catch(() => {});
   HR.push(`rooms/${RM.room}/ev`, { round: RM.round, by: HR.me, name: RM.name, word, at: HR.TS })
     .catch(() => { RM.pending = RM.pending.filter((w) => w !== word); roomApply(RM.data.g || {}); showMessage("보내지 못했어요. 인터넷 연결을 확인해 주세요", "error"); });
 }

@@ -79,6 +79,7 @@ form button{font-size:22px}
 .tw h3{font-family:Jua,sans-serif;font-weight:400;margin:16px 0 8px;font-size:20px}
 .tw h3 small{font-size:14px;color:var(--muted)}
 .qs{display:flex;flex-wrap:wrap;gap:6px}
+.qs .tg{width:100%;margin:10px 0 0;font-family:Jua,sans-serif;font-size:16px;color:var(--muted)}
 .qs button{font-size:16px;min-height:40px;padding:6px 12px}
 .qs button.y,.qs button.n{opacity:1}
 .qs button.y{background:#dff5e7;border-color:var(--ok);color:#13623a}
@@ -91,6 +92,7 @@ form button{font-size:22px}
 .thist li b{font-family:Jua,sans-serif;font-weight:400;white-space:nowrap}
 .thist li.y{border-color:var(--ok);background:#effaf3}.thist li.y b{color:#13623a}
 .thist li.n{border-color:var(--bad);background:#fdf0ee}.thist li.n b{color:#8f2219}
+.thist li small.as{display:block;font-size:13px;color:var(--muted)}
 .thist li span{color:var(--muted);font-size:14px;margin-right:4px}
 .tqbox{margin-top:14px;border:2px dashed var(--line);border-radius:14px;padding:4px 12px}
 .tqbox summary{cursor:pointer;font-family:Jua,sans-serif;font-size:19px;padding:8px 0;list-style-position:inside}
@@ -808,41 +810,50 @@ const TQ = [
  ["grn", "주로 초록색인가요?"],["round", "동그란 모양인가요?"],["peel", "껍질을 벗기고 먹나요?"],["pet", "집에서 기르기도 하나요?"],
  ["bark", "‘멍멍’ 하고 짖나요?"],["ear", "귀가 길쭉한가요?"],["bug", "곤충인가요?"],["paper", "종이로 만들었나요?"],
  ["scr", "화면이 있나요?"],["head", "머리에 쓰나요?"],["kit", "부엌에서 요리할 때 쓰나요?"],["sport", "운동하거나 놀 때 쓰나요?"],
- ["wht", "주로 하얀색인가요?"],["music", "소리를 내어 음악을 연주하나요?"],["sea", "바다에서 사나요?"],["bird", "새인가요?"],["fruit", "과일인가요?"]];
+ ["wht", "주로 하얀색인가요?"],["music", "소리를 내어 음악을 연주하나요?"],["sea", "바다에서 사나요?"],["bird", "새인가요?"],["fruit", "과일인가요?"],
+ ["hasleg", "다리가 있나요?"],["leg2", "다리가 두 개인가요?"],["leg6", "다리가 여섯 개 이상인가요?"],["tail", "꼬리가 있나요?"],["wing", "날개가 있나요?"],["horn", "뿔이 있나요?"],["beak", "부리가 있나요?"],["scale", "비늘이 있나요?"],["shell", "단단한 껍데기(등딱지)가 있나요?"],["egg", "알을 낳나요?"],["baby", "새끼를 낳아 젖을 먹이나요?"],["grass", "풀이나 나뭇잎을 먹나요?"],["meat", "다른 동물을 잡아먹나요?"],["fish", "물고기인가요?"],["farm", "농장에서 기르나요?"],["zoo", "동물원에서 볼 수 있나요?"],["forest", "숲이나 산에서 사나요?"],["night", "밤에 볼 수 있거나 밤에 움직이나요?"],["sleep", "겨울잠을 자나요?"],["jump", "깡충깡충 뛰나요?"],["noise", "소리를 내나요?"],["danger", "위험할 수 있나요?"],["human", "사람처럼 생겼나요?"],["hand", "한 손에 들 수 있을 만큼 작나요?"],["soft", "말랑말랑하거나 푹신한가요?"],["sharp", "뾰족하거나 날카로운 부분이 있나요?"],["long", "길쭉한 모양인가요?"],["square", "네모난 모양인가요?"],["colorful", "여러 가지 색깔이 알록달록한가요?"],["blue", "주로 파란색인가요?"],["black", "검은색이 들어 있나요?"],["brown", "주로 갈색인가요?"],["orange", "주로 주황색인가요?"],["pink", "주로 분홍색인가요?"],["purple", "주로 보라색인가요?"],["wood", "나무로 만들었나요?"],["metal", "쇠(금속)로 만들었나요?"],["cloth", "천(옷감)으로 만들었나요?"],["made", "사람이 만든 물건인가요?"],["furn", "가구인가요?"],["toy", "장난감인가요?"],["out", "주로 바깥에서 볼 수 있나요?"],["fridge", "냉장고에 넣어 두나요?"],["veg", "채소인가요?"],["spicy", "매운가요?"],["sour", "신맛이 나나요?"],["seed", "씨가 있나요?"],["cook", "익혀서 먹나요?"],["snack", "간식인가요?"],["drink", "마시는 것인가요?"],["tree", "나무에 열리나요?"],["ground", "땅속에서 자라나요?"],["flower", "꽃인가요?"],["summer", "여름에 많이 먹거나 쓰나요?"],["winter", "겨울에 볼 수 있나요?"],["write", "글씨를 쓰거나 그림을 그릴 때 쓰나요?"],["read", "읽는 것인가요?"],["cut", "무엇을 자를 때 쓰나요?"],["light", "빛이 나나요?"],["hot", "뜨겁나요?"],["time", "시간을 알려 주나요?"],["call", "전화를 걸 수 있나요?"],["clean", "깨끗하게 하는 데 쓰나요?"],["open", "열고 닫을 수 있나요?"],["rain", "비 올 때 쓰나요?"]];
 const TA = [
- ["강아지", "🐶", "liv ani leg fur pet bark"],["고양이", "🐱", "liv ani leg fur pet"],["토끼", "🐰", "liv ani leg fur pet ear"],["곰", "🐻", "liv ani leg fur big"],
- ["코끼리", "🐘", "liv ani leg big"],["기린", "🦒", "liv ani leg big yel"],["참새", "🐦", "liv ani fly bird"],["나비", "🦋", "liv ani fly bug"],
- ["고래", "🐳", "liv ani wat big sea"],["금붕어", "🐟", "liv ani wat pet"],["문어", "🐙", "liv ani wat sea"],["병아리", "🐥", "liv ani yel fur pet bird"],
- ["민들레", "🌼", "liv pla yel"],["나무", "🌳", "liv pla big grn"],["장미", "🌹", "liv pla red"],["선인장", "🌵", "liv pla grn"],
- ["사과", "🍎", "eat red round sweet fruit"],["바나나", "🍌", "eat yel sweet peel fruit"],["수박", "🍉", "eat grn round sweet fruit"],["귤", "🍊", "eat round sweet peel fruit"],
- ["딸기", "🍓", "eat red sweet fruit"],["당근", "🥕", "eat"],["아이스크림", "🍦", "eat sweet cold"],["옥수수", "🌽", "eat yel peel"],
- ["연필", "✏️", "cls"],["가위", "✂️", "cls ins"],["책", "📕", "cls ins paper"],["냉장고", "🧊", "ins ele big cold"],
- ["텔레비전", "📺", "ins ele scr"],["선풍기", "🌀", "ins ele"],["신발", "👟", "wear"],["모자", "🧢", "wear head"],
- ["자전거", "🚲", "ride whe"],["버스", "🚌", "ride whe big"],["비행기", "✈️", "ride whe big fly"],["배", "🚢", "ride wat big"],
- ["해", "☀️", "sky round big"],["구름", "☁️", "sky big wht"],["눈사람", "⛄", "cold wht"],["축구공", "⚽", "round sport wht"],
- ["사자", "🦁", "liv ani leg fur big yel"],["돼지", "🐷", "liv ani leg"],["젖소", "🐄", "liv ani leg big wht"],["말", "🐴", "liv ani leg big ride"],
- ["원숭이", "🐵", "liv ani fur"],["거북", "🐢", "liv ani wat grn pet"],["개구리", "🐸", "liv ani wat grn"],["악어", "🐊", "liv ani wat grn big"],
- ["뱀", "🐍", "liv ani"],["닭", "🐔", "liv ani wht bird"],["오리", "🦆", "liv ani fly wat bird"],["꿀벌", "🐝", "liv ani fly bug yel"],
- ["개미", "🐜", "liv ani bug"],["무당벌레", "🐞", "liv ani fly bug red round"],["판다", "🐼", "liv ani leg fur big wht"],["양", "🐑", "liv ani leg fur wht"],
- ["쥐", "🐭", "liv ani leg fur"],["게", "🦀", "liv ani wat sea red"],["얼룩말", "🦓", "liv ani leg wht"],["박쥐", "🦇", "liv ani fly fur"],
- ["앵무새", "🦜", "liv ani fly pet bird"],["벚나무", "🌸", "liv pla big"],["레몬", "🍋", "eat yel round fruit"],["복숭아", "🍑", "eat sweet round fruit"],
- ["토마토", "🍅", "eat red round"],["감자", "🥔", "eat round peel"],["키위", "🥝", "eat grn peel fruit"],["고추", "🌶️", "eat red"],
- ["마늘", "🧄", "eat wht peel"],["브로콜리", "🥦", "eat grn"],["치즈", "🧀", "eat yel"],["초콜릿", "🍫", "eat sweet"],
- ["햄버거", "🍔", "eat round"],["꿀", "🍯", "eat sweet yel"],["우유", "🥛", "eat cold wht"],["케이크", "🎂", "eat sweet round wht"],
- ["달걀", "🥚", "eat wht round peel"],["지우개", "🧽", "cls wht"],["공책", "📓", "cls paper"],["시계", "⏰", "ins round ele"],
- ["컴퓨터", "💻", "ins ele scr cls"],["휴대폰", "📱", "ele scr"],["세탁기", "🫧", "ins ele big wht"],["전자레인지", "📦", "ins ele kit"],
- ["밥솥", "🍚", "ins ele kit round"],["냄비", "🍲", "ins kit"],["프라이팬", "🍳", "ins kit round"],["왕관", "👑", "wear head yel"],
- ["피아노", "🎹", "ins music big"],["기타", "🎸", "music"],["북", "🥁", "music round"],["나팔", "🎺", "music yel"],
- ["농구공", "🏀", "sport round"],["줄넘기", "🪢", "sport"],["스케이트보드", "🛹", "sport whe ride"],["기차", "🚆", "ride whe big ele"],
- ["소방차", "🚒", "ride whe big red"],["헬리콥터", "🚁", "ride fly big"],["달", "🌙", "sky round yel"],["별", "⭐", "sky yel"],
- ["무지개", "🌈", "sky"],["화산", "🌋", "big red"],["산", "⛰️", "big grn"],["풍선", "🎈", "round red fly"],
- ["연", "🪁", "fly paper"],["편지", "✉️", "paper wht"],["신문", "📰", "paper ins"],["전구", "💡", "ele ins round yel"],
- ["칫솔", "🪥", "ins"],["침대", "🛏️", "ins big"],["의자", "🪑", "ins leg"],["책상", "🗄️", "cls ins leg"],
- ["돋보기", "🔍", "cls round"],["지구본", "🌍", "cls round ins"],["곰인형", "🧸", "ins fur"],["로봇", "🤖", "ele"],
- ["라디오", "📻", "ele ins music"],["마이크", "🎤", "ele music"],["에어컨", "❄️", "ins ele cold"],["택시", "🚕", "ride whe yel"],
- ["하마", "🦛", "liv ani wat big"],
- ["펭귄", "🐧", "liv ani bird wat sea wht"],["비둘기", "🕊️", "liv ani fly bird wht"],["칠면조", "🦃", "liv ani bird"],["공작", "🦚", "liv ani fly bird grn"],["고슴도치", "🦔", "liv ani leg pet"],["달팽이", "🐌", "liv ani pet"],["해바라기", "🌻", "liv pla yel round big"],["버섯", "🍄", "liv eat"],["포도", "🍇", "eat fruit sweet"],["도넛", "🍩", "eat sweet round"],["팝콘", "🍿", "eat wht"],["빙수", "🍧", "eat sweet cold wht"],["우산", "☂️", ""],["로켓", "🚀", "ride fly big sky"],["눈송이", "🌨️", "sky cold wht"],["불", "🔥", "red"],["테니스공", "🎾", "sport round yel"],["낚싯대", "🎣", "sport wat"]
+ ["강아지", "🐶", "ani baby bark fur hasleg leg liv noise pet tail"],["고양이", "🐱", "ani baby fur hasleg leg liv meat noise pet tail"],["토끼", "🐰", "ani baby ear fur grass hasleg jump leg liv pet tail"],["곰", "🐻", "ani baby big brown danger forest fur hasleg leg liv meat noise sleep tail zoo"],
+ ["코끼리", "🐘", "ani baby big grass hasleg leg liv noise tail zoo"],["기린", "🦒", "ani baby big grass hasleg horn leg liv long tail yel zoo"],["참새", "🐦", "ani beak bird brown egg fly forest hand hasleg leg2 liv noise out tail wing"],["나비", "🦋", "ani bug colorful egg fly hand hasleg leg6 liv out wing"],
+ ["고래", "🐳", "ani baby big blue liv meat noise sea tail wat"],["금붕어", "🐟", "ani egg fish hand liv orange pet scale tail wat"],["문어", "🐙", "ani egg hasleg leg6 liv meat sea wat"],["병아리", "🐥", "ani beak bird egg farm fur hand hasleg leg2 liv noise pet wing yel"],
+ ["민들레", "🌼", "flower hand liv out pla yel"],["나무", "🌳", "big forest grn liv out pla"],["장미", "🌹", "flower liv out pla red sharp"],["선인장", "🌵", "grn liv out pla sharp"],
+ ["사과", "🍎", "eat fridge fruit hand red round seed sweet tree"],["바나나", "🍌", "eat fruit hand long peel sweet tree yel"],["수박", "🍉", "eat fridge fruit grn round seed summer sweet"],["귤", "🍊", "eat fruit hand orange peel round seed sour sweet tree winter"],
+ ["딸기", "🍓", "eat fridge fruit hand red seed sweet"],["당근", "🥕", "eat fridge ground hand long orange veg"],["아이스크림", "🍦", "cold eat fridge hand snack soft summer sweet"],["옥수수", "🌽", "cook eat hand long peel veg yel"],
+ ["연필", "✏️", "cls hand long made sharp wood write"],["가위", "✂️", "cls cut hand ins made metal sharp"],["책", "📕", "cls hand ins made open paper read square"],["냉장고", "🧊", "big cold ele ins made metal open square"],
+ ["텔레비전", "📺", "ele ins light made noise scr square"],["선풍기", "🌀", "ele ins made noise summer"],["신발", "👟", "cloth made wear"],["모자", "🧢", "cloth hand head made wear"],
+ ["자전거", "🚲", "made metal noise out ride whe"],["버스", "🚌", "big made metal noise out ride square whe"],["비행기", "✈️", "big fly made metal noise out ride whe wing"],["배", "🚢", "big made metal out ride wat"],
+ ["해", "☀️", "big hot light out round sky"],["구름", "☁️", "big out sky soft wht"],["눈사람", "⛄", "cold human made out wht winter"],["축구공", "⚽", "black made round sport wht"],
+ ["사자", "🦁", "ani baby big danger fur hasleg leg liv meat noise tail yel zoo"],["돼지", "🐷", "ani baby farm hasleg leg liv noise pink tail"],["젖소", "🐄", "ani baby big black farm grass hasleg horn leg liv noise tail wht"],["말", "🐴", "ani baby big brown farm grass hasleg leg liv noise ride tail"],
+ ["원숭이", "🐵", "ani baby brown forest fur human liv noise tail zoo"],["거북", "🐢", "ani egg grass grn hasleg leg liv pet shell sleep tail wat zoo"],["개구리", "🐸", "ani egg grn hand hasleg jump leg liv meat noise sleep wat"],["악어", "🐊", "ani big danger egg grn hasleg leg liv long meat scale tail wat zoo"],
+ ["뱀", "🐍", "ani danger egg forest liv long meat scale sleep tail zoo"],["닭", "🐔", "ani beak bird egg farm hasleg leg2 liv noise tail wht wing"],["오리", "🦆", "ani beak bird egg farm fly hasleg leg2 liv noise tail wat wing"],["꿀벌", "🐝", "ani bug danger egg fly hand hasleg leg6 liv noise out wing yel"],
+ ["개미", "🐜", "ani black bug egg hand hasleg leg6 liv out"],["무당벌레", "🐞", "ani black bug egg fly hand hasleg leg6 liv out red round wing"],["판다", "🐼", "ani baby big black fur grass hasleg leg liv tail wht zoo"],["양", "🐑", "ani baby farm fur grass hasleg horn leg liv noise tail wht"],
+ ["쥐", "🐭", "ani baby fur hand hasleg leg liv tail"],["게", "🦀", "ani egg hasleg leg6 liv red sea shell wat"],["얼룩말", "🦓", "ani baby black grass hasleg leg liv tail wht zoo"],["박쥐", "🦇", "ani baby black fly forest fur liv night sleep wing"],
+ ["앵무새", "🦜", "ani beak bird colorful egg fly hasleg leg2 liv noise pet tail wing"],["벚나무", "🌸", "big flower forest liv out pink pla"],["레몬", "🍋", "eat fridge fruit hand round seed sour tree yel"],["복숭아", "🍑", "eat fridge fruit hand pink round seed soft summer sweet tree"],
+ ["토마토", "🍅", "eat fridge hand red round seed veg"],["감자", "🥔", "brown cook eat ground hand peel round veg"],["키위", "🥝", "eat fridge fruit grn hand peel seed sour tree"],["고추", "🌶️", "eat fridge hand long red seed spicy veg"],
+ ["마늘", "🧄", "eat ground hand peel spicy veg wht"],["브로콜리", "🥦", "cook eat fridge grn hand veg"],["치즈", "🧀", "eat fridge hand soft yel"],["초콜릿", "🍫", "brown eat hand snack sweet"],
+ ["햄버거", "🍔", "eat hand round"],["꿀", "🍯", "eat hand sweet yel"],["우유", "🥛", "cold drink eat fridge hand wht"],["케이크", "🎂", "eat fridge round snack soft sweet wht"],
+ ["달걀", "🥚", "cook eat fridge hand peel round shell wht"],["지우개", "🧽", "clean cls hand made soft square wht write"],["공책", "📓", "cls hand made open paper square write"],["시계", "⏰", "ele hand ins made noise round time"],
+ ["컴퓨터", "💻", "cls ele ins light made noise scr square time write"],["휴대폰", "📱", "call ele hand light made noise scr square time"],["세탁기", "🫧", "big clean ele ins made metal noise open square wht"],["전자레인지", "📦", "ele ins kit made metal noise open square"],
+ ["밥솥", "🍚", "ele hot ins kit made metal noise open round"],["냄비", "🍲", "hot ins kit made metal"],["프라이팬", "🍳", "hot ins kit made metal round"],["왕관", "👑", "hand head made metal sharp wear yel"],
+ ["피아노", "🎹", "big black hasleg ins made music noise wood"],["기타", "🎸", "brown made music noise wood"],["북", "🥁", "made music noise round"],["나팔", "🎺", "hand made metal music noise yel"],
+ ["농구공", "🏀", "made orange round sport"],["줄넘기", "🪢", "hand jump long made sport"],["스케이트보드", "🛹", "made ride sport whe wood"],["기차", "🚆", "big ele long made metal noise out ride whe"],
+ ["소방차", "🚒", "big made metal noise out red ride whe"],["헬리콥터", "🚁", "big fly made metal noise out ride"],["달", "🌙", "light night out round sky yel"],["별", "⭐", "light night out sharp sky yel"],
+ ["무지개", "🌈", "colorful out sky"],["화산", "🌋", "big danger hot light noise out red"],["산", "⛰️", "big grn out"],["풍선", "🎈", "fly hand made red round soft toy"],
+ ["연", "🪁", "fly made out paper tail toy"],["편지", "✉️", "hand made open paper read square wht"],["신문", "📰", "hand ins made paper read square"],["전구", "💡", "ele hand hot ins light made round yel"],
+ ["칫솔", "🪥", "clean hand ins long made"],["침대", "🛏️", "big furn hasleg ins made soft square wood"],["의자", "🪑", "furn hasleg ins leg made wood"],["책상", "🗄️", "cls furn hasleg ins leg made square wood"],
+ ["돋보기", "🔍", "cls hand made round"],["지구본", "🌍", "blue cls ins made round"],["곰인형", "🧸", "brown cloth fur hand ins made soft toy"],["로봇", "🤖", "ele human made metal toy"],
+ ["라디오", "📻", "ele ins made music noise square"],["마이크", "🎤", "ele hand long made music noise"],["에어컨", "❄️", "cold ele ins made square summer"],["택시", "🚕", "made metal noise out ride whe yel"],
+ ["하마", "🦛", "ani baby big danger grass hasleg leg liv tail wat zoo"],["펭귄", "🐧", "ani beak bird black egg hasleg leg2 liv meat sea wat wht wing zoo"],["비둘기", "🕊️", "ani beak bird egg fly hasleg leg2 liv noise out tail wht wing"],["칠면조", "🦃", "ani beak bird brown egg farm hasleg leg2 liv noise tail wing"],
+ ["공작", "🦚", "ani beak bird colorful egg fly grn hasleg leg2 liv noise tail wing zoo"],["고슴도치", "🦔", "ani baby brown forest hasleg leg liv night pet sharp sleep"],["달팽이", "🐌", "ani egg grass hand liv out pet shell sleep"],["해바라기", "🌻", "big flower liv out pla round seed summer yel"],
+ ["버섯", "🍄", "cook eat forest hand liv veg"],["포도", "🍇", "eat fridge fruit hand purple seed sweet tree"],["도넛", "🍩", "brown eat hand round snack soft sweet"],["팝콘", "🍿", "cook eat hand snack wht"],
+ ["빙수", "🍧", "cold eat fridge snack summer sweet wht"],["우산", "☂️", "cloth long made open rain"],["로켓", "🚀", "big fly long made metal noise out ride sharp sky"],["눈송이", "🌨️", "cold hand out sky wht winter"],
+ ["불", "🔥", "danger hot light out red"],["테니스공", "🎾", "hand made round sport yel"],["낚싯대", "🎣", "long made sport wat wood"]
 ];
+const TG = [["🐾 생물·몸", "liv ani pla flower bird bug fish leg hasleg leg2 leg6 tail wing horn beak scale shell fur ear egg baby grass meat bark noise jump sleep danger human pet"],
+ ["🎨 색깔·모양·크기", "red yel grn blue black brown orange pink purple wht colorful round square long sharp soft big hand"],
+ ["🍽️ 음식", "eat fruit veg snack drink sweet sour spicy cold hot peel seed cook tree ground fridge"],
+ ["🧰 물건·쓰임", "made ins cls ele ride whe fly wear head kit sport music paper scr wood metal cloth furn toy write read cut light time call clean open rain"],
+ ["🌍 사는 곳·때", "wat sea sky out forest farm zoo night summer winter"]];
 const TY = TA.map(t => new Set(t[2].split(" ")));
 const $ = id => document.getElementById(id);
 const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
@@ -921,30 +932,79 @@ function newTw() {
 }
 /* 적은 질문 알아듣기: 낱말 → 속성 */
 const TK = [
- ["fruit", /과일/], ["bird", /조류|새(인|예|야|이에|이니|일까|이야|에요|\?|$|\s|가|종류)/], ["bug", /곤충|벌레/], ["sea", /바다/],
- ["fly", /날(아|개|수|을|고|지|기|다|라|까|나|면)|날\s|비행/], ["sky", /하늘|우주|떠\s?있/], ["bark", /짖|멍멍/], ["ear", /귀/],
- ["leg", /다리|네\s?발|발이\s?네|발\s?네|네\s?개의\s?발/], ["wat", /물속|물\s?위|물에|물가|헤엄|수영|강에|연못/], ["fur", /털/],
- ["pla", /식물|뿌리|꽃|풀/], ["ani", /동물|짐승/], ["liv", /살아\s?있|생물|생명|숨/], ["eat", /먹|음식|채소|야채|요리\s?재료|맛있/],
- ["big", /크(나|니|고|다|요|게|기)|커(요|다|\?|$)|큰|거대|사람보다/], ["ins", /집\s?안|집안|방\s?안|방에|실내|집에서\s?(쓰|사용)/],
- ["cls", /공부|학교|교실|문구|학용품|수업/], ["ele", /전기|건전지|배터리|충전|전원|콘센트/], ["ride", /타(는|나|요|고|니|기|다|ㄹ)|탈\s?수|탈것|탈\s?것|태워|승차/],
- ["whe", /바퀴/], ["wear", /입(는|나|어|고|니|다|기|을|거)|신(는|나|어|고|니|발|다|거)|옷|착용/], ["sweet", /단맛|달콤|달(아|아요|아\?|다|고|나|니|지)|단\s?음식|단가/],
- ["cold", /차갑|차가|시원|얼음|추(워|운|운가|워요)|얼어|냉/], ["red", /빨간|빨강|붉/], ["yel", /노란|노랑|노래(요|\?|$)|황색/], ["grn", /초록|녹색|풀색|연두/],
- ["round", /동그|둥글|둥근|원\s?모양|공\s?모양|공처럼/], ["peel", /껍질|까서|까고|벗기/], ["pet", /기르|길러|키우|키워|키울|애완|반려/],
+ ["fruit", /과일/], ["bird", /조류|새(인|예|야|이에|이니|일까|이야|에요|\?|$|\s|가|종류)/], ["bug", /곤충|벌레/], ["sea", /바다/], ["fish", /물고기|생선|어류/],
+ ["fly", /날(아|수|을|고|지|기|다|라|까|나|면)|날\s|비행/], ["wing", /날개|깃털|깃/], ["sky", /하늘|우주|떠\s?있/], ["bark", /짖|멍멍/], ["ear", /귀/],
+ ["wat", /물속|물\s?위|물에|물가|헤엄|수영|강에|연못/], ["fur", /(?<!깃)털/], ["tail", /꼬리/], ["horn", /뿔/], ["beak", /부리/], ["scale", /비늘/],
+ ["shell", /껍데기|등딱지|딱지|딱딱한\s?집|집을\s?(지|업)/], ["egg", /알을|알\s?낳|알에서|알로/], ["baby", /새끼|젖을|젖\s?먹|포유/],
+ ["grass", /풀을\s?먹|풀\s먹|풀이나|나뭇잎|초식|풀만/], ["meat", /잡아먹|육식|고기를\s?먹|고기\s먹|사냥/],
+ ["flower", /꽃/], ["pla", /식물|뿌리|풀|나무(인|예|야|$)/], ["ani", /동물|짐승/], ["liv", /살아\s?있|생물|생명|숨/],
+ ["veg", /채소|야채/], ["snack", /간식|과자|디저트/], ["drink", /마시|마실|음료/], ["eat", /먹|음식|맛있|요리\s?재료/],
+ ["big", /크(나|니|고|다|요|게|기)|커(요|다|\?|$)|큰|거대|커다란|사람보다/], ["hand", /한\s?손|손에\s?(들|쥐|잡)|작(나|아|은|니|다|요)|주머니/],
+ ["ins", /집\s?안|집안|방\s?안|방에|실내|집에서\s?(쓰|사용)/], ["out", /바깥|밖에|밖에서|야외|길에서|공원/],
+ ["cls", /공부|학교|교실|문구|학용품|수업/], ["ele", /전기|건전지|배터리|충전|전원|콘센트|가전/], ["ride", /타(는|나|요|고|니|기|다|ㄹ)|탈\s?수|탈것|탈\s?것|태워|승차|교통/],
+ ["whe", /바퀴/], ["wear", /입(는|나|어|고|니|다|기|을|거)|신(는|나|어|고|니|발|다|거)|옷(?!감)|착용/],
+ ["sweet", /단맛|달콤|달(아|아요|아\?|다|고|나|니|지)|단\s?음식|단가/], ["sour", /시큼|새콤|시어|셔(요|\?|$)|신맛|신\s맛|시나요|시니/], ["spicy", /맵|매워|매운|얼얼/],
+ ["fridge", /냉장고에/], ["cold", /차갑|차가|시원|얼음|추(워|운|운가|워요)|얼어|냉/], ["hot", /뜨거|뜨겁|더워|더운|열이|열을|따뜻|따듯|데워/],
+ ["red", /빨간|빨강|붉/], ["yel", /노란|노랑|노래(요|\?|$)|(?<!주)황색/], ["grn", /초록|녹색|풀색|연두/], ["blue", /파란|파랑|하늘색|푸른/],
+ ["black", /검(은|정)|까만|까맣|흑/], ["brown", /갈색|밤색|고동/], ["orange", /주황|오렌지/], ["pink", /분홍|핑크/], ["purple", /보라/],
+ ["colorful", /알록|여러\s?(가지\s?)?색|무지개\s?색|화려|색깔이\s?많/], ["wht", /하얀|하양|흰|백색/],
+ ["round", /동그|둥글|둥근|원\s?모양|공\s?모양|공처럼/], ["square", /네모|사각|상자\s?모양/], ["long", /길쭉|길(어|다|고|게|니|나)|긴\s|가늘|막대/],
+ ["sharp", /뾰족|날카|가시|찔리|찔려/], ["soft", /말랑|푹신|부드러|폭신|물렁/],
+ ["peel", /껍질|까서|까고|벗기/], ["pet", /기르|길러|키우|키워|키울|애완|반려/], ["farm", /농장|목장|시골/], ["zoo", /동물원/],
+ ["forest", /숲|산에서|산에|산속|정글/], ["night", /밤(에|중|하늘|이|\s|$)|어두|깜깜|야행/], ["sleep", /겨울잠|겨울\s잠|동면/],
+ ["jump", /뛰|점프|깡충|뛸/], ["danger", /위험|무서|사나워|사나운|사납|독이|독을|쏘(나|아|니|는)|물어요|무나요|물기도/],
+ ["human", /사람(처럼|같이|\s?모양|을\s?닮)|사람\s?닮/],
  ["paper", /종이/], ["scr", /화면|모니터|영상/], ["head", /머리/], ["kit", /부엌|요리|주방|조리/], ["sport", /운동|스포츠|놀이|놀\s?때|놀\s?수|체육|경기/],
- ["wht", /하얀|하양|흰|흰색|백색/], ["music", /음악|연주|악기|노래|소리를\s?내/]];
+ ["music", /음악|연주|악기|노래/], ["noise", /소리|시끄|울음|울(어|나|고|까)/],
+ ["wood", /나무로|원목|나무\s?재질/], ["metal", /쇠|철로|철로\s|금속|강철|알루미늄|철\s?(로|으로)/], ["cloth", /천으로|천이|옷감|헝겊|솜|털실|섬유/],
+ ["made", /만들|만든|물건|공장/], ["furn", /가구/], ["toy", /장난감|인형|가지고\s?놀/],
+ ["seed", /(?<!글)씨/], ["cook", /익혀|구워|삶아|볶아|튀겨|끓여|불에\s?(익|구)/], ["tree", /나무에(서)?\s?(열|달|자)|열매/], ["ground", /땅속|땅\s속|땅에서\s?캐|캐서|캐는/],
+ ["summer", /여름/], ["winter", /겨울(?!\s?잠)/], ["write", /글씨|글자를\s?쓰|그림을\s?그|필기|적는|글을\s?쓰/], ["read", /읽/], ["cut", /자르|자를|잘라/],
+ ["light", /빛|반짝|밝|환하|불이\s?켜|불을\s?켜/], ["time", /시간|몇\s?시|시각/], ["call", /전화|통화|연락/], ["clean", /깨끗|씻|닦|청소|빨래/],
+ ["open", /열(고|어|\s?수|었|면)|닫|뚜껑|문이/], ["rain", /비(가|\s?올|\s?오|\s?내|\s?맞)|우비|장마/]];
 // 더 넓은 낱말은 좁은 낱말이 함께 나오면 뺀다 (예: ‘하늘을 나는’ → 날기만)
-const TSUB = { sky: ["fly"], eat: ["fruit"], wat: ["sea"], ani: ["bird", "bug"], liv: ["ani", "pla", "bird", "bug"], ins: ["kit"], fly: [], music: [] };
-const NEG = /아닌|아니(에|야|니)|않|안\s|없(나|니|어|을|는)|못|안\s?(먹|타|날|입|쓰)/;
+const TSUB = { sky: ["fly", "blue", "night"], eat: ["baby", "summer", "fruit", "veg", "snack", "drink", "grass", "meat", "cook", "peel", "spicy", "sour", "sweet"], wat: ["sea", "fish"], ani: ["bird", "bug", "fish", "zoo", "farm", "meat", "egg", "baby", "grass"], fish: ["meat"], pet: ["farm"],
+ liv: ["ani", "pla", "bird", "bug", "fish", "flower"], ins: ["kit", "furn"], pla: ["flower", "grass", "tree", "ground"], fly: ["wing"], noise: ["bark", "music"],
+ cold: ["fridge"], winter: ["sleep"], night: ["brown"], kit: ["cook"], long: ["ear"], made: ["paper", "wood", "metal", "cloth"], fur: ["cloth"], peel: ["shell"],
+ big: ["hand"], tree: [], light: [], hot: ["summer"], blue: [], fruit: ["tree"], forest: [], round: [], sport: ["toy"], red: [], head: [] };
+const NEG = /아닌|아니(에|야|니)|않|안\s|없(나|니|어|을|는|지|죠|요)|못|안\s?(먹|타|날|입|쓰)/;
 const tq = s => s.replace(/[.!?~"'‘’“”]/g, " ").replace(/\s+/g, " ").trim();
+// 비슷한 말 → 질문 갈래 (햄틀 낱말 뜻 자료로 가까운 말을 골라 만든 표, 885낱말)
+const SYN = Object.fromEntries("사람:human,시간:time,소리:noise,머리:head,전화:call,인간:human,노래:music,물건:made,음악:music,게임:sport,음식:eat,위험:danger,목소리:noise,하늘:sky,우주:sky,동물:ani,생명:liv,바다:sea,트럭:ride,손가락:hand,서류:paper,문자:write,식사:eat,상자:square,전기:ele,경기:sport,행성:sky,핸드폰:call,바지:wear,인류:human,요리:kit,여름:summer,드레스:wear,자동차:ride,열차:ride,인형:toy,밤새:night,차량:ride,위협:danger,늑대:danger,전화기:call,공부:cls,레드:red,얼음:cold,호수:wat,통화:call,운동:sport,날개:wing,지하:ground,종이:paper,사냥:meat,비행:fly,박스:square,활동:sport,농장:farm,교육:cls,대기:sky,물질:made,의상:wear,전력:ele,부엌:kit,인물:human,겨울:winter,블랙:black,장난감:toy,짐승:ani,배터리:ele,비명:noise,스카이:sky,벌레:bug,주방:kit,고개:head,위기:danger,화면:scr,소스:sour,시야:time,식량:eat,먹이:eat,물고기:fish,청소:clean,움직임:sport,생명체:liv,감기:cold,조명:light,설탕:sweet,연주:music,가죽:fur,호랑이:danger,시선:time,알파:egg,시각:time,꼬리:tail,바퀴:whe,블루:blue,손목:hand,녹색:grn,거인:big,메모:write,모니터:scr,스포츠:sport,불빛:light,금속:metal,생물:liv,식물:pla,제품:made,수건:cloth,위장:wear,과자:snack,과일:fruit,소금:sweet,파란:blue,도끼:sharp,타이어:whe,애완동물:pet,공중:sky,마차:ride,불꽃:light,화이트:wht,강철:metal,정글:forest,서랍:square,가구:furn,헬멧:head,화물:made,갈색:brown,대형:big,케익:snack,글자:write,보라:purple,점프:jump,복장:wear,핑크:pink,지팡이:long,스틸:metal,사냥꾼:meat,물품:made,흐름:bird,소음:noise,생선:fish,양복:wear,물체:made,파란색:blue,동물원:zoo,상품:made,빨래:clean,음료수:drink,숲속:forest,햇빛:light,라이트:light,교통:ride,껍질:peel,주스:drink,시력:time,생물학:liv,대가리:head,표범:danger,치마:wear,디저트:snack,햇살:light,빨간색:red,전차:ride,헤드:head,음료:drink,막대:long,우물:wat,노트:write,이륙:fly,초록색:grn,간식:snack,주둥이:beak,보라색:purple,막대기:long,흰색:wht,단검:sharp,사물함:square,야간:night,나뭇잎:grass,항공:fly,물속:wat,거물:big,신음:noise,뚜껑:open,구슬:round,손바닥:hand,글씨:write,열기:hot,씨앗:seed,상공:sky,목장:farm,조개:shell,거대:big,분홍색:pink,울음:noise,패션:wear,밤중:night,체육:sport,숨소리:noise,가시:sharp,머리통:head,채소:veg,바퀴벌레:bug,달리기:sport,깃털:wing,그린:grn,전등:light,제복:wear,강물:wat,오른손:hand,개뿔:horn,추위:cold,악기:music,컨테이너:square,야채:veg,코스튬:wear,똥꼬:tail,검정:black,노란색:yel,블레이드:sharp,달빛:light,조류:bird,세탁:clean,가축:farm,잡음:noise,생체:liv,검은색:black,램프:light,식품:eat,케잌:snack,대문:open,사물:made,필사:write,수송:ride,수중:wat,연못:wat,농사:farm,괴수:big,칼날:sharp,양아치:clean,스크린:scr,세탁소:clean,꽃들:flower,영하:cold,손뼉:hand,빨강:red,머리칼:head,위험성:danger,적색:red,사운드:noise,쥬스:drink,곤충:bug,검정색:black,새우:fish,꼭두각시:toy,전류:ele,세척:clean,식료품:eat,손아귀:hand,광선:light,물벼룩:bug,껍데기:shell,모기:bug,간밤:night,아이스:cold,후추:spicy,울음소리:noise,용품:made,벼룩:bug,송곳니:horn,나이프:sharp,문구:cls,사냥감:meat,연어:fish,독소:danger,땅속:ground,연주자:music,농작물:veg,초록:grn,핑크색:pink,원형:round,해수:sea,종자:seed,아이언:metal,주황색:orange,동면:sleep,외투:wear,독서:read,햇볕:light,소유물:made,산속:forest,문의:open,인체:human,천공:sky,웃음소리:noise,해상:sea,옷차림:wear,주둥아리:beak,음식물:eat,메뚜기:bug,수첩:write,잡초:pla,더위:hot,바닷물:sea,운동선수:sport,분홍:pink,꽃잎:flower,덮개:open,밤하늘:sky,밀짚모자:head,기악:music,세탁물:clean,부리:beak,빙하:cold,알루미늄:metal,재난:danger,모피:fur,연주회:music,거구:big,착용:wear,쿠션:soft,폭우:rain,간장:sour,식초:sour,손질:cook,식단:eat,손끝:hand,해류:bird,몽둥이:long,식수:drink,애완:pet,두피:head,빗물:rain,실물:made,옷가지:wear,마네킹:toy,사각:square,하얀색:wht,조리:cook,섬유:cloth,잎사귀:flower,목재:wood,구더기:bug,농업:farm,애완견:pet,학습:cls,항성:sky,충전기:ele,글꼴:write,손금:hand,거물급:big,헬스:sport,해양:sea,소린:noise,진드기:bug,세탁실:clean,박시:square,바닷속:wat,맹수:danger,드라이클리닝:clean,붉은색:red,급식:eat,애벌레:bug,마구간:farm,학업:cls,웅덩이:wat,육식:meat,빗속:rain,정열:hot,농가:farm,리스크:danger,날밤:night,밧데리:ele,건전지:ele,탄산음료:drink,사각형:square,철분:metal,음악회:music,해충:bug,포유류:baby,솜털:fur,살갗:peel,도어:open,심야:night,전화벨:call,의복:wear,유품:made,해산물:fish,샘물:wat,통나무:wood,페이퍼:paper,물길:wat,땅굴:ground,머릿수:head,필체:write,철제:metal,천체:sky,털끝:fur,도약:jump,풀밭:pla,냉동실:fridge,정전기:ele,기류:bird,앞머리:head,비늘:scale,푸른색:blue,야밤:night,스터디:cls,청색:blue,클리닝:clean,냉동고:fridge,해수면:sea,열의:hot,유기체:liv,밀렵:meat,밀림:forest,자이언트:big,백색:wht,애완용:pet,하늘색:blue,황색:yel,재목:wood,핑크빛:pink,품목:made,철판:metal,헝겊:cloth,수송차:ride,필기:write,동그라미:round,글씨체:write,생물체:liv,대양:sea,한밤:night,동계:winter,양철:metal,산골:forest,키친:kit,벚꽃:flower,윗옷:wear,삼림:forest,유리알:round,물위:wat,저수지:wat,물웅덩이:wat,발바닥:hand,식칼:sharp,옷감:cloth,농촌:farm,파랑:blue,빗방울:rain,먹거리:eat,피트니스:sport,색종이:paper,의류:wear,초록빛:grn,노이즈:noise,청록색:grn,얼음물:cold,글쓰기:write,스낵:snack,쇳덩이:metal,사이클:whe,개털:fur,사냥터:meat,콘테이너:square,병뚜껑:open,쳇바퀴:whe,딱정벌레:bug,글짓기:write,배추:veg,요리법:kit,장마:rain,마개:open,조리실:kit,재고품:made,부엌칼:sharp,스토브:kit,꽃송이:flower,양치:clean,물줄기:wat,민물:wat,사육장:zoo,적갈색:brown,황금빛:yel,흐느낌:noise,노랑:yel,플라잉:fly,위급:danger,밤잠:night,통화권:call,달밤:night,과열:hot,쇳덩어리:metal,외피:peel,물밑:wat,야식:snack,청결:clean,조개껍질:shell,시냇물:wat,아이템:made,글솜씨:write,밥상:eat,밝기:light,핏덩이:bug,날갯짓:wing,정사각형:square,수레바퀴:whe,철강:metal,겨울날:winter,플라이트:fly,전동:ele,장밋빛:pink,사냥용:meat,식물성:pla,식용:eat,사냥철:meat,식이:eat,귓가:ear,산중:forest,거시:big,농원:farm,진딧물:bug,여름날:summer,송충이:bug,생산물:made,저온:cold,부엌일:kit,먹을거리:eat,풀숲:pla,사슴뿔:horn,냇물:wat,머리끝:head,피규어:toy,뒤꽁무니:tail,쇠붙이:metal,걸레질:clean,귓구멍:ear,가죽옷:fur,자칼:danger,스테인리스:metal,흑색:black,종잇장:paper,고춧가루:spicy,액티비티:sport,슈거:sweet,니켈:metal,위험도:danger,유니버스:sky,사무용품:cls,감칠맛:sweet,대중교통:ride,소꿉놀이:toy,물바다:sea,뒤끝:tail,치터:danger,휴면기:sleep,빗소리:rain,드링크:drink,빗줄기:rain,포획:meat,뒷바퀴:whe,반려자:pet,간식거리:snack,생산품:made,세탁비:clean,멀리뛰기:jump,철재:metal,가전제품:ele,야경:night,허울:peel,굉음:noise,말꼬리:tail,관악기:music,선홍색:pink,꼬리뼈:tail,여름철:summer,나물:veg,장미빛:pink,비온:rain,계류:bird,지반:ground,학용품:cls,시류:bird,인간형:toy,식자재:eat,산골짜기:forest,늦여름:summer,칠흑:black,문방구:cls,야간부:night,마리오네트:toy,연주곡:music,글자체:write,농경지:farm,귓바퀴:ear,전력량:ele,고온:hot,코털:fur,산간:forest,흰옷:wht,냉장:fridge,필기체:write,교통수단:ride,무더위:hot,제품화:made,야간조:night,마름모:square,원목:wood,화과자:snack,분홍빛:pink,매운맛:spicy,단맛:sweet,도형:square,반려동물:pet,비주얼:time,직물:cloth,빙하기:winter,신맛:sour,조개껍데기:shell,생필품:cls,탈것:ride,망망대해:sea,도끼날:sharp,말소리:noise,새싹:seed,콧소리:noise,목초지:farm,네모:square,가슴털:fur,귀가:ear,지네:bug,운동회:sport,광원:light,뺑뺑이:whe,정다각형:square,교통편:ride,산림:forest,감미료:sweet,남성복:wear,흑갈색:brown,풀잎들:pla,청소용:clean,어패럴:wear,복숭아색:pink,군것질:snack,주방용품:kit,쇠뿔:horn,경작지:farm,미음:noise,무쇠:metal,꽃씨:seed,자주색:brown,코마개:open,귀로:ear,물벼락:rain,디스플레이:scr,얼음덩이:cold,보랏빛:purple,연분홍:pink,도화지:paper,마름모꼴:square,풀포기:pla,냉기:cold,앞바퀴:whe,빗길:rain,음향:noise,보검:sharp,겨울잠:sleep,점핑:jump,포유동물:baby,핏덩어리:bug,사과식초:sour,깔대기:long,층류:bird,땅벌레:bug,오각형:square,지하층:ground,가시덤불:sharp,농장주:farm,잎새:flower,원단:cloth,메모장:write,식재료:eat,여성복:wear,털가죽:fur,옷상자:square,쇠공:metal,새털:wing,땔나무:wood,부엌살림:kit,밍크코트:fur,부엌문:kit,가열:hot,냉동창고:fridge,흰빛:wht,가정용품:ele,양치식물:clean,볼멘소리:noise,일광:light,바탕화면:scr,연주가:music,타원형:round,스포츠계:sport,연주법:music,놋쇠:metal,손등:hand,독물:danger,당분:sweet,거인족:big,푸른빛:blue,직사각형:square,완성품:made,까만색:black,돈벌레:bug,척추동물:baby,소프트드링크:drink,타악기:music,운동성:sport,목장식:farm,비금속:metal,하천:wat,종이책:paper,문구용품:cls,글루코스:sweet,두건:head,공급품:made,겨울철:winter,액정:scr,숯검정:black,시간관념:time,마네킨:toy,겉껍질:peel,세탁업자:clean,털색:fur,세탁용:clean,비행술:fly,조각칼:sharp,하절기:summer,부슬비:rain,물구덩이:wat,껍질째:peel,알줄:egg,식식:eat,과일나무:fruit,자필:write,어족:fish,뿔따구:horn,수렵꾼:meat,차바퀴:whe,학습용:cls,몬순:rain,소낙비:rain,세탁부:clean,야간용:night,보슬비:rain,손바닥뼈:hand,초여름:summer,요깃거리:snack,금속성:metal,쇠서:metal,얼음통:fridge,호박색:orange,쇠막대기:long,강줄기:wat,포식:meat,바다사자:danger,얼음덩어리:cold,개똥벌레:bug,인공조명:light,사냥길:meat,워시번:clean,폭염:hot,순백:wht,낙농장:farm,들풀:pla,비올:rain,야간작업:night,장미꽃잎:flower,파피루스:paper,목축업:farm,해역:sea,한지:paper,과자류:snack,부엌방:kit,칼끝:sharp,문구류:cls,쓰기:write,놀잇감:toy,연두색:grn,각설탕:sweet,주황:orange,풀뿌리:pla,전기공:ele,나무숲:forest,집파리:bug,필기용:write,어류:fish,물세탁:clean,도검:sharp,물아래:wat,초식:grass,개사냥:meat,원시림:forest,잡목림:forest,연주단:music,전기문:ele,발광:light,사방형:square,잭나이프:sharp,시청각:time,쇠막대:long,찜통더위:hot,양가죽:fur,전기식:ele,동물성:ani,전화통:call,청소일:clean,황금색:yel,수자원:wat,주방용:kit,별하늘:sky,가전:ele,해물:fish,악기상:music,반려견:pet,흑설탕:sweet,라일락색:purple,공중비행:fly,매사냥:meat,날개깃:wing,털옷:fur,영양식:eat,모기떼:bug,꺼풀:peel,식생활:eat,민물고기:fish,농지:farm,문구점:cls,거인상:big,차륜:whe,알미늄:metal,화폭:scr,고깔:head,냉장실:fridge,독해:read,방목장:farm,가축우리:farm,대숲:forest,초식계:grass,연녹색:grn,바다색:blue,점프력:jump,털실:fur,어린이용품:toy,먹색:brown,호두과자:snack,새아기:bird,천문:sky,무궁화:flower,훈민정음:write,측우기:rain,해시계:time,딱지치기:paper,사물놀이:music,꽹과리:music,붕어빵:snack,사슴벌레:bug,장수풍뎅이:bug,불가사리:sea,현장학습:cls,무지개떡:snack,킥보드:whe,필통:cls,식혜:drink,기화:cold,용해:sweet,유과:snack,지느러미:fish,더듬이:bug,등껍질:shell,주황빛:orange,털북숭이:fur,발굽:hasleg,다리:hasleg,전자제품:ele,양서류:egg,열매:tree".split(",").map(x => x.split(":")));
+function synKeys(s) {
+  const out = [], via = [];
+  for (const tok of s.split(" ")) for (let L = tok.length; L >= 2; L--) { const k = SYN[tok.slice(0, L)]; if (k) { if (!out.includes(k)) { out.push(k); via.push(tok.slice(0, L)); } break; } }
+  return { out, via };
+}
 function parseQ(raw) {
   const s = tq(raw);
-  let keys = TK.filter(([, re]) => re.test(s)).map(([k]) => k);
-  keys = keys.filter(k => !(TSUB[k] || []).some(o => keys.includes(o)));
+  let keys = TK.filter(([, re]) => re.test(s)).map(([k]) => k), neg = NEG.test(s);
+  // 다리 개수
+  if (/다리|발이|발로|발가락|네\s?발|두\s?발/.test(s)) {
+    keys.push(/네\s?개|4|네\s?발|발이\s?네/.test(s) ? "leg" : /두\s?개|2|두\s?발|두\s?다리/.test(s) ? "leg2" : /여섯|6|여덟|8|열\s?개|많|여러/.test(s) ? "leg6" : "hasleg");
+  }
+  if (keys.includes("big") && /작/.test(s) && !/크|큰|커/.test(s)) { keys = keys.filter(k => k !== "hand"); neg = !neg; }
+  keys = keys.filter((k, i) => keys.indexOf(k) === i && !(TSUB[k] || []).some(o => keys.includes(o)));
   if (keys.includes("ride") && keys.includes("whe")) keys = keys.filter(k => k !== "ride" || /타|탈/.test(s.replace(/바퀴/g, "")));
-  return { keys, neg: NEG.test(s) };
+  if (keys.length) return { keys, neg };
+  const y = synKeys(s);
+  return { keys: y.out, neg, via: y.via };
 }
 // ‘강아지인가요?’처럼 이름을 묻는 말은 정답 맞히기로 본다
 const TAIL = /^(이|가)?(인가요|인가|이에요|예요|에요|이야|야|이니|니|일까요|일까|이지요|죠|이죠|맞나요|맞아요|맞니|입니까|인지|요)?$/;
+// 후보에 없는 다른 이름을 묻는 말(‘독수리예요?’)
+const CATS = "liv ani pla eat fruit veg snack drink bird bug fish flower toy furn ele ride cls music sport made baby egg grass meat".split(" ");
+function otherGuess(raw) {
+  const r = raw.trim().replace(/[.!?~]+$/g, "");
+  if (/\s/.test(r)) return "";
+  const ws = ["입니까", "이에요", "인가요", "일까요", "이지요", "맞나요", "맞아요", "이야", "이니", "이죠", "예요", "에요", "인가", "일까", "맞니", "야", "니", "죠", "요"]
+    .filter(x => r.endsWith(x)).map(x => r.slice(0, -x.length)).filter(Boolean);
+  // ‘호랑이야’ → 호랑이(아는 낱말 먼저), ‘수첩이야’ → 수첩
+  const w = ws.find(x => SYN[x]) || ws[0] || "";
+  // 갈래 이름(‘식료품’, ‘포유동물’ 같은 무리 이름)이면 질문으로 보고, 다른 낱말이면 다른 이름을 맞힌 것으로 본다
+  if (!/^[가-힣]{2,8}$/.test(w) || /[어아해워나니지다게고서래]$/.test(w) || CATS.includes(SYN[w])) return "";
+  return w;
+}
 function nameGuess(raw) {
   const v = norm(raw);
   let best = -1;
@@ -959,8 +1019,9 @@ function renderTw() {
   $("freeStats").innerHTML = `<span>맞힌 수 ${st.twStat.win}</span><span>남은 고개 ${left}</span><span>최고 기록 ${st.twStat.best}고개 남김</span>`;
   $("goges").innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i < t.used ? "used" : ""}"></i>`).join("");
   const askedOne = k => t.asked.find(q => q.keys.length === 1 && q.keys[0] === k && !q.neg);
-  $("twQs").innerHTML = TQ.map(([k, q]) => { const a = askedOne(k), y = TY[t.a].has(k); return `<button type="button" data-k="${k}" class="${a ? (y ? "y" : "n") : ""}" ${a || done ? "disabled" : ""}>${q}${a ? (y ? " ⭕ 예" : " ❌ 아니요") : ""}</button>`; }).join("");
-  $("twHist").innerHTML = t.asked.map((q, n) => { const o = q.y !== q.neg; return `<li class="${o ? "y" : "n"}"><span>${n + 1}.</span><em style="flex:1;font-style:normal">${esc(q.q)}</em><b>${o ? "⭕ 예" : "❌ 아니요"}</b></li>`; }).reverse().join("");
+  const btn = ([k, q]) => { const a = askedOne(k), y = TY[t.a].has(k); return `<button type="button" data-k="${k}" class="${a ? (y ? "y" : "n") : ""}" ${a || done ? "disabled" : ""}>${q}${a ? (y ? " ⭕ 예" : " ❌ 아니요") : ""}</button>`; };
+  $("twQs").innerHTML = TG.map(([g, ks]) => `<p class="tg">${g}</p>` + ks.split(" ").map(k => btn(TQ.find(x => x[0] === k))).join("")).join("");
+  $("twHist").innerHTML = t.asked.map((q, n) => { const o = q.y !== q.neg; return `<li class="${o ? "y" : "n"}"><span>${n + 1}.</span><em style="flex:1;font-style:normal">${esc(q.q)}${q.as ? `<small class="as">→ ${esc(q.as)}</small>` : ""}</em><b>${o ? "⭕ 예" : "❌ 아니요"}</b></li>`; }).reverse().join("");
   $("twLog").textContent = t.asked.length ? `물어본 질문 ${t.asked.length}개 · 아직 남은 후보 ${TA.filter((_, i) => fits(i)).length}개` : "";
   const r = $("twReply"); r.className = "treply " + (t.reply ? t.reply.c : ""); r.textContent = t.reply ? t.reply.t : "";
   $("twMsg").className = t.state === "ok" ? "ok" : t.state ? "bad" : t.flash ? "bad" : "";
@@ -972,13 +1033,16 @@ function renderTw() {
   else $("twGive").onclick = () => { t.state = "lose"; t.flash = ""; t.reply = null; render(); };
 }
 function twSpend() { const t = st.tw; t.used++; if (t.used >= 20 && !t.state) t.state = "lose"; }
-function twAsk(text, keys, neg) {
+const kq = k => (TQ.find(x => x[0] === k) || [k, k])[1];
+const asText = (keys, neg) => (neg ? "(반대로) " : "") + keys.map(kq).join(" + ");
+function twAsk(text, keys, neg, via) {
   const t = st.tw; if (t.state) return;
   const same = t.asked.find(q => q.keys.join() === keys.join() && q.neg === neg);
   if (same) { const o = same.y !== same.neg; t.reply = { c: "u", t: `이미 물어본 질문이에요: “${same.q}” → ${o ? "⭕ 예" : "❌ 아니요"}` }; return render(); }
   const y = allHas(t.a, keys), o = y !== neg;
-  t.asked.push({ q: text, keys, neg, y }); t.flash = "";
-  t.reply = { c: o ? "y" : "n", t: o ? "⭕ 예!" : "❌ 아니요!" };
+  const as = asText(keys, neg), typed = text !== as && !(keys.length === 1 && !neg && text === kq(keys[0]));
+  t.asked.push({ q: text, keys, neg, y, as: typed ? as : "" }); t.flash = "";
+  t.reply = { c: o ? "y" : "n", t: (o ? "⭕ 예!" : "❌ 아니요!") + (via && via.length ? `  (‘${via.join("·")}’${eun(via[via.length - 1]).replace("은", "을").replace("는", "를")} ‘${as}’로 알아들었어요)` : "") };
   twSpend(); render();
 }
 $("twQs").onclick = e => { const b = e.target.closest("button"); if (!b || st.tw.state) return; const k = b.dataset.k; twAsk(TQ.find(x => x[0] === k)[1], [k], false); };
@@ -987,10 +1051,12 @@ $("twAsk").addEventListener("submit", e => {
   const t = st.tw, raw = $("twQ").value.trim(); if (!raw || t.state) return;
   const g = nameGuess(raw);
   if (g >= 0) { $("twQ").value = ""; t.reply = null; return twGuess(g); }
-  const { keys, neg } = parseQ(raw);
+  const { keys, neg, via } = parseQ(raw);
+  const o = !keys.length || via ? otherGuess(raw) : "";
+  if (o) { $("twQ").value = ""; t.reply = null; return twGuess(-1, o); }
   if (!keys.length) { t.reply = { c: "u", t: "🤔 잘 모르겠어요. 다른 말로 물어보거나, 아래 ‘물어볼 질문 보기’를 펼쳐 골라 보세요. (고개는 그대로예요)" }; return render(); }
   $("twQ").value = "";
-  twAsk(raw.length > 40 ? raw.slice(0, 40) : raw, keys, neg);
+  twAsk(raw.length > 40 ? raw.slice(0, 40) : raw, keys, neg, via);
 });
 $("twQ").addEventListener("keydown", e => { if (e.key === "Enter" && e.isComposing) e.preventDefault(); });
 // 맞히기: 후보 번호(i) 또는 적은 글자(w)

@@ -293,7 +293,8 @@ function next(){
   S.lock=false;S.i++;
   if(finished()){S.t1=Date.now();S.scr='result'}
   else if(S.i>=S.qs.length)addQ();
-  render()}
+  render();
+  if(S.scr==='result'&&window.HamFB){const w=S.res.map((r,i)=>[r,S.qs[i]]).filter(([r])=>!r.ok).map(([r,p])=>{const q=p.word?HamFB.txt(p.html):HamFB.txt(p.html),a=HamFB.txt(show(p.type,p.ans));return{q:q+(p.word?'':' = ?'),given:r.mine?HamFB.txt(r.mine):'없음',answer:a,why:p.word?'':HamFB.explain(q,a)}});if(w.length)setTimeout(()=>HamFB.review(w),400)}}
 function submitSA(){
   const p=S.qs[S.i],v={a:($('#ia')?.value||'').trim(),b:($('#ib')?.value||'').trim()};
   if(!v.a){$('#ia').focus();return}
@@ -330,6 +331,7 @@ window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
+<script src="../common/feedback.js?v=1"></script>
 <script src="../common/ux.js"></script>
 </body>
 </html>

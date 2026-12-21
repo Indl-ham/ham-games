@@ -218,12 +218,13 @@ function pick(v){
     S.miss++;if(S.cnt)S.ms+=spent;
     const bd=$('board');bd.classList.remove('shake');void bd.offsetWidth;bd.classList.add('shake');
     S.last={a:q.a,b:q.b,ans:q.ans,v};
+    (S.wr=S.wr||[]).push({q:`${q.a} × ${q.b} = ?`,given:v===-1?'시간 초과':String(v),answer:String(q.ans),why:window.HamFB?HamFB.explain(`${q.a} × ${q.b}`,q.ans):''});
   }
   if(S.cnt&&S.i>=S.cnt)$('fb').textContent+=' · 끝!';
   const cur=S;setTimeout(()=>{if(S===cur)afterPick()},ok?(isDone()?900:450):1300);
 }
 
-function gameOver(){S.screen='result';renderResult()}
+function gameOver(){S.screen='result';renderResult();if(window.HamFB&&S.wr&&S.wr.length){const w=S.wr;setTimeout(()=>HamFB.review(w),400)}}
 
 // 랭킹: 지금 고른 모드의 공유 랭킹 + 이 기기에만 저장된 기록을 합쳐 상위 10명
 function board(){
@@ -331,6 +332,7 @@ function boot(d){
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
+<script src="../common/feedback.js?v=1"></script>
 <script src="../common/ux.js"></script>
 </body>
 </html>

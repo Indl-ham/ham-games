@@ -1044,6 +1044,9 @@ function enterRoom(code, name) {
   rmEl("rb-code").textContent = code;
   rmEl("rp-code").textContent = code;
   rmEl("rp-link").textContent = roomLink();
+  ++openToken; // 열리던 다른 문제는 버린다
+  setInputEnabled(false); // 방 문제가 열릴 때까지 입력 막기
+  showMessage("방 문제를 불러오는 중이에요…", "info");
   HR.sync(RM.room).catch(() => {});
   RM.stop = HR.listen(RM.room, (d) => { RM.data = d || {}; roomUpdate(); });
 }

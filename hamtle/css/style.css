@@ -526,7 +526,9 @@ body {
 .room-src button small { display: block; color: var(--muted); font-size: .76rem; font-weight: 400; margin-top: 2px; line-height: 1.35; }
 .room-src button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 .room-word { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
-.row.has-who { grid-template-columns: 8px minmax(3.2em, auto) minmax(0, 1fr) auto; }
+.row.has-who { grid-template-columns: 8px minmax(0, 1fr) auto; grid-template-areas: "dot word rank" ". who who"; row-gap: 0; }
+.row.has-who .dot { grid-area: dot; } .row.has-who .word { grid-area: word; font-size: .9rem; } .row.has-who .rank { grid-area: rank; } .row.has-who .who { grid-area: who; }
+body.in-room .board { grid-template-columns: minmax(0, 1fr) 10.5rem; }
 .row .who { font-size: .72rem; font-weight: 700; color: var(--accent); max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .who.mine { color: var(--muted); }
 
@@ -558,6 +560,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) { .room-panel { transition: none; } }
 .row.has-who .rank { white-space: nowrap; }
-.row.has-who .who { max-width: 5.5em; }
+.row.has-who .who { max-width: none; font-size: .7rem; }
 .rp-invite { margin: 10px 0 2px; }
 .rp-link { margin: 0 0 6px; font-size: .72rem; color: var(--muted); word-break: break-all; }

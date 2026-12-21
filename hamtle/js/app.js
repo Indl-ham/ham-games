@@ -341,7 +341,7 @@ function startGame(puzzle, { keepMessage = false } = {}) {
   renderHints();
 
   setInputEnabled(!isDone());
-  if (!isDone()) els.input.focus();
+  if (!isDone()) els.input.focus({ preventScroll: true });
 }
 
 function renderHeader() {
@@ -538,8 +538,7 @@ function flash(word) {
   if (!row) return;
   row.classList.remove("flash");
   void row.offsetWidth; // 애니메이션 다시 시작
-  row.classList.add("flash");
-  row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  row.classList.add("flash"); // 화면은 움직이지 않는다 (스크롤은 사용자가 직접)
 }
 
 /* ---------- 정답 화면 ---------- */
@@ -901,7 +900,7 @@ els.form.addEventListener("submit", (e) => {
   e.preventDefault();
   guess(els.input.value);
   els.input.value = "";
-  if (!isDone()) els.input.focus();
+  if (!isDone()) els.input.focus({ preventScroll: true });
 });
 els.openHint.addEventListener("click", () => {
   renderHints();
@@ -959,7 +958,7 @@ const HR = window.HamRoom;
 const RM = { code: "", room: "", name: "", host: false, setter: false, round: 0, data: {}, stop: null, loading: false, pending: [], seenEv: new Set(), winner: "", winBy: "", shownDone: false };
 const rmEl = (id) => document.getElementById(id);
 const MODES = [
-  ["random", "🎲 무작위 제시어", "컴퓨터가 정답을 골라요. 방장도 같이 맞혀요."],
+  ["random", "🎲 무작위 제시어", "컴퓨터가 정답을 골라요. 방장도 같이 맞히고, 맞힌 사람이 다음 방장이 돼요."],
   ["word", "✏️ 방장이 문제 내기", "방장이 정답을 정해요. 맞힌 사람이 다음 방장이 돼요."],
 ];
 const modeName = (m) => (MODES.find((x) => x[0] === m) || MODES[0])[1];
@@ -1105,7 +1104,7 @@ function renderPanel() {
     ? `${g.round || 1}번째 문제 푸는 중 · 단어 ${n}개${best !== null ? ` · 최고 ${formatRank(best)}` : ""}`
     : state.gaveUp
     ? `정답 '${state.dict.words[state.puzzle.answerId]}' 공개 · 단어 ${n}개`
-    : `🎉 ${nim(RM.winner)} 정답! '${state.dict.words[state.puzzle.answerId]}' · 단어 ${n}개${g.mode === "word" ? ` · ${nim(RM.winner)}이 새 방장` : ""}`;
+    : `🎉 ${nim(RM.winner)} 정답! '${state.dict.words[state.puzzle.answerId]}' · 단어 ${n}개 · ${nim(RM.winner)}이 새 방장`;
   // 사람마다 넣은 단어 수 · 최고 순위
   const by = {};
   for (const x of state.puzzle?.kind === "room" ? state.guesses : []) {
@@ -1121,7 +1120,7 @@ function renderPanel() {
     return li;
   }));
   // 방장 고르기: 정답이 나와 끝나고, 방장이 정해진 뒤에만
-  const hostReady = done && !(g.mode === "word" && !state.gaveUp && RM.winBy && d.host !== RM.winBy);
+  const hostReady = done && !(!state.gaveUp && RM.winBy && d.host !== RM.winBy);
   const showHost = RM.host && hostReady;
   const hostBox = rmEl("rp-host");
   if (showHost && hostBox.hidden) { bindModes(rmEl("rp-src-wrap"), "next"); rmSay("rp-msg", "", ""); }
@@ -1130,7 +1129,7 @@ function renderPanel() {
   const wait = rmEl("rp-wait");
   wait.hidden = showHost;
   wait.textContent = !done
-    ? (RM.setter ? "내가 낸 문제예요. 친구들이 넣는 단어를 지켜봐요." : g.mode === "word" ? "맞히면 내가 다음 방장이 돼요!" : "모두 같이 정답을 찾아요.")
+    ? (RM.setter ? "내가 낸 문제예요. 친구들이 넣는 단어를 지켜봐요." : "맞히면 내가 다음 방장이 돼요!")
     : hostReady ? `👑 ${nim(hostName)}이 다음 문제를 고르는 중이에요.` : "새 방장을 정하는 중이에요…";
 }
 const nim = (n) => (String(n).endsWith("님") ? n : n + "님");
@@ -1190,8 +1189,8 @@ function roomApply(g) {
   const win = list.find((x) => x.rank === 0 && !RM.pending.includes(x.word)); // 서버에 올라간 정답만
   if (win) {
     state.solvedAt ??= Date.now(); RM.winner = win.who; RM.winBy = win.by;
-    // 방장이 문제 내기: 맞힌 사람이 다음 방장
-    if (g.mode === "word" && win.by === HR.me && RM.data.host !== HR.me) HR.patch(`rooms/${RM.room}`, { host: HR.me, hostName: RM.name }).catch(() => {});
+    // 맞힌 사람이 다음 방장 (두 방식 모두)
+    if (win.by === HR.me && RM.data.host !== HR.me) HR.patch(`rooms/${RM.room}`, { host: HR.me, hostName: RM.name }).catch(() => {});
   }
   state.gaveUp = !win && !!g.end;
   const show = mineNew || newest || (state.latest && list.find((x) => x.word === state.latest.word)) || list.at(-1);

@@ -73,11 +73,14 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:760px){.partWrap{grid-template-columns:minmax(0,1fr)}}
 .big{width:100%;max-width:460px;height:auto;display:block;margin:0 auto}
 .big .part{cursor:pointer}
-.big .part:hover .hl,.big .part:focus-visible .hl{stroke:#E6A42A;stroke-width:5}
+.big .part .hit{stroke:transparent;stroke-width:30;fill:none;stroke-linecap:round}
+.big .part .art{transition:filter .15s}
+.big .part:hover .art,.big .part:focus-visible .art{filter:drop-shadow(0 0 2px #F0A020) drop-shadow(0 0 2px #F0A020) drop-shadow(0 0 5px #FFC94D)}
 .big .part:focus{outline:none}
-.big .part .hl{fill:transparent;stroke:transparent;stroke-width:4;stroke-dasharray:6 5}
-.big .part.right .hl{stroke:var(--ok);stroke-width:6;stroke-dasharray:none;fill:rgb(23 138 82 / .12)}
-.big .part.wrong .hl{stroke:var(--no);stroke-width:6;stroke-dasharray:none;fill:rgb(200 66 59 / .12)}
+.big:has(.part:hover) .part:not(:hover) .art{opacity:.55}
+.big .part.right .art{filter:drop-shadow(0 0 2px #178A52) drop-shadow(0 0 2px #178A52) drop-shadow(0 0 6px #4CD08A)}
+.big .part.wrong .art{filter:drop-shadow(0 0 2px #C8423B) drop-shadow(0 0 2px #C8423B) drop-shadow(0 0 6px #F07A72)}
+.big .plabels text{font-family:Jua,sans-serif;font-size:24px;fill:#2B3A1F;paint-order:stroke;stroke:#fff;stroke-width:6px;stroke-linejoin:round}
 .big .plabel{font:400 20px Jua,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:5px}
 .clue{font:400 clamp(26px,3.2vw,32px)/1.35 "Poor Story",Jua,sans-serif;background:#FFF7D6;border-radius:14px;padding:16px 18px;box-shadow:0 3px 0 #EEDFA4;transform:rotate(-1deg)}
 /* 한해·여러해 */
@@ -185,17 +188,47 @@ const PARTS = {
   flower: { n: "꽃", jobs: ["꽃가루받이가 일어나 씨를 만들 준비를 해요.", "곤충이 찾아와 꽃가루를 옮겨 줘요."] },
   fruit: { n: "열매", jobs: ["안에 씨가 들어 있어 씨를 보호해요.", "다 자라면 껍질이 마르고 씨가 여물어요."] },
 };
+// 강낭콩 큰 그림: 부분마다 자리를 나누고, 누를 부분은 빛나는 테두리로 보여 준다
+function leaflet(x, y, ang, L, W, fill) {
+  const v = [.25, .45, .65].map(t => `M${L * t} 0 Q${L * t + 5} ${-W * .3} ${L * t + 10} ${-W * .46}M${L * t} 0 Q${L * t + 5} ${W * .3} ${L * t + 10} ${W * .46}`).join("");
+  return `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M0 0 C${W * .5} ${-W * 1.05} ${L * .72} ${-W * .95} ${L} 0 C${L * .72} ${W * .95} ${W * .5} ${W * 1.05} 0 0Z" fill="${fill}" stroke="#2F6B22" stroke-width="2.5"/><path d="M2 0 L${L * .94} 0${v}" stroke="#2F6B22" stroke-width="1.4" fill="none" opacity=".55"/></g>`;
+}
+// 세 잎(강낭콩 잎은 작은 잎 셋이 한 잎자루에 붙어요)
+function trifoliate(nx, ny, dir, up, sc = 1) {
+  const px = nx + dir * 62 * sc, py = ny - up * sc, base = dir > 0 ? -18 : 198;
+  const L = 60 * sc, W = 27 * sc;
+  return `<path d="M${nx} ${ny} Q${nx + dir * 30 * sc} ${ny - up * .9 * sc} ${px} ${py}" stroke="#4E8A2E" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
+    + leaflet(px, py, base, L, W, "url(#lfA)") + leaflet(px, py, base + 62 * (dir > 0 ? -1 : 1), L * .86, W * .86, "url(#lfB)") + leaflet(px, py, base - 62 * (dir > 0 ? -1 : 1), L * .86, W * .86, "url(#lfB)");
+}
+function pod(x0, y0, x1, y1, bend) {
+  const mx = (x0 + x1) / 2 + bend, my = (y0 + y1) / 2, d = `M${x0} ${y0} Q${mx} ${my} ${x1} ${y1}`;
+  const beans = [.32, .5, .68, .85].map(t => { const u = 1 - t, bx = u * u * x0 + 2 * u * t * mx + t * t * x1, by = u * u * y0 + 2 * u * t * my + t * t * y1; return `<ellipse cx="${bx}" cy="${by}" rx="7.5" ry="6" fill="#A6D06B" opacity=".9"/>`; }).join("");
+  return `<path d="${d}" stroke="#4E7F2A" stroke-width="20" stroke-linecap="round" fill="none"/><path d="${d}" stroke="#8DC05A" stroke-width="15" stroke-linecap="round" fill="none"/>${beans}<path d="M${x1} ${y1} q${bend > 0 ? -2 : 2} 9 ${bend > 0 ? 6 : -6} 12" stroke="#4E7F2A" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+}
+function beanFlower(x, y, r, ang) {
+  return `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M0 0 C${-r * 1.2} ${-r * 1.4} ${r * 1.2} ${-r * 1.4} 0 0Z" fill="#FBE3EF" stroke="#C25E93" stroke-width="2"/><path d="M0 0 C${-r * 1.5} ${-r * .3} ${-r * 1.1} ${r * .9} 0 ${r * .2}Z" fill="#F4B6D2" stroke="#C25E93" stroke-width="2"/><path d="M0 0 C${r * 1.5} ${-r * .3} ${r * 1.1} ${r * .9} 0 ${r * .2}Z" fill="#F4B6D2" stroke="#C25E93" stroke-width="2"/><path d="M0 ${r * .1} q${r * .35} ${r * .55} ${-r * .05} ${r * .75}" stroke="#E8C44A" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+}
 function bigSvg(cls = {}, labels = false) {
-  const g = (k, inner, hl) => `<g class="part ${cls[k] || ""}" data-p="${k}" tabindex="0" role="button" aria-label="${labels ? PARTS[k].n : "식물의 한 부분"}">${inner}${hl}</g>`;
-  const leaves = [[150, 250, 34, -32], [262, 226, 34, 28], [140, 170, 32, -24], [262, 150, 30, 34], [180, 108, 26, -40]].map(a => leaf(...a)).join("");
+  const g = (k, inner, hit) => `<g class="part ${cls[k] || ""}" data-p="${k}" tabindex="0" role="button" aria-label="${labels ? PARTS[k].n : "식물의 한 부분"}"><g class="art">${inner}</g>${hit}</g>`;
+  const stemD = "M200 330 C196 292 206 252 200 212 C194 172 206 132 200 96 C198 84 201 74 204 64";
+  const roots = `<path d="M200 330 C198 360 204 395 200 452" stroke="#F1E6CB" stroke-width="7" fill="none" stroke-linecap="round"/>`
+    + [[200, 342, 150, 372, 118, 404], [201, 346, 250, 368, 284, 398], [200, 368, 168, 392, 150, 436], [201, 374, 234, 398, 246, 444], [200, 400, 184, 418, 176, 450], [201, 404, 220, 424, 228, 452]]
+      .map(([a, b, c, d, e, f]) => `<path d="M${a} ${b} Q${c} ${d} ${e} ${f}" stroke="#F1E6CB" stroke-width="4" fill="none" stroke-linecap="round"/>`).join("")
+    + [[150, 376], [128, 398], [252, 372], [272, 392], [166, 412], [238, 418], [186, 436], [218, 438]].map(([x, y], i) => `<path d="M${x} ${y} l${i % 2 ? 7 : -7} 6 M${x} ${y} l${i % 2 ? 2 : -2} 9" stroke="#F1E6CB" stroke-width="1.6" stroke-linecap="round"/>`).join("");
+  const dirt = [[40, 360, 6], [90, 420, 4], [330, 372, 5], [360, 440, 7], [300, 430, 3], [60, 448, 5], [120, 350, 3], [280, 352, 4]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.4}" ry="${r}" fill="#7E5232"/>`).join("");
   return `<svg class="big" viewBox="0 0 400 470" aria-label="강낭콩 그림">
-    <rect width="400" height="330" fill="#F3F8E6"/><rect y="330" width="400" height="140" fill="#9A6A42"/><path d="M0 330 H400" stroke="#6E4428" stroke-width="3"/>
-    ${g("root", `<g stroke="#EDE2C8" stroke-width="4" fill="none" stroke-linecap="round"><path d="M200 330 Q196 380 204 440"/><path d="M200 345 Q170 370 140 400"/><path d="M200 350 Q236 372 262 410"/><path d="M198 380 Q176 400 168 430"/><path d="M203 390 Q226 410 232 446"/><path d="M190 362 Q160 366 132 360"/><path d="M208 362 Q242 362 270 352"/></g>`, `<rect class="hl" x="118" y="336" width="164" height="122" rx="18"/>`)}
-    ${g("stem", `<path d="M200 330 Q190 240 206 150 Q212 110 200 80" stroke="#4E8A2E" stroke-width="10" fill="none" stroke-linecap="round"/>`, `<rect class="hl" x="180" y="80" width="40" height="248" rx="14"/>`)}
-    ${g("leaf", leaves, `<rect class="hl" x="104" y="88" width="200" height="190" rx="20" style="pointer-events:none"/><path d="M0 0" />`)}
-    ${g("flower", [[208, 78], [228, 100], [176, 128]].map(([x, y]) => `<g><circle cx="${x}" cy="${y}" r="13" fill="#F7D3E6" stroke="#C26A9A" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4" fill="#F2C14B"/></g>`).join(""), `<rect class="hl" x="158" y="60" width="90" height="86" rx="16" style="pointer-events:none"/>`)}
-    ${g("fruit", [[236, 186, 1], [164, 214, -1]].map(([x, y, d]) => `<path d="M${x} ${y} q${d * 16} 30 ${d * 6} 66" stroke="#7DB04A" stroke-width="15" stroke-linecap="round" fill="none"/>`).join(""), `<rect class="hl" x="140" y="176" width="124" height="90" rx="16" style="pointer-events:none"/>`)}
-    ${labels ? `<text class="plabel" x="290" y="440">뿌리</text><text class="plabel" x="214" y="316">줄기</text><text class="plabel" x="300" y="150">잎</text><text class="plabel" x="244" y="70">꽃</text><text class="plabel" x="262" y="262">열매(꼬투리)</text>` : ""}
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF6FF"/><stop offset="1" stop-color="#F6FAEC"/></linearGradient>
+      <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A47148"/><stop offset="1" stop-color="#7E5232"/></linearGradient>
+      <linearGradient id="lfA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7CC25A"/><stop offset="1" stop-color="#4E9A36"/></linearGradient>
+      <linearGradient id="lfB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ACB66"/><stop offset="1" stop-color="#5AA53F"/></linearGradient></defs>
+    <rect width="400" height="330" fill="url(#sky)"/><circle cx="350" cy="44" r="22" fill="#FFE07A"/><circle cx="350" cy="44" r="30" fill="#FFE07A" opacity=".25"/>
+    <rect y="330" width="400" height="140" fill="url(#soil)"/>${dirt}<path d="M0 331 Q50 324 100 331 T200 331 T300 331 T400 331" stroke="#5F3B22" stroke-width="4" fill="none"/>
+    ${g("root", roots, `<path class="hit" d="M200 334 L200 452 M200 344 L120 404 M200 346 L284 398 M200 370 L150 436 M200 376 L246 444"/>`)}
+    ${g("stem", `<path d="${stemD}" stroke="#3E7A24" stroke-width="12" fill="none" stroke-linecap="round"/><path d="${stemD}" stroke="#6BAA3E" stroke-width="5" fill="none" stroke-linecap="round" transform="translate(-2 0)"/>`, `<path class="hit" d="${stemD}"/>`)}
+    ${g("leaf", trifoliate(200, 262, -1, 44) + trifoliate(201, 196, 1, 40) + trifoliate(199, 132, -1, 38, .85) + trifoliate(202, 92, -1, 26, .62), "")}
+    ${g("fruit", pod(203, 282, 262, 318, 22) + pod(198, 300, 140, 322, -20), `<path class="hit" d="M203 282 Q254 290 262 318 M198 300 Q150 300 140 322"/>`)}
+    ${g("flower", `<path d="M203 68 Q222 52 246 44 M226 56 Q240 66 262 84 M214 62 Q214 40 222 28" stroke="#4E8A2E" stroke-width="3.5" fill="none" stroke-linecap="round"/>` + beanFlower(250, 42, 21, 60) + beanFlower(266, 86, 19, 115) + beanFlower(222, 26, 17, 10), "")}
+    ${labels ? `<g class="plabels"><text x="300" y="456">뿌리</text><text x="150" y="318" text-anchor="end" style="display:none"></text><text x="214" y="242">줄기</text><text x="330" y="132">잎</text><text x="294" y="56">꽃</text><text x="276" y="304">열매(꼬투리)</text></g>` : ""}
   </svg>`;
 }
 const eun = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? "은" : "는");

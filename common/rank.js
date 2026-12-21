@@ -2,14 +2,24 @@
 // 주소는 아래 RANK_URL 한 곳만 바꾸면 모든 게임에 적용돼요. 비어 있으면 이 기기 기록만 보여요.
 window.RANK_URL = window.RANK_URL || "https://script.google.com/macros/s/AKfycbxUdHqy1bNGY6l1x4IiHZuPUWKS6DxjzzmzBUSwxR2J6yFna_SkCKWQM_WVd4qcKYsd/exec";
 window.HamRank = {
+  state: "wait", // wait(불러오는 중) · ok(모두의 기록) · fail(연결 안 됨)
   on: () => !!window.RANK_URL,
+  note() {
+    return !this.on() ? "📱 이 기기에 저장된 기록이에요."
+      : this.state === "ok" ? "🌐 모두의 기록이에요. 같은 학년·난이도·문제 수를 고른 친구들과 비교돼요."
+      : this.state === "fail" ? "⚠️ 모두의 기록에 연결하지 못했어요(학교 인터넷이 막았을 수 있어요). 지금은 이 기기 기록만 보여요."
+      : "⏳ 모두의 기록을 불러오는 중…";
+  },
   async call(p) {
     const q = new URLSearchParams(p).toString();
-    const r = await fetch(window.RANK_URL + "?" + q, { redirect: "follow" });
-    if (!r.ok) throw new Error("rank " + r.status);
-    const j = await r.json();
-    if (!j || j.ok === false) throw new Error((j && j.err) || "rank");
-    return j;
+    try {
+      const r = await fetch(window.RANK_URL + "?" + q, { redirect: "follow" });
+      if (!r.ok) throw new Error("rank " + r.status);
+      const j = await r.json();
+      if (!j || j.ok === false) throw new Error((j && j.err) || "rank");
+      this.state = "ok";
+      return j;
+    } catch (e) { if (p.a === "top") this.state = "fail"; throw e; }
   },
   // 게임 하나의 모든 모드 TOP 10 → { 모드키: [{id,name,score,ms,ts}] }
   async top(game) { return (await this.call({ a: "top", g: game })).top || {}; },

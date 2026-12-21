@@ -179,7 +179,7 @@
   </section>
 </div>
 
-<script src="../common/rank.js?v=5"></script>
+<script src="../common/rank.js?v=6"></script>
 <script>
 // ---------- 설정 ----------
 const GRADE_NAME = { "12": "1·2학년", "34": "3·4학년", "56": "5·6학년" };
@@ -510,6 +510,7 @@ function renderRanking(el) {
   title.className = "rank-title";
   title.textContent = `🏆 랭킹 TOP ${TOP_N} (${GRADE_NAME[grade]} · ${DIFF_NAME[diff]} · ${cntName(cnt)}${ansMode ? " · 주관식" : ""})`;
   el.appendChild(title);
+  if (window.HamRank) { const n = document.createElement("div"); n.className = "rank-note"; n.textContent = HamRank.note(); n.style.cssText = "font-size:14px;opacity:.75;margin:2px 0 6px"; el.appendChild(n); }
   if (!list.length) {
     const e = document.createElement("div");
     e.className = "empty"; e.textContent = "아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!";

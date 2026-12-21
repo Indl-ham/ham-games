@@ -125,6 +125,7 @@ form small{color:var(--muted);font-size:15px}
     <div class="rank" id="rankRes"></div>
   </section>
 </main>
+<script src="../common/rank.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -266,7 +267,8 @@ async function save(e){
   const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,cnt:S.cnt,sub:S.sub?1:0,score:S.score,ms:Math.round(S.ms),ts:Date.now()};
   try{localStorage.setItem(NKEY,name)}catch(e){}
   let ok=false;
-  if(db){try{await db.doc('scores/'+rec.id).set({name,cnt:rec.cnt,sub:rec.sub,score:rec.score,ms:rec.ms,ts:rec.ts});ok=true;if(!shared.some(r=>r.id===rec.id))shared.push(rec)}catch(err){}}
+  if(window.HamRank&&HamRank.on()){try{await HamRank.add('gugudan',rec.cnt+'-'+rec.sub,rec);ok=true;shared.push(rec);pullSheet()}catch(err){}}
+  else if(db){try{await db.doc('scores/'+rec.id).set({name,cnt:rec.cnt,sub:rec.sub,score:rec.score,ms:rec.ms,ts:rec.ts});ok=true;if(!shared.some(r=>r.id===rec.id))shared.push(rec)}catch(err){}}
   if(!ok){local.push(rec);local=MODES.flatMap(c=>[0,1].flatMap(u=>local.filter(r=>r.cnt===c&&(r.sub?1:0)===u).sort(cmp).slice(0,10)));try{localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){}}
   S.saved=rec.id;
   $('nameForm').classList.add('hide');
@@ -274,7 +276,18 @@ async function save(e){
   $('rankRes').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
+// 구글 시트 공용 랭킹: 모드키 "개수-주관식"(예: 10-1)
+async function pullSheet(){
+  try{
+    const top=await HamRank.top('gugudan');
+    shared=Object.entries(top).flatMap(([k,rs])=>{const [c,u]=k.split('-');return rs.map(x=>({id:x.id,name:String(x.name||'?').slice(0,12),cnt:okCnt(c),sub:+u===1?1:0,score:Number(x.score)||0,ms:x.ms==null?undefined:+x.ms,ts:x.ts}))});
+    dbOk=true;
+  }catch(e){dbOk=false}
+  renderAll();
+}
+window.__GU={get S(){return S},gameOver:()=>gameOver()};
 async function connect(){
+  if(window.HamRank&&HamRank.on()){pullSheet();setInterval(()=>{if(S.screen!=='play'&&!document.hidden)pullSheet()},20000);return}
   try{
     db=await window.claude?.use?.('db');if(!db)return;
     db.collection('scores').onSnapshot(snap=>{

@@ -118,6 +118,11 @@ body{background:linear-gradient(180deg,#CDEBFF 0,#E6F6D2 300px,#D3EBAE 100%) fix
 .tools button{border-width:3px}
 .tools button[aria-pressed=true]{background:#F07A22;border-color:#F07A22}
 
+.board.bigB{gap:3px}.board.bigB .cell{border-radius:8px;box-shadow:inset 0 -3px 0 #BFDD95}
+.board.bigB .cell.patch{box-shadow:inset 0 -3px 0 #4E2F18}.board.bigB .cell.bunny{box-shadow:inset 0 -3px 0 #F3B6C8}.board.bigB .cell.grass{box-shadow:inset 0 -3px 0 #7DB353}
+.board.bigB .num{font-size:clamp(13px,2.2vw,22px);border-radius:8px;margin:1px}.board.bigB .num.col{height:30px}.board.bigB .num.rw{width:30px}.board.bigB .corner{width:30px;height:30px}
+.board.hugeB .num{font-size:clamp(11px,1.8vw,19px)}
+.board.bigB .num.full::after{content:none}
 .back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
 .back-pill:hover{transform:translateY(-1px)}
 .back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -244,7 +249,7 @@ $("r1").innerHTML = ART.patch; $("r2").innerHTML = ART.bunny; $("r4").innerHTML 
 for (const id of ["r1", "r2", "r4"]) $(id).querySelector("svg").setAttribute("style", "width:54px;height:54px");
 
 /* ---------- 설정 ---------- */
-const SIZES = { 5: ["쉬움 5×5", "토끼 5마리. 처음 하는 친구에게 좋아요."], 6: ["보통 6×6", "토끼 7마리."], 7: ["어려움 7×7", "토끼 10마리."], 8: ["아주 어려움 8×8", "토끼 12마리. 숫자를 꼼꼼히 봐야 해요."] };
+const SIZES = { 5: ["쉬움 5×5", "토끼 5마리. 처음 하는 친구에게 좋아요."], 6: ["보통 6×6", "토끼 7마리."], 7: ["어려움 7×7", "토끼 10마리."], 8: ["아주 어려움 8×8", "토끼 12마리. 숫자를 꼼꼼히 봐야 해요."], 10: ["도전 10×10", "토끼 20마리. 풀을 칠하며 지워 나가요."], 12: ["고수 12×12", "토끼 29마리. 한 판에 10분 넘게 걸릴 수 있어요."], 15: ["달인 15×15", "토끼 45마리. 정말 어려운 밭! 큰 화면에서 해 보세요."] }
 let setup = { n: 1, names: [], mode: "daily", size: 6, per: 3 };
 const DAILY_SIZE = 7;
 
@@ -310,7 +315,7 @@ async function sendDaily(sec, hints) {
 function show(id) { for (const s of ["setup", "play", "end"]) $(s).hidden = s !== id; $("newBtn").hidden = id !== "play"; }
 
 /* ---------- 퍼즐 만들기: 답이 하나뿐인 것만 ---------- */
-const TENTS = { 5: 5, 6: 7, 7: 10, 8: 12 };
+const TENTS = { 5: 5, 6: 7, 7: 10, 8: 12, 10: 20, 12: 29, 15: 45 };
 const ri = n => Math.floor(Math.random() * n);
 const ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -413,7 +418,7 @@ function newPuzzle() {
 const S = () => G.P.S;
 function build() {
   const s = S(), b = $("board");
-  b.style.setProperty("--n", s);
+  b.style.setProperty("--n", s); b.classList.toggle("bigB", s >= 10); b.classList.toggle("hugeB", s >= 15);
   let h = `<div class="corner"></div>`;
   for (let c = 0; c < s; c++) h += `<button class="num col" data-col="${c}" aria-label="${c + 1}번째 세로줄 토끼 ${G.P.cols[c]}마리. 누르면 빈칸을 풀로"></button>`;
   for (let r = 0; r < s; r++) {

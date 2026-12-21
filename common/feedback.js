@@ -93,7 +93,7 @@ window.HamFB = (() => {
     if (!m) return `${t} = ${ans}`;
     const a = +m[1], op = m[2], b = +m[3];
     if (op === "+") {
-      if (a < 10 && b < 10) return `${a}에서 ${b}만큼 이어 세면 ${a + b}이에요.` + (a + b >= 10 ? `\n10을 먼저 만들어요: ${a} + ${10 - a} = 10, 남은 ${b - (10 - a)}을 더해 ${a + b}.` : "");
+      if (a < 10 && b < 10) return `${a}에서 ${b}만큼 이어 세면 ${a + b}이에요.` + (a + b >= 10 ? `\n10을 먼저 만들어요: ${a} + ${10 - a} = 10, 남은 ${b - (10 - a)}까지 더해 ${a + b}.` : "");
       const steps = []; let carry = 0, k = 0, x = a, y = b;
       const nm = ["일", "십", "백", "천", "만"];
       while (x || y || carry) { const s1 = x % 10 + y % 10 + carry; steps.push(`${nm[k] || ""}의 자리: ${x % 10} + ${y % 10}${carry ? " + 1(받아올림)" : ""} = ${s1}${s1 >= 10 ? ` → ${s1 % 10} 쓰고 1 올려요` : ""}`); carry = s1 >= 10 ? 1 : 0; x = Math.floor(x / 10); y = Math.floor(y / 10); k++; }
@@ -103,11 +103,17 @@ window.HamFB = (() => {
       if (a <= 20 && b < 10) return `${a}에서 ${b}만큼 거꾸로 세면 ${a - b}이에요.\n확인: ${a - b} + ${b} = ${a}`;
       const steps = []; let borrow = 0, k = 0, x = a, y = b;
       const nm = ["일", "십", "백", "천", "만"];
-      while (x) { let d = x % 10 - borrow, e = y % 10, nb = 0; if (d < e) { d += 10; nb = 1; } steps.push(`${nm[k] || ""}의 자리: ${nb ? `${x % 10 - borrow}에서 ${e}을 못 빼서 10을 빌려 와요 → ` : ""}${d} − ${e} = ${d - e}`); borrow = nb; x = Math.floor(x / 10); y = Math.floor(y / 10); k++; }
+      while (x) {
+        const top = x % 10, e = y % 10; let d = top - borrow, nb = 0, note = "";
+        if (borrow) note = `아래 자리에 1을 빌려줘서 ${top} → ${d < 0 ? "0이 모자라" : d}. `;
+        if (d < e) { d += 10; nb = 1; note += `${d - 10 < 0 ? "윗자리에서 10을 빌려 와 " + d : "10을 빌려 와 " + d}. `; }
+        if (x >= 10 || d - e || k === 0) steps.push(`${nm[k] || ""}의 자리: ${note}${d} − ${e} = ${d - e}`);
+        borrow = nb; x = Math.floor(x / 10); y = Math.floor(y / 10); k++;
+      }
       return steps.join("\n") + `\n확인: ${a - b} + ${b} = ${a}`;
     }
     if (op === "×" || op === "x" || op === "*") {
-      if (a <= 10 && b <= 10) return `${a} × ${b}는 ${a}를 ${b}번 더한 것: ${Array(Math.min(b, 10)).fill(a).join(" + ")} = ${a * b}`;
+      if (a <= 10 && b <= 10) return `${a} × ${b}는 ${a}씩 ${b}번 더한 것: ${Array(Math.min(b, 10)).fill(a).join(" + ")} = ${a * b}`;
       return `${a} × ${b}: 자리마다 곱해서 더해요.\n${String(b).split("").reverse().map((d, i) => `${a} × ${d}${"0".repeat(i)} = ${a * (+d) * 10 ** i}`).join("\n")}\n모두 더하면 ${a * b}`;
     }
     if (op === "÷" || op === "/") {
@@ -117,5 +123,10 @@ window.HamFB = (() => {
     return `${t} = ${ans}`;
   }
 
-  return { wrong, review, explain, close, off(v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} }, get open() { return !!box; } };
+  // 분수 HTML(<span class="frac"><span>3</span><span>4</span></span>)을 "3/4" 글자로
+  function txt(h) {
+    return String(h ?? "").replace(/<span class="mixed">(\d+)/g, "$1 ").replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "$1/$2").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  return { wrong, review, explain, txt, close, off(v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} }, get open() { return !!box; } };
 })();

@@ -196,6 +196,7 @@ const TOP_N = 10;
 const CNTS = [0, 10, 15, 20];
 const cntName = c => c ? `${c}문제` : "무제한";
 let ansMode = 0; // 0 객관식, 1 주관식
+let wrongs = [], lastGiven = "";
 let grade = "12", diff = 0, cnt = 0, score = 0, asked = 0, miss = 0, current = null, lastSavedId = null;
 let startTime = 0, lastCorrectTime = 0, endTime = 0, finalTime = 0, timerId = null, round = 0;
 // 걸린 시간 표시: 42.3초 / 1분 05.2초
@@ -333,7 +334,7 @@ function refreshStart() {
 }
 
 function startGame() {
-  score = 0; asked = 0; miss = 0; round++;
+  score = 0; asked = 0; miss = 0; round++; wrongs = [];
   lastSavedId = null;
   $("score").textContent = "0";
   startTime = lastCorrectTime = endTime = performance.now();
@@ -345,6 +346,7 @@ function startGame() {
 }
 
 function nextQuestion() {
+  lastGiven = "";
   $("modeLabel").textContent = `${GRADE_NAME[grade]} · ${DIFF_NAME[diff]}${ansMode ? " · 주관식" : ""}` + (cnt ? ` · ${asked + 1}/${cnt}번` : "");
   current = makeQuestion();
   $("question").innerHTML = current.q;
@@ -390,7 +392,7 @@ function submitTyped() {
   const ti = $("typeIn");
   if (ti.disabled || !ti.value.trim()) return;
   if (!parseTyped(ti.value)) { $("typeHint").textContent = "숫자로 써 주세요."; return; }
-  const ok = typedOk(ti.value);
+  const ok = typedOk(ti.value); lastGiven = ti.value.trim();
   ti.disabled = true; $("typeBtn").disabled = true;
   ti.classList.add(ok ? "ok" : "bad");
   $("typeHint").innerHTML = ok ? "정답!" : `정답은 <b>${current.answer}</b>`;
@@ -401,7 +403,7 @@ $("typeIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preven
 function choose(btn, opt) {
   const box = $("choices");
   box.classList.add("lock");
-  const ok = opt === current.answer;
+  const ok = opt === current.answer; lastGiven = opt;
   if (ok) btn.classList.add("ok");
   else { btn.classList.add("bad"); box.querySelectorAll(".choice").forEach(c => { if (c.innerHTML === current.answer) c.classList.add("ok"); }); }
   judge(ok);
@@ -416,6 +418,7 @@ function judge(ok) {
     s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop");
   } else {
     miss++;
+    if (window.HamFB) { const q = HamFB.txt(current.q).replace(/\s*=\s*\?\s*$/, ""), a = HamFB.txt(current.answer); wrongs.push({ q: q + " = ?", given: lastGiven === "" ? "시간 초과" : HamFB.txt(lastGiven), answer: a, why: HamFB.explain(q, a) }); }
   }
   const done = cnt ? asked >= cnt : !ok;
   const r = round;
@@ -442,6 +445,7 @@ function gameOver() {
   $("nameInput").value = "";
   renderRanking($("rankOver"));
   show("over");
+  if (window.HamFB && wrongs.length) setTimeout(() => HamFB.review(wrongs), 400);
   if (qualifies(score)) $("nameInput").focus();
 }
 
@@ -557,6 +561,7 @@ else if (window.claude?.use) {
   window.claude.use("db").then(d => { if (d) { db = d; refreshStart(); } }).catch(() => {});
 }
 </script>
+<script src="../common/feedback.js?v=1"></script>
 <script src="../common/ux.js"></script>
 </body>
 </html>

@@ -128,5 +128,31 @@ window.HamFB = (() => {
     return String(h ?? "").replace(/<span class="mixed">(\d+)/g, "$1 ").replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "$1/$2").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
   }
 
-  return { wrong, review, explain, txt, close, off(v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} }, get open() { return !!box; } };
+  // 게임 화면의 피드백 칸(예: #fb)을 지켜보다가 '틀림'이 나오면 그 풀이를 창으로 띄워요.
+  // <script src="../common/feedback.js" data-watch="#fb" data-q="#q"></script>
+  const BAD = /아쉬워|틀렸|틀려|시간 초과|시간이 다 됐|아니에요|땡|오답|다시 생각/;
+  function watch(sel, qsel) {
+    let lastSig = "";
+    const check = () => {
+      const el = document.querySelector(sel);
+      if (!el || el.closest(".hamfb")) return;
+      const text = (el.innerText || el.textContent || "").trim();
+      const bad = text && (el.matches(".no,.bad,.wrong") || el.querySelector(".no,.bad") || /var\(--no\)|var\(--bad\)/.test(el.innerHTML) || BAD.test(text.slice(0, 40)));
+      const sig = bad ? text : "";
+      if (sig === lastSig) return;
+      lastSig = sig;
+      if (!bad) return;
+      const qEl = qsel && document.querySelector(qsel);
+      const lines = text.split(/\n+/).map(x => x.trim()).filter(Boolean);
+      wrong({ title: lines[0].length <= 40 ? lines[0] : "아쉬워요! 이렇게 풀어요", q: qEl ? (qEl.innerText || "").trim().slice(0, 120) : "", why: (lines[0].length <= 40 ? lines.slice(1) : lines).join("\n") || "정답을 확인하고 다음 문제에 도전해요!" });
+    };
+    let t = null;
+    new MutationObserver(() => { clearTimeout(t); t = setTimeout(check, 60); }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+  }
+  try {
+    const me = document.currentScript;
+    if (me && me.dataset.watch) { const go = () => watch(me.dataset.watch, me.dataset.q); document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go(); }
+  } catch (e) {}
+
+  return { wrong, review, explain, txt, watch, close, off(v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} }, get open() { return !!box; } };
 })();

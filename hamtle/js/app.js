@@ -121,6 +121,7 @@ async function init() {
     showMessage("오늘 문제가 아직 준비되지 않았어요. 지난 문제를 풀어 보세요", "error");
   }
   const params = readParams();
+  if (await roomResume()) return;
   if (params.has("c")) {
     // ?c=코드 : 친구 도전 링크
     const id = decodeChallenge(params.get("c"));
@@ -153,6 +154,7 @@ const isDone = () => !!(state.solvedAt || state.gaveUp);
 let openToken = 0;
 
 async function openPuzzle(no, { keepMessage = false } = {}) {
+  roomLeave();
   const token = ++openToken;
   setInputEnabled(false);
   let puzzle;
@@ -193,6 +195,7 @@ function pickPracticeAnswer(answers) {
  * 연습 문제를 연다. next: 새 문제를 고른다 (아니면 풀던 연습 문제를 이어서)
  */
 async function openPractice({ next = false } = {}) {
+  roomLeave();
   const token = ++openToken;
   setInputEnabled(false);
   let practice;
@@ -223,6 +226,7 @@ async function openPractice({ next = false } = {}) {
 
 /** 친구가 보낸 도전 링크의 문제를 연다 */
 async function openChallenge(answerId) {
+  roomLeave();
   const token = ++openToken;
   setInputEnabled(false);
   let practice;
@@ -301,7 +305,7 @@ function startGame(puzzle, { keepMessage = false } = {}) {
   state.hints = { length: false, thousand: false };
 
   // 저장된 기록 되살리기 (순위는 지금 데이터로 다시 계산)
-  const saved = loadPlay(puzzle.key);
+  const saved = puzzle.kind === "room" ? null : loadPlay(puzzle.key);
   if (saved) {
     for (const word of saved.words) {
       const id = state.dict.index.get(word);
@@ -335,6 +339,14 @@ function renderHeader() {
   const { no, kind } = state.puzzle;
   els.newPuzzle.hidden = true;
   els.nextPractice.hidden = kind !== "practice";
+  if (kind === "room") {
+    els.no.textContent = `방 ${RM.code}`;
+    els.date.textContent = "방에서 같이 푸는 중 · 통계 제외";
+    els.pastTag.hidden = true;
+    els.goToday.hidden = true;
+    document.title = `햄틀 방 ${RM.code}`;
+    return;
+  }
   if (kind !== "daily") {
     const label = kind === "practice" ? "연습" : "친구 문제";
     els.no.textContent = label;
@@ -355,7 +367,7 @@ function renderHeader() {
 /** 정답 쪽 이름 (정답 화면·공유 문구) */
 function puzzleLabel() {
   const { kind, no } = state.puzzle;
-  return kind === "practice" ? "연습 문제" : kind === "challenge" ? "친구 문제" : `No.${no}`;
+  return kind === "room" ? `방 ${RM.code} 문제` : kind === "practice" ? "연습 문제" : kind === "challenge" ? "친구 문제" : `No.${no}`;
 }
 
 /* ---------- 추측 ---------- */
@@ -380,7 +392,7 @@ function guess(raw) {
 
   const existing = state.guesses.find((g) => g.word === word);
   if (existing) {
-    showMessage(`'${word}'은(는) 이미 넣은 단어예요`, "info");
+    showMessage(existing.who && existing.who !== RM.name ? `'${word}'은(는) ${nim(existing.who)}이 이미 넣은 단어예요` : `'${word}'은(는) 이미 넣은 단어예요`, "info");
     renderCard(existing);
     renderList(existing);
     flash(existing.word);
@@ -388,6 +400,12 @@ function guess(raw) {
   }
 
   const id = index.get(word);
+  if (state.puzzle.kind === "room") {
+    if (RM.setter) return showMessage("내가 낸 문제라 친구들이 푸는 걸 지켜봐요", "info");
+    roomSend(word);
+    showMessage(word !== typed ? `'${typed}' → '${word}'(으)로 찾았어요` : "", "info");
+    return;
+  }
   const g = { word, id, rank: state.puzzle.rankOf(id), order: state.guesses.length + 1 };
   state.guesses.push(g);
   if (g.rank === 0) state.solvedAt = Date.now();
@@ -407,6 +425,7 @@ function guess(raw) {
 
 function persist() {
   const { key, kind, answerId } = state.puzzle;
+  if (kind === "room") return; // 방 문제는 기록하지 않는다
   savePlay(key, {
     words: state.guesses.map((g) => g.word),
     solvedAt: state.solvedAt,
@@ -436,7 +455,7 @@ function renderCard(g) {
   else if (g.rank === best) cmp = "최고 기록과 같아요";
   else if (Number.isFinite(g.rank) && Number.isFinite(best)) cmp = `최고보다 ${(g.rank - best).toLocaleString("ko-KR")}위 낮아요`;
   else cmp = `최고 기록 ${formatRank(best)}보다 낮아요`;
-  els.cardOrder.textContent = `${g.order}번째 · ${cmp}`;
+  els.cardOrder.textContent = `${g.who ? g.who + " · " : ""}${g.order}번째 · ${cmp}`;
   els.cardMarker.style.left = `${barPosition(g.rank) * 100}%`;
   els.cardNext.textContent = nextTierText(g.rank);
 }
@@ -451,17 +470,18 @@ function renderList(latest) {
   els.list.replaceChildren(
     ...sorted.map((g) => {
       const li = document.createElement("li");
-      li.className = `row tier-${tierOf(g.rank).key}`;
+      li.className = `row tier-${tierOf(g.rank).key}${g.who ? " has-who" : ""}`;
       if (g === latest) li.classList.add("latest");
       if (g.word === state.selected) li.classList.add("selected");
       li.dataset.word = g.word;
-      li.title = `${g.order}번째 추측`;
+      li.title = g.who ? `${g.who} · ${g.order}번째 추측` : `${g.order}번째 추측`;
       li.addEventListener("click", () => select(g.word));
       li.innerHTML = `
-        <span class="dot" aria-hidden="true"></span>
+        <span class="dot" aria-hidden="true"></span>${g.who ? `<span class="who${g.who === RM.name ? " mine" : ""}"></span>` : ""}
         <span class="word"></span>
         <span class="rank">${formatRank(g.rank)}</span>`;
       li.querySelector(".word").textContent = g.word;
+      if (g.who) li.querySelector(".who").textContent = g.who;
       return li;
     }),
   );
@@ -535,9 +555,12 @@ function renderDone() {
   els.answerNext.hidden = state.puzzle.kind !== "practice";
   els.answerWord.textContent = answer;
   const counted = state.puzzle.kind === "daily";
-  els.answerSummary.textContent = state.gaveUp
+  els.answerSummary.textContent = state.puzzle.kind === "room"
+    ? (state.gaveUp ? `모두 ${n}번 추측했고 방장이 정답을 공개했어요` : `🎉 ${nim(RM.winner)}이 맞혔어요! 모두 함께 ${n}번 만에`)
+    : state.gaveUp
     ? `${n}번 추측 후 정답을 봤어요${counted ? " · 실패로 기록돼요" : ""}`
     : `${n}번 만에 맞혔어요`;
+  if (state.puzzle.kind === "room" && !state.gaveUp) els.answerKicker.textContent = `${puzzleLabel()} 정답! ${nim(RM.winner)}이 찾았어요`;
   els.shareStatus.textContent = "";
 
   const guessed = new Set(state.guesses.map((g) => g.id));
@@ -865,7 +888,10 @@ els.openHint.addEventListener("click", () => {
 });
 els.hintLength.addEventListener("click", () => useHint("length"));
 els.hintThousand.addEventListener("click", () => useHint("thousand"));
-els.openGiveup.addEventListener("click", () => openSheet(els.giveupSheet));
+els.openGiveup.addEventListener("click", () => {
+  if (state.puzzle?.kind === "room") return roomReveal(); // 방에서는 방장만 정답 공개
+  openSheet(els.giveupSheet);
+});
 els.giveupConfirm.addEventListener("click", giveUp);
 els.share.addEventListener("click", share);
 els.openHelp.addEventListener("click", () => openSheet(els.helpSheet));
@@ -900,5 +926,299 @@ els.makeForm.addEventListener("submit", (e) => {
   makeChallenge(els.makeInput.value);
 });
 els.makeSend.addEventListener("click", sendChallenge);
+
+/* ---------- 방에서 같이 풀기 (Firebase: rooms/hamtle-번호) ----------
+   방장이 두 방식 중 고른다
+   - random: 무작위 제시어. 방장도 같이 푼다.
+   - word: 방장이 단어를 낸다. 맞힌 사람이 다음 방장이 된다.
+   g: { round, mode, id, setter, end }  ev: { round, by, name, word } — 순위는 각자 다시 계산 */
+const HR = window.HamRoom;
+const RM = { code: "", room: "", name: "", host: false, setter: false, round: 0, data: {}, stop: null, loading: false, pending: [], seenEv: new Set(), winner: "", winBy: "", shownDone: false };
+const rmEl = (id) => document.getElementById(id);
+const MODES = [
+  ["random", "🎲 무작위 제시어", "컴퓨터가 정답을 골라요. 방장도 같이 맞혀요."],
+  ["word", "✏️ 방장이 문제 내기", "방장이 정답을 정해요. 맞힌 사람이 다음 방장이 돼요."],
+];
+const modeName = (m) => (MODES.find((x) => x[0] === m) || MODES[0])[1];
+let modePick = { make: "random", next: "random" };
+let entryTab = "make";
+
+function bindModes(wrap, where) {
+  const keep = wrap.querySelector(".room-word")?.value || "";
+  const cur = modePick[where];
+  wrap.innerHTML = `<div class="room-src">${MODES.map(([v, l, d]) => `<button type="button" data-mode="${v}" aria-pressed="${cur === v}">${l}<small>${d}</small></button>`).join("")}</div>
+    <input class="room-word" maxlength="30" placeholder="정답으로 낼 단어 (친구들에게 안 보여요)" ${cur === "word" ? "" : "hidden"}>`;
+  wrap.querySelector(".room-word").value = keep;
+  wrap.onclick = (e) => {
+    const b = e.target.closest("[data-mode]");
+    if (!b) return;
+    modePick[where] = b.dataset.mode;
+    bindModes(wrap, where);
+    if (modePick[where] === "word") wrap.querySelector(".room-word").focus();
+  };
+}
+function rmSay(id, text, kind = "error") { const m = rmEl(id); m.textContent = text; m.className = `message ${kind}`; }
+
+/** 고른 방식으로 새 문제(g) 만들기. 틀리면 { err } */
+async function makeRound(where, wrap) {
+  const mode = modePick[where];
+  if (mode === "word") {
+    const typed = normalize(wrap.querySelector(".room-word").value || "");
+    if (!typed) return { err: "정답으로 낼 단어를 적어 주세요" };
+    const { index } = state.dict;
+    const word = findWord(typed, (w) => index.has(w));
+    if (!word) return { err: `'${typed}'은(는) 모르는 단어예요` };
+    const id = index.get(word);
+    if (state.dict.isInputOnly(id) || state.dict.hidden.has(id)) return { err: `'${word}'은(는) 문제로 낼 수 없는 단어예요` };
+    return { mode, id, setter: HR.me };
+  }
+  const practice = await ensurePracticeData();
+  const a = practice.answers;
+  return { mode, id: a[Math.floor(Math.random() * a.length)], setter: "" };
+}
+
+function openRoomSheet() {
+  if (!state.dict) return;
+  if (RM.code) return togglePanel(true);
+  rmEl("rt-make").setAttribute("aria-pressed", entryTab === "make");
+  rmEl("rt-join").setAttribute("aria-pressed", entryTab === "join");
+  rmEl("room-code-row").hidden = entryTab !== "join";
+  rmEl("room-src-wrap").hidden = entryTab !== "make";
+  rmEl("room-go").textContent = entryTab === "make" ? "방 만들기" : "방 들어가기";
+  if (entryTab === "make") bindModes(rmEl("room-src-wrap"), "make");
+  rmEl("room-name").value ||= localStorage.getItem("hamtle:room-name") || "";
+  rmSay("room-msg", "", "");
+  openSheet(rmEl("room-sheet"));
+  (entryTab === "join" ? rmEl("room-code") : rmEl("room-name")).focus();
+}
+function togglePanel(open) { rmEl("room-panel").classList.toggle("open", open); }
+
+async function roomGo() {
+  const btn = rmEl("room-go");
+  const nick = rmEl("room-name").value.trim().slice(0, 10);
+  if (!nick) return rmSay("room-msg", "닉네임을 적어 주세요");
+  btn.disabled = true;
+  try {
+    if (entryTab === "make") {
+      rmSay("room-msg", "방을 만드는 중이에요… (무작위 제시어는 처음 한 번 데이터를 받아요)", "info");
+      const g = await makeRound("make", rmEl("room-src-wrap"));
+      if (g.err) { btn.disabled = false; return rmSay("room-msg", g.err); }
+      const r = await HR.create("hamtle", { game: "hamtle", host: HR.me, hostName: nick, g: { ...g, round: 1, end: false, at: HR.TS } });
+      await HR.put(`rooms/${r.room}/p/${HR.me}`, { name: nick, at: HR.TS });
+      enterRoom(r.code, nick);
+    } else {
+      const code = rmEl("room-code").value.trim();
+      if (!/^\d{4}$/.test(code)) { btn.disabled = false; return rmSay("room-msg", "방 번호 4자리를 적어 주세요"); }
+      if (!(await HR.exists("hamtle", code))) { btn.disabled = false; return rmSay("room-msg", `${code}번 방이 없어요. 번호를 다시 확인해 주세요`); }
+      const room = `hamtle-${code}`;
+      const ps = (await HR.get(`rooms/${room}/p`)) || {};
+      if (Object.entries(ps).some(([id, p]) => id !== HR.me && p && p.name === nick)) { btn.disabled = false; return rmSay("room-msg", `'${nick}' 닉네임은 이미 있어요. 다른 닉네임을 써 주세요`); }
+      await HR.put(`rooms/${room}/p/${HR.me}`, { name: nick, at: HR.TS });
+      enterRoom(code, nick);
+    }
+    localStorage.setItem("hamtle:room-name", nick);
+    closeSheet(rmEl("room-sheet"));
+  } catch (err) {
+    rmSay("room-msg", `연결하지 못했어요: ${err.message}`);
+  }
+  btn.disabled = false;
+}
+
+function enterRoom(code, name) {
+  RM.stop?.();
+  Object.assign(RM, { code, room: `hamtle-${code}`, name, round: 0, data: {}, pending: [], seenEv: new Set(), winner: "", winBy: "", shownDone: false });
+  sessionStorage.setItem("hamtle:room", JSON.stringify({ code, name }));
+  els.roomBar.hidden = false;
+  rmEl("room-panel").hidden = false;
+  document.body.classList.add("in-room");
+  rmEl("rb-code").textContent = code;
+  rmEl("rp-code").textContent = code;
+  HR.sync(RM.room).catch(() => {});
+  RM.stop = HR.listen(RM.room, (d) => { RM.data = d || {}; roomUpdate(); });
+}
+
+async function roomResume() {
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem("hamtle:room") || "null"); } catch { saved = null; }
+  if (!saved || !HR) return false;
+  try {
+    if (!(await HR.exists("hamtle", saved.code))) { sessionStorage.removeItem("hamtle:room"); return false; }
+    await HR.put(`rooms/hamtle-${saved.code}/p/${HR.me}`, { name: saved.name, at: HR.TS });
+  } catch { return false; }
+  enterRoom(saved.code, saved.name);
+  return true;
+}
+
+function roomLeave() {
+  if (!RM.code) return;
+  RM.stop?.();
+  HR.del(`rooms/${RM.room}/p/${HR.me}`).catch(() => {});
+  sessionStorage.removeItem("hamtle:room");
+  Object.assign(RM, { code: "", room: "", host: false, setter: false, stop: null, round: 0 });
+  els.roomBar.hidden = true;
+  rmEl("room-panel").hidden = true;
+  document.body.classList.remove("in-room");
+  els.openGiveup.hidden = false;
+  els.openGiveup.textContent = "정답 보기";
+}
+
+/** 오른쪽 방 설정 창 */
+function renderPanel() {
+  const d = RM.data, g = d.g || {};
+  const ps = Object.entries(d.p || {}).filter(([, p]) => p && p.name);
+  const done = state.puzzle?.kind === "room" && isDone();
+  els.rbPeople.textContent = `${ps.length}명 · ${ps.map(([, p]) => p.name).join(", ")}`;
+  rmEl("rp-count").textContent = `${ps.length}명`;
+  const hostName = d.hostName || "방장";
+  rmEl("rp-mode").textContent = g.mode === "word" ? `✏️ ${g.setter === HR.me ? "내가" : nim(hostOf(g.setter)) + "이"} 낸 문제` : "🎲 무작위 제시어";
+  const n = state.puzzle?.kind === "room" ? state.guesses.length : 0;
+  const best = n ? Math.min(...state.guesses.map((x) => x.rank)) : null;
+  rmEl("rp-status").textContent = !done
+    ? `${g.round || 1}번째 문제 푸는 중 · 단어 ${n}개${best !== null ? ` · 최고 ${formatRank(best)}` : ""}`
+    : state.gaveUp
+    ? `정답 '${state.dict.words[state.puzzle.answerId]}' 공개 · 단어 ${n}개`
+    : `🎉 ${nim(RM.winner)} 정답! '${state.dict.words[state.puzzle.answerId]}' · 단어 ${n}개${g.mode === "word" ? ` · ${nim(RM.winner)}이 새 방장` : ""}`;
+  // 사람마다 넣은 단어 수 · 최고 순위
+  const by = {};
+  for (const x of state.puzzle?.kind === "room" ? state.guesses : []) {
+    const o = (by[x.who] ||= { n: 0, best: Infinity }); o.n++; o.best = Math.min(o.best, x.rank);
+  }
+  rmEl("rp-people").replaceChildren(...ps.map(([id, p]) => {
+    const li = document.createElement("li");
+    if (id === HR.me) li.className = "me";
+    const o = by[p.name];
+    li.innerHTML = `<span class="nm"></span><span class="st"></span>`;
+    li.querySelector(".nm").textContent = (id === d.host ? "👑 " : "") + p.name;
+    li.querySelector(".st").textContent = o ? `${o.n}개 · ${o.best === 0 ? "정답!" : "최고 " + formatRank(o.best)}` : "0개";
+    return li;
+  }));
+  // 방장 고르기: 정답이 나와 끝나고, 방장이 정해진 뒤에만
+  const hostReady = done && !(g.mode === "word" && !state.gaveUp && RM.winBy && d.host !== RM.winBy);
+  const showHost = RM.host && hostReady;
+  const hostBox = rmEl("rp-host");
+  if (showHost && hostBox.hidden) { bindModes(rmEl("rp-src-wrap"), "next"); rmSay("rp-msg", "", ""); }
+  hostBox.hidden = !showHost;
+  rmEl("rp-reveal").hidden = !(RM.host && !done);
+  const wait = rmEl("rp-wait");
+  wait.hidden = showHost;
+  wait.textContent = !done
+    ? (RM.setter ? "내가 낸 문제예요. 친구들이 넣는 단어를 지켜봐요." : g.mode === "word" ? "맞히면 내가 다음 방장이 돼요!" : "모두 같이 정답을 찾아요.")
+    : hostReady ? `👑 ${nim(hostName)}이 다음 문제를 고르는 중이에요.` : "새 방장을 정하는 중이에요…";
+}
+const nim = (n) => (String(n).endsWith("님") ? n : n + "님");
+const hostOf = (id) => (RM.data.p?.[id]?.name) || RM.data.hostName || "방장";
+
+async function roomUpdate() {
+  const g = RM.data.g;
+  RM.host = RM.data.host === HR.me;
+  if (!g || !g.round) return renderPanel();
+  if (g.round !== RM.round && !RM.loading) {
+    RM.loading = true;
+    const token = ++openToken;
+    setInputEnabled(false);
+    showMessage("방 문제를 불러오는 중이에요… (처음 한 번은 데이터를 받아요)", "info");
+    let puzzle;
+    try {
+      puzzle = makePracticePuzzle(state.dict, await ensurePracticeData(), g.id);
+    } catch (err) {
+      RM.loading = false;
+      return showMessage(`방 문제를 불러오지 못했어요: ${err.message}`, "error");
+    }
+    RM.loading = false;
+    if (token !== openToken || !RM.code) return;
+    puzzle.kind = "room";
+    puzzle.key = null;
+    RM.round = g.round;
+    RM.setter = !!g.setter && g.setter === HR.me;
+    RM.pending = []; RM.seenEv = new Set(); RM.winner = ""; RM.winBy = ""; RM.shownDone = false;
+    closeSheet(els.answerSheet);
+    startGame(puzzle, {});
+    showMessage(RM.setter ? "내가 낸 문제예요. 친구들이 넣는 단어를 같이 봐요" : `방 ${RM.code}에서 같이 풀어요! 친구가 넣은 단어도 바로 보여요`, "info");
+    return roomUpdate();
+  }
+  if (g.round === RM.round && state.puzzle?.kind === "room") roomApply(g);
+  renderPanel();
+}
+
+/** 모두가 넣은 단어로 목록을 다시 만든다 */
+function roomApply(g) {
+  const evs = Object.entries(RM.data.ev || {}).filter(([, e]) => e && e.round === RM.round).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const list = [], seen = new Set();
+  let newest = null, mineNew = null;
+  const add = (word, who, by, key) => {
+    if (seen.has(word)) return null;
+    const id = state.dict.index.get(word);
+    if (id === undefined) return null;
+    seen.add(word);
+    const x = { word, id, rank: state.puzzle.rankOf(id), order: list.length + 1, who, by };
+    list.push(x);
+    if (key && !RM.seenEv.has(key)) { RM.seenEv.add(key); newest = x; }
+    return x;
+  };
+  for (const [k, e] of evs) add(e.word, e.name, e.by, k);
+  RM.pending = RM.pending.filter((w) => !seen.has(w));
+  for (const w of RM.pending) mineNew = add(w, RM.name, HR.me) || mineNew;
+  state.guesses = list;
+  const win = list.find((x) => x.rank === 0 && !RM.pending.includes(x.word)); // 서버에 올라간 정답만
+  if (win) {
+    state.solvedAt ??= Date.now(); RM.winner = win.who; RM.winBy = win.by;
+    // 방장이 문제 내기: 맞힌 사람이 다음 방장
+    if (g.mode === "word" && win.by === HR.me && RM.data.host !== HR.me) HR.patch(`rooms/${RM.room}`, { host: HR.me, hostName: RM.name }).catch(() => {});
+  }
+  state.gaveUp = !win && !!g.end;
+  const show = mineNew || newest || (state.latest && list.find((x) => x.word === state.latest.word)) || list.at(-1);
+  if (show) { renderCard(show); renderList(show); } else { els.card.hidden = true; renderList(null); }
+  if (newest && newest.who !== RM.name) flash(newest.word);
+  renderHints();
+  els.openGiveup.hidden = !RM.host;
+  els.openGiveup.textContent = "정답 공개";
+  if (isDone()) {
+    setInputEnabled(false);
+    renderDone();
+    if (!RM.shownDone) { RM.shownDone = true; openSheet(els.answerSheet); }
+  } else {
+    els.solvedBar.hidden = true;
+    setInputEnabled(!RM.setter);
+  }
+}
+
+function roomSend(word) {
+  RM.pending.push(word);
+  roomApply(RM.data.g || {});
+  renderPanel();
+  HR.push(`rooms/${RM.room}/ev`, { round: RM.round, by: HR.me, name: RM.name, word, at: HR.TS })
+    .catch(() => { RM.pending = RM.pending.filter((w) => w !== word); roomApply(RM.data.g || {}); showMessage("보내지 못했어요. 인터넷 연결을 확인해 주세요", "error"); });
+}
+
+async function roomNew() {
+  const btn = rmEl("rp-new");
+  btn.disabled = true;
+  try {
+    rmSay("rp-msg", "새 문제를 준비하는 중이에요…", "info");
+    const g = await makeRound("next", rmEl("rp-src-wrap"));
+    if (g.err) { btn.disabled = false; return rmSay("rp-msg", g.err); }
+    await HR.put(`rooms/${RM.room}/g`, { ...g, round: (RM.data.g?.round || 0) + 1, end: false, at: HR.TS });
+    rmEl("rp-src-wrap").querySelector(".room-word").value = "";
+    togglePanel(false);
+  } catch (err) { rmSay("rp-msg", `시작하지 못했어요: ${err.message}`); }
+  btn.disabled = false;
+}
+function roomReveal() {
+  if (!RM.host || !confirm("정답을 공개하고 이번 문제를 끝낼까요?")) return;
+  HR.patch(`rooms/${RM.room}/g`, { end: true }).catch(() => {});
+}
+
+els.roomBar = rmEl("room-bar");
+els.rbPeople = rmEl("rb-people");
+rmEl("open-room").addEventListener("click", openRoomSheet);
+rmEl("rb-open").addEventListener("click", () => togglePanel(!rmEl("room-panel").classList.contains("open")));
+rmEl("rp-close").addEventListener("click", () => togglePanel(false));
+rmEl("rt-make").addEventListener("click", () => { entryTab = "make"; openRoomSheet(); });
+rmEl("rt-join").addEventListener("click", () => { entryTab = "join"; openRoomSheet(); });
+rmEl("room-go").addEventListener("click", roomGo);
+for (const id of ["room-code", "room-name"]) rmEl(id).addEventListener("keydown", (e) => { if (e.key === "Enter") roomGo(); });
+rmEl("rp-new").addEventListener("click", roomNew);
+rmEl("rp-reveal").addEventListener("click", roomReveal);
+rmEl("rp-leave").addEventListener("click", () => { roomLeave(); openPuzzle(latestNo()); });
 
 init();

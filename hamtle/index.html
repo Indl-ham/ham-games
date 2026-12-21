@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>햄틀</title>
   <meta name="claude:search" content="매일 숨은 한국어 명사 하나를 뜻이 얼마나 가까운지 알려 주는 순위만 보고 맞히는 단어 추측 게임입니다. 단어를 넣으면 정답과의 의미 유사도 순위가 나오고, 의미 지도와 순위 흐름 그래프로 가까워지는 과정을 보여 줍니다. 연습 모드와 친구에게 문제 내기 링크가 있습니다. 시맨틀 같은 단어 유사도 게임입니다.">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <style>.hub-wrap{width:100%;box-sizing:border-box;padding:12px 16px}.hub-back{display:inline-flex;align-items:center;min-height:40px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.85);color:#333;border:1px solid rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.08);font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;transition:transform .15s,box-shadow .15s}.hub-back:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.12)}.hub-back:focus-visible{outline:3px solid #8ab4f8;outline-offset:2px}@media (prefers-reduced-motion:reduce){.hub-back{transition:none}}</style><div class="hub-wrap"><a href="../" class="hub-back">← 게임 모음</a></div>
@@ -14,6 +14,9 @@
     <h1 class="logo">햄틀</h1>
     <span id="puzzle-no" class="puzzle-no"></span>
     <nav class="top-actions">
+      <button id="open-room" type="button" class="icon-btn" aria-label="방 만들기·들어가기" title="방에서 같이 풀기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.2 19.5c.6-3.3 3-5.2 5.8-5.2s5.2 1.9 5.8 5.2"/><circle cx="16.8" cy="9.6" r="2.5"/><path d="M15.6 14.5c2.6-.4 4.6 1.3 5.2 4.6"/></svg>
+      </button>
       <button id="open-practice" type="button" class="icon-btn" aria-label="연습 모드" title="연습 모드 (무작위 정답)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 8.6C4.9 8.6 3.3 10.1 3.3 12s1.6 3.4 3.9 3.4c3.6 0 6-6.8 9.6-6.8 2.3 0 3.9 1.5 3.9 3.4s-1.6 3.4-3.9 3.4c-3.6 0-6-6.8-9.6-6.8z"/></svg>
       </button>
@@ -43,6 +46,11 @@
       새 문제가 나왔어요! <button id="new-puzzle-go" type="button" class="link-btn">오늘 문제 풀기</button>
     </p>
 
+    <section id="room-bar" class="room-bar" hidden>
+      <span class="rb-code">🏠 방 <b id="rb-code"></b></span>
+      <span id="rb-people" class="rb-people"></span>
+      <button id="rb-open" type="button" class="link-btn rb-open">방 설정</button>
+    </section>
     <form id="guess-form" class="guess-form" autocomplete="off">
       <input id="guess-input" type="text" inputmode="text" enterkeyhint="send"
              placeholder="명사를 입력하세요" aria-label="추측할 단어" maxlength="30" disabled>
@@ -220,13 +228,62 @@
     </section>
   </div>
 
+  <!-- 방에서 같이 풀기 -->
+  <div id="room-sheet" class="sheet-backdrop" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="room-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="room-title" class="sheet-title">방에서 같이 풀기</h2>
+      <div id="room-entry">
+        <div class="room-tabs" role="tablist">
+          <button type="button" id="rt-make" class="room-tab" aria-pressed="true">🏠 방 만들기</button>
+          <button type="button" id="rt-join" class="room-tab" aria-pressed="false">🚪 방 들어가기</button>
+        </div>
+        <p class="make-text">같은 방 사람들이 같은 정답을 함께 찾아요. 누가 어떤 단어를 넣었는지, 몇 위인지 모두의 화면에 바로 떠요.</p>
+        <div id="room-code-row" class="room-field" hidden>
+          <label for="room-code">방 번호</label>
+          <input id="room-code" type="text" inputmode="numeric" maxlength="4" placeholder="4자리 숫자" autocomplete="off">
+        </div>
+        <div class="room-field">
+          <label for="room-name">닉네임</label>
+          <input id="room-name" type="text" maxlength="10" placeholder="예: 철수" autocomplete="off">
+        </div>
+        <div id="room-src-wrap"></div>
+        <p id="room-msg" class="message" role="status" aria-live="polite"></p>
+        <button id="room-go" type="button" class="sheet-primary">방 만들기</button>
+      </div>
+      <button type="button" class="sheet-close secondary" data-close>닫기</button>
+    </section>
+  </div>
+
+  <!-- 방 설정 창 (넓은 화면: 오른쪽에 붙어 있음, 좁은 화면: 방 정보 버튼으로 열고 닫기) -->
+  <aside id="room-panel" class="room-panel" hidden aria-label="방 설정">
+    <div class="rp-head">
+      <span>방 번호</span><b id="rp-code"></b>
+      <button id="rp-close" type="button" class="rp-x" aria-label="방 설정 닫기">✕</button>
+    </div>
+    <p id="rp-mode" class="rp-mode"></p>
+    <p id="rp-status" class="rp-status"></p>
+    <h3 class="rp-sub">참가자 <span id="rp-count"></span></h3>
+    <ul id="rp-people" class="rp-people"></ul>
+    <div id="rp-host" hidden>
+      <h3 class="rp-sub">다음 문제 고르기 <small>(방장)</small></h3>
+      <div id="rp-src-wrap"></div>
+      <p id="rp-msg" class="message" role="status" aria-live="polite"></p>
+      <button id="rp-new" type="button" class="sheet-primary">이 방식으로 시작</button>
+    </div>
+    <p id="rp-wait" class="rp-wait" hidden></p>
+    <button id="rp-reveal" type="button" class="rp-btn danger" hidden>정답 공개하고 끝내기</button>
+    <button id="rp-leave" type="button" class="rp-btn">방 나가기</button>
+  </aside>
+
   <footer class="footer">
     단어 출처: <a href="https://opendict.korean.go.kr/">우리말샘</a>(국립국어원, CC BY-SA 2.0 KR),
     <a href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</a>(CC BY-SA 4.0).
     단어 데이터는 같은 조건(CC BY-SA)으로 공개합니다.
   </footer>
 
-  <script type="module" src="js/app.js?v=3"></script>
+  <script src="../common/room.js?v=1"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 <script src="../common/ux.js"></script>
 </body>
 </html>

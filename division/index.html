@@ -93,6 +93,8 @@ tr.me td{background:light-dark(#fff0a8,#3a3f8a);font-weight:700}
 </header>
 <main id="app"></main>
 <script src="../common/rank.js?v=6"></script>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -181,7 +183,8 @@ const cfg=()=>S.band+'-'+S.lvl;
 let lastName='';try{lastName=localStorage.getItem('div-name')||''}catch(e){}
 
 // 문제를 하나 더 만듦 (이미 나온 문제는 되도록 피함)
-function addQ(){
+function addQ(){window.HamRQ?HamRQ.q(S.qs.length,addQ0):addQ0()}
+function addQ0(){
   const g=GEN[cfg()],seen=new Set(S.qs.map(p=>p.html));let p;
   for(let t=0;t<60;t++){p=g();if(!seen.has(p.html))break}
   if(S.mode==='mc')p.opts=options(p.type,p.ans);S.qs.push(p)}
@@ -284,6 +287,7 @@ function render(){
 function answer(ok,mine){
   if(S.lock)return;S.lock=true;
   const p=S.qs[S.i];S.res.push({ok,mine});
+  if(window.HamRQ)HamRQ.progress({score:S.res.filter(r=>r.ok).length,n:S.res.length,total:S.cnt});
   const fb=$('#fb');fb.className='fb '+(ok?'ok':'no');
   fb.innerHTML=ok?'정답이에요!':`아쉬워요. 정답은 ${show(p.type,p.ans)}`;
   document.querySelectorAll('#app input,#ok').forEach(e=>e.disabled=true);
@@ -291,7 +295,7 @@ function answer(ok,mine){
 function next(){
   if(S.scr!=='quiz')return;
   S.lock=false;S.i++;
-  if(finished()){S.t1=Date.now();S.scr='result'}
+  if(finished()){S.t1=Date.now();S.scr='result';if(window.HamRQ)HamRQ.done({score:S.res.filter(r=>r.ok).length,n:S.res.length,total:S.cnt,ms:S.t1-S.t0})}
   else if(S.i>=S.qs.length)addQ();
   render();
   if(S.scr==='result'&&window.HamFB){const w=S.res.map((r,i)=>[r,S.qs[i]]).filter(([r])=>!r.ok).map(([r,p])=>{const q=p.word?HamFB.txt(p.html):HamFB.txt(p.html),a=HamFB.txt(show(p.type,p.ans));return{q:q+(p.word?'':' = ?'),given:r.mine?HamFB.txt(r.mine):'없음',answer:a,why:p.word?'':HamFB.explain(q,a)}});if(w.length)setTimeout(()=>HamFB.review(w),400)}}
@@ -327,6 +331,11 @@ document.addEventListener('keydown',e=>{
 setInterval(()=>{const c=$('#clock');if(c&&S.scr==='quiz')c.textContent=tfmt(Date.now()-S.t0)},100);
 
 const start=d=>{if(d&&d.scr){S={...S,...d,lock:false};if(!CNTS.includes(S.cnt))S.cnt=10;if(S.scr==="quiz"&&S.res.length>S.i)S.i=S.res.length;if(S.scr==='quiz'&&finished()){S.t1=S.t1||Date.now();S.scr='result'}else if(S.scr==='quiz'&&S.i>=S.qs.length)addQ()}render()};
+// 각자 컴퓨터로 같이 풀기 (방 모드)
+if(window.HamRQ){const box=document.createElement('div');$('#app').after(box);
+  HamRQ.init({game:'division',anchor:box,get:()=>({band:S.band,lvl:S.lvl,mode:S.mode,cnt:S.cnt}),
+    apply:o=>{S.band=String(o.band);S.lvl=+o.lvl;S.mode=String(o.mode);S.cnt=+o.cnt;if(S.scr!=='quiz')render()},
+    start:()=>newRound(),describe:o=>`${BANDS[o.band]} · ${LV[o.lvl]} · ${MODES[o.mode]} · ${cname(+o.cnt)}`})}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

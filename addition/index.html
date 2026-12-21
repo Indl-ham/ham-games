@@ -180,6 +180,8 @@
 </div>
 
 <script src="../common/rank.js?v=6"></script>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=1"></script>
 <script>
 // ---------- 설정 ----------
 const GRADE_NAME = { "12": "1·2학년", "34": "3·4학년", "56": "5·6학년" };
@@ -348,7 +350,7 @@ function startGame() {
 function nextQuestion() {
   lastGiven = "";
   $("modeLabel").textContent = `${GRADE_NAME[grade]} · ${DIFF_NAME[diff]}${ansMode ? " · 주관식" : ""}` + (cnt ? ` · ${asked + 1}/${cnt}번` : "");
-  current = makeQuestion();
+  current = window.HamRQ ? HamRQ.q(asked, makeQuestion) : makeQuestion();
   $("question").innerHTML = current.q;
   const box = $("choices");
   box.classList.toggle("hidden", !!ansMode);
@@ -365,7 +367,7 @@ function nextQuestion() {
   }
   box.classList.remove("lock");
   box.innerHTML = "";
-  shuffle(current.options.slice()).forEach(opt => {
+  (window.HamRQ ? HamRQ.q(asked + 50000, () => shuffle(current.options.slice())) : shuffle(current.options.slice())).forEach(opt => {
     const btn = document.createElement("div");
     btn.className = "choice";
     btn.innerHTML = opt;
@@ -420,6 +422,7 @@ function judge(ok) {
     miss++;
     if (window.HamFB) { const q = HamFB.txt(current.q).replace(/\s*=\s*\?\s*$/, ""), a = HamFB.txt(current.answer); wrongs.push({ q: q + " = ?", given: lastGiven === "" ? "시간 초과" : HamFB.txt(lastGiven), answer: a, why: HamFB.explain(q, a) }); }
   }
+  if (window.HamRQ) HamRQ.progress({ score, n: asked, total: cnt });
   const done = cnt ? asked >= cnt : !ok;
   const r = round;
   if (done) {
@@ -437,6 +440,7 @@ function gameOver() {
   // 기록 시간: 무제한 = 시작부터 마지막으로 맞힌 순간까지, 개수 모드 = 마지막 문제를 풀 때까지
   finalTime = Math.round((cnt ? endTime : lastCorrectTime) - startTime);
   $("finalTime").textContent = fmtTime(finalTime);
+  if (window.HamRQ) HamRQ.done({ score, n: asked, total: cnt, ms: finalTime });
   $("overTitle").textContent = cnt ? (miss ? `${cnt}문제 끝! 🎉` : `${cnt}문제 모두 정답! 🎉`) : "탈락! 😢";
   $("answerNote").innerHTML = cnt
     ? `${cntName(cnt)} · 틀린 문제 <b>${miss}개</b>`
@@ -537,6 +541,15 @@ function renderRanking(el) {
 
 // ---------- 이벤트 ----------
 $("startBtn").onclick = startGame;
+// 각자 컴퓨터로 같이 풀기 (방 모드)
+if (window.HamRQ) {
+  const rqSel = (row, v) => $(row).querySelectorAll(".opt").forEach(b => b.classList.toggle("sel", b.dataset.v === String(v)));
+  HamRQ.init({ game: "addition", anchor: "#start",
+    get: () => ({ g: grade, d: diff, c: cnt, a: ansMode }),
+    apply: o => { grade = String(o.g); diff = +o.d; cnt = +o.c; ansMode = +o.a; rqSel("gradeRow", grade); rqSel("diffRow", diff); rqSel("cntRow", cnt); rqSel("ansRow", ansMode); refreshStart(); },
+    start: () => startGame(),
+    describe: o => `${GRADE_NAME[o.g]} · ${DIFF_NAME[o.d]} · ${cntName(+o.c)} · ${+o.a ? "주관식" : "객관식"}` });
+}
 $("retryBtn").onclick = startGame;
 $("homeBtn").onclick = () => { round++; clearInterval(timerId); refreshStart(); show("start"); };
 $("saveBtn").onclick = async () => {

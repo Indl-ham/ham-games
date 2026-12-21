@@ -126,6 +126,8 @@ form small{color:var(--muted);font-size:15px}
   </section>
 </main>
 <script src="../common/rank.js?v=6"></script>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -174,7 +176,7 @@ function setSub(a){SUB=+a===1?1:0;try{localStorage.setItem('gugu-sub',SUB)}catch
 function setMode(c){CNT=okCnt(c);try{localStorage.setItem(CKEY,CNT)}catch(e){}renderModes();renderAll()}
 
 function start(){clearInterval(timer);S={screen:'play',cnt:CNT,sub:SUB,i:0,score:0,miss:0,ms:0,q:null,picked:null,last:null,saved:null};nextQ()}
-function nextQ(){S.q=makeQ(S.i);if(S.sub)S.q.time+=3;S.picked=null;renderQ()}
+function nextQ(){S.q=window.HamRQ?HamRQ.q(S.i,()=>makeQ(S.i)):makeQ(S.i);if(S.sub)S.q.time+=3;S.picked=null;renderQ()}
 // 답을 고른 뒤: 끝났으면 결과로, 아니면 다음 문제로
 const isDone=()=>S.cnt?S.i>=S.cnt:S.picked!==S.q.ans;
 function afterPick(){if(S.screen!=='play')return;if(isDone())gameOver();else nextQ()}
@@ -220,11 +222,12 @@ function pick(v){
     S.last={a:q.a,b:q.b,ans:q.ans,v};
     (S.wr=S.wr||[]).push({q:`${q.a} × ${q.b} = ?`,given:v===-1?'시간 초과':String(v),answer:String(q.ans),why:window.HamFB?HamFB.explain(`${q.a} × ${q.b}`,q.ans):''});
   }
+  if(window.HamRQ)HamRQ.progress({score:S.score,n:S.i,total:S.cnt});
   if(S.cnt&&S.i>=S.cnt)$('fb').textContent+=' · 끝!';
   const cur=S;setTimeout(()=>{if(S===cur)afterPick()},ok?(isDone()?900:450):1300);
 }
 
-function gameOver(){S.screen='result';renderResult();if(window.HamFB&&S.wr&&S.wr.length){const w=S.wr;setTimeout(()=>HamFB.review(w),400)}}
+function gameOver(){S.screen='result';if(window.HamRQ)HamRQ.done({score:S.score,n:S.i,total:S.cnt,ms:Math.round(S.ms)});renderResult();if(window.HamFB&&S.wr&&S.wr.length){const w=S.wr;setTimeout(()=>HamFB.review(w),400)}}
 
 // 랭킹: 지금 고른 모드의 공유 랭킹 + 이 기기에만 저장된 기록을 합쳐 상위 10명
 function board(){
@@ -321,6 +324,7 @@ addEventListener('keydown',e=>{
   const n=+e.key;if(n>=1&&n<=4){const b=$('opts').children[n-1];if(b)pick(+b.dataset.v)}
 });
 
+if(window.HamRQ)HamRQ.init({game:'gugudan',anchor:'#home',get:()=>({c:CNT,s:SUB}),apply:o=>{setMode(o.c);setSub(o.s)},start:()=>start(),describe:o=>`${mname(okCnt(o.c))} · ${o.s?'주관식(직접 입력)':'객관식(4개 중 고르기)'}`});
 window.claude?.hot?.snapshot?.(()=>S);
 function boot(d){
   const fix=x=>{x.cnt=okCnt(x.cnt);SUB=x.sub?1:0;x.ms=x.ms||0;x.miss=x.miss||0;x.i=x.i??x.score;CNT=x.cnt;return x};

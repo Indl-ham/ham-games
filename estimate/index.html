@@ -134,6 +134,8 @@ form button{font-size:22px}
     </div>
   </section>
 </main>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=4"></script>
 <script>
 {
 /* [종류, 문제, 단위, 정답, 설명] */
@@ -310,6 +312,7 @@ function boot(d) {
   if (d && d.G && d.G.phase !== "end") { G = d.G; show("play"); render(); } else show("setup");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+if (window.HamRQ) HamRQ.team({ game: "estimate", setup: () => setup, render: renderSetup, start: startGame, G: () => G, counts: false });
 }
 </script>
 <script src="../common/ux.js"></script>

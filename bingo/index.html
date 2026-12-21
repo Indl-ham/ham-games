@@ -145,6 +145,8 @@ button:disabled{cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=4"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -231,7 +233,7 @@ function mark(ti, ci, el) {
   if (G.shown || t.on.includes(ci)) return;
   if (t.cells[ci] === answer()) {
     t.on.push(ci); tone(660); countLines(t);
-    if (t.lines >= setup.lines && !G.winners.includes(ti)) { G.winners.push(ti); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => tone(f, .2, "triangle"), k * 120)); }
+    if (t.lines >= setup.lines && !G.winners.includes(ti)) { G.winners.push(ti); G.winAt ??= G.ci + 1; [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => tone(f, .2, "triangle"), k * 120)); }
     render();
   } else { tone(200, .25, "square"); el.classList.remove("bad"); void el.offsetWidth; el.classList.add("bad"); }
 }
@@ -301,6 +303,9 @@ function boot(d) {
   if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+if (window.HamRQ) HamRQ.team({ game: "bingo", setup: () => { setup.mode = "play"; return setup; }, render: renderSetup, start: startGame, G: () => G, counts: false, key: G => G.ci,
+  prog: G => ({ n: Math.max(0, G.ci), total: G.calls.length, done: !!G.done }),
+  metric: G => { const t = G.tm[0]; return G.winAt ? { score: 1000 - G.winAt, label: `빙고! ${G.winAt}번째 문제에서` } : { score: t.lines * 30 + t.on.length, label: `${t.lines}줄 · ${t.on.length}칸` }; } });
 }
 </script>
 <script src="../common/ux.js"></script>

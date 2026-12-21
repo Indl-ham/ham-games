@@ -145,6 +145,8 @@ button:disabled{opacity:.4;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=4"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -381,6 +383,8 @@ function boot(d) {
   if (d && d.G && !d.G.done && d.G.m !== undefined) { G = d.G; buildGrid(); show("play"); render(); $("fb").textContent = d.fb || ""; } else show("setup");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+if (window.HamRQ) HamRQ.team({ game: "farm-area", setup: () => setup, render: renderSetup, start: startGame, G: () => G, counts: false,
+  metric: G => ({ score: G.tm[0].area, label: `넓이 ${G.tm[0].area}칸 · 밭 ${G.tm[0].fields}개` }) });
 }
 </script>
 <script src="../common/feedback.js?v=2" data-watch="#fb"></script>

@@ -9,7 +9,8 @@
 //                        정답이 정해지면 브라우저에서 순위를 즉석 계산한다
 
 // 페이지 위치와 상관없이 이 모듈 기준으로 data/ 폴더를 찾는다.
-const dataUrl = (path) => new URL(`../data/${path}`, import.meta.url);
+const DATA_V = 2; // 데이터를 바꾸면 올린다 (브라우저에 남은 옛 파일과 섞이지 않게)
+const dataUrl = (path) => new URL(`../data/${path}?v=${DATA_V}`, import.meta.url);
 
 export const OUT_OF_RANGE = Infinity; // 순위 파일에 없는 단어 = '1만 위 밖'
 export const TOP_N = 10_000;           // 순위를 매기는 단어 수 (정답 제외)

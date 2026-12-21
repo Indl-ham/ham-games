@@ -3,7 +3,7 @@
 //   { words: ["바다", ...],   넣은 순서대로 (순위는 불러올 때 다시 계산)
 //     solvedAt,               맞힌 시각(밀리초), 못 맞혔으면 null
 //     gaveUp,                 정답 보기를 눌렀으면 true (실패로 기록)
-//     hints: { length, thousand } }  쓴 힌트
+//     hints: { length, initial, thousand } }  쓴 힌트
 // 연습 모드: "hamtle:v1:practice" { answerId, ...위와 같음 }  지금 푸는 연습 문제 하나
 //           "hamtle:v1:practiceSeen" [단어 번호...]        최근에 낸 연습 정답 (겹치지 않게)
 // 친구 문제: "hamtle:v1:challenge:<단어 번호>"            위와 같음
@@ -45,7 +45,7 @@ export function loadPlay(key) {
     words: g.words,
     solvedAt: g.solvedAt ?? null,
     gaveUp: !!g.gaveUp,
-    hints: { length: !!g.hints?.length, thousand: !!g.hints?.thousand },
+    hints: { length: !!g.hints?.length, initial: !!g.hints?.initial, thousand: !!g.hints?.thousand },
     answerId: Number.isInteger(g.answerId) ? g.answerId : null,
   };
 }

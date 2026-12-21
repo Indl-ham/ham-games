@@ -1,10 +1,10 @@
-import { loadDictionary, loadPuzzle, loadPracticeOnce, makePracticePuzzle } from "./data.js";
+import { loadDictionary, loadPuzzle, loadPracticeOnce, makePracticePuzzle } from "./data.js?v=2";
 import { findWord, normalize } from "./josa.js";
 import { tierOf, formatRank, barPosition, nextTierText } from "./tiers.js";
 import { todayNo, puzzleDateLabel, msUntilNextPuzzle } from "./date.js";
 import {
   loadGame, loadPlay, savePlay, hasSeenHelp, markHelpSeen, loadPracticeSeen, addPracticeSeen,
-} from "./storage.js";
+} from "./storage.js?v=2";
 import { encodeChallenge, decodeChallenge } from "./challenge.js";
 import { computeStats, shareText } from "./stats.js";
 import { renderMap, renderFlow } from "./viz.js";
@@ -95,7 +95,7 @@ const state = {
   guesses: [], // { word, id, rank, order }
   solvedAt: null,
   gaveUp: false, // 정답 보기를 눌렀는지 (실패)
-  hints: { length: false, thousand: false },
+  hints: { length: false, initial: false, thousand: false },
   latest: null, // 결과 카드에 보이는 추측
   selected: null, // 지도·목록에서 고른 단어
 };
@@ -311,7 +311,7 @@ function startGame(puzzle, { keepMessage = false } = {}) {
   state.guesses = [];
   state.solvedAt = null;
   state.gaveUp = false;
-  state.hints = { length: false, thousand: false };
+  state.hints = { length: false, initial: false, thousand: false };
 
   // 저장된 기록 되살리기 (순위는 지금 데이터로 다시 계산)
   const saved = puzzle.kind === "room" ? null : loadPlay(puzzle.key);
@@ -594,6 +594,13 @@ function renderDone() {
 /* ---------- 힌트 ---------- */
 
 /** 1000위 힌트 단어: 1000위가 비하어면 그다음 단어 */
+/** 첫 글자 초성: '무궁화' → 'ㅁ' (한글이 아니면 그 글자 그대로) */
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+function firstInitial(word) {
+  const c = word.charCodeAt(0) - 0xac00;
+  return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : word[0];
+}
+
 function thousandHintWord() {
   const { ranked } = state.puzzle;
   let i = HINT_RANK - 1;
@@ -612,6 +619,9 @@ function renderHints() {
   if (state.hints.length) {
     const len = [...state.dict.words[state.puzzle.answerId]].length;
     lines.push(`정답은 <b>${len}글자</b>예요`);
+  }
+  if (state.hints.initial) {
+    lines.push(`정답의 첫 글자 초성은 <b class="cho">${firstInitial(state.dict.words[state.puzzle.answerId])}</b>이에요`);
   }
   if (state.hints.thousand) {
     const { word, rank } = thousandHintWord();
@@ -639,6 +649,8 @@ function renderHints() {
   else
     els.hintThousandDesc.textContent =
       `${HINT_AFTER}번 추측해도 1000위 안에 못 들면 열려요 (지금 ${state.guesses.length}번)`;
+  els.hintInitial.disabled = state.hints.initial;
+  els.hintInitial.querySelector("span").textContent = state.hints.initial ? "이미 봤어요" : "정답 첫 글자의 초성(ㄱ, ㄴ, ㄷ…)을 알려 줘요";
   if (state.hints.length) els.hintLength.querySelector("span").textContent = "이미 봤어요";
   else els.hintLength.querySelector("span").textContent = "정답이 몇 글자인지 알려 줘요";
 }
@@ -679,7 +691,7 @@ async function share() {
     title: kind === "daily" ? undefined : puzzleLabel(),
     guesses: state.guesses,
     gaveUp: state.gaveUp,
-    hintsUsed: state.hints.length || state.hints.thousand,
+    hintsUsed: state.hints.length || state.hints.initial || state.hints.thousand,
     url: link,
   });
   try {
@@ -896,6 +908,8 @@ els.openHint.addEventListener("click", () => {
   openSheet(els.hintSheet);
 });
 els.hintLength.addEventListener("click", () => useHint("length"));
+els.hintInitial = document.getElementById("hint-initial");
+els.hintInitial.addEventListener("click", () => useHint("initial"));
 els.hintThousand.addEventListener("click", () => useHint("thousand"));
 els.openGiveup.addEventListener("click", () => {
   if (state.puzzle?.kind === "room") return roomReveal(); // 방에서는 방장만 정답 공개

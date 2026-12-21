@@ -9,7 +9,7 @@
 //   HamRQ.done({ score, n, total, ms })    // 게임이 끝났을 때
 window.HamRQ = (() => {
   let A = null, room = null, code = "", isHost = false, myName = "", data = null, stop = null;
-  let chain = Promise.resolve(), myRound = 0, seed = 0, playing = false, finished = false, last = null, sendT = 0, sendTimer = 0, boardOpen = false, lobbyHidden = false;
+  let cntSel = null, chain = Promise.resolve(), myRound = 0, seed = 0, playing = false, finished = false, last = null, sendT = 0, sendTimer = 0, boardOpen = false, lobbyHidden = false;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const R = p => `rooms/${room}/${p}`;
   const active = () => !!room && playing;
@@ -53,6 +53,9 @@ window.HamRQ = (() => {
 .hrq-rank b.n{font-size:1.1rem;text-align:center}
 .hrq-rank li:nth-child(1) b.n{color:#b8860b}.hrq-rank li:nth-child(2) b.n{color:#7a8291}.hrq-rank li:nth-child(3) b.n{color:#a0522d}
 .hrq-rank em{font-style:normal;color:#667;font-size:.9rem;text-align:right}
+.hrq-cnt{display:flex;gap:8px;justify-content:center;margin:4px 0 6px}
+.hrq-cnt button{flex:1;padding:.55em;border-radius:12px;border:2px solid #d6dbea;background:#fff;font:inherit;font-weight:800;cursor:pointer;color:#1d2238}
+.hrq-cnt button[aria-pressed=true]{border-color:var(--acc,#3f68e0);background:var(--acc,#3f68e0);color:#fff}
 .hrq-pill{position:fixed;right:12px;bottom:12px;z-index:8900;display:flex;flex-direction:column;align-items:stretch;gap:6px;max-width:min(260px,70vw);font-family:inherit}
 .hrq-pill>button{border:0;border-radius:999px;padding:.55em 1em;background:var(--acc,#3f68e0);color:#fff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 .hrq-mini{background:rgba(255,255,255,.96);color:#1d2238;border-radius:16px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:.9rem;text-align:left}
@@ -160,7 +163,7 @@ window.HamRQ = (() => {
 
   function lobby(g) {
     const ps = players();
-    const set = A.get();
+    const set = withCnt(A.get());
     const link = location.origin + location.pathname + "?room=" + code;
     const c = modal(`<h2>${isHost ? "방을 만들었어요" : "방에 들어왔어요"}</h2>
       <p>방 번호</p><div class="hrq-code">${code}</div>
@@ -168,22 +171,27 @@ window.HamRQ = (() => {
       <div class="hrq-chips">${ps.length ? ps.map(p => `<span class="${p.id === HamRoom.me ? "me" : ""}">${esc(p.name)}</span>`).join("") : '<span>아직 아무도 없어요</span>'}</div>
       <p><b>${ps.length}명</b> 들어왔어요</p>
       ${isHost ? `<div class="hrq-set">문제 설정: ${esc(A.describe(set))}</div>
+        ${A.counts ? `<div class="hrq-cnt">${A.counts.map(n => `<button data-c="${n}" aria-pressed="${n === set.__cnt}">${n}문제</button>`).join("")}</div>` : ""}
         <button class="hrq-go" data-a="start" ${ps.length < 1 ? "disabled" : ""}>이 설정으로 시작</button>
         <button class="hrq-sub" data-a="set">설정 바꾸기 (게임 화면에서 고른 뒤 아래 ‘대기실’ 버튼)</button>`
         : `<div class="hrq-set">방장이 시작하기를 기다리고 있어요…</div>`}
       <button class="hrq-sub" data-a="leave">방 나가기</button>`);
     c.onclick = e => {
-      const a = e.target.closest("[data-a]"); if (!a) return;
+      const a = e.target.closest("[data-a]");
+      const cb = e.target.closest("[data-c]"); if (cb) { cntSel = +cb.dataset.c; return lobby(g); }
+      if (!a) return;
       if (a.dataset.a === "start") hostStart(a);
       if (a.dataset.a === "set") { lobbyHidden = true; close(); }
       if (a.dataset.a === "leave") leave();
     };
   }
 
+  // 모둠 게임: 방에서는 각자 몇 문제를 풀지 방장이 고름
+  const withCnt = o => A.counts ? { ...o, __cnt: cntSel || A.countDefault || A.counts[1] } : o;
   async function hostStart(btn) {
     btn.disabled = true;
     const g = (data && data.g) || {};
-    const settings = A.get();
+    const settings = withCnt(A.get());
     try {
       await HamRoom.put(R("s"), null);
       await HamRoom.put(R("g"), { status: "play", round: (g.round || 0) + 1, seed: Math.floor(Math.random() * 2 ** 31), settings, desc: A.describe(settings), at: HamRoom.TS });
@@ -240,16 +248,68 @@ window.HamRQ = (() => {
     A = adapter;
     if (!window.HamRoom) return;
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
-    const host = typeof A.anchor === "string" ? document.querySelector(A.anchor) : A.anchor;
-    if (host) {
+    const hosts = typeof A.anchor === "string" ? [...document.querySelectorAll(A.anchor)] : [A.anchor];
+    for (const host of hosts) if (host) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "hrq-btn"; b.textContent = "💻 각자 컴퓨터로 같이 풀기";
-      b.onclick = () => room ? update() : entry();
+      b.onclick = () => { if (room) { lobbyHidden = false; boardOpen = true; update(); } else entry(); };
       const holder = document.createElement("div"); holder.style.textAlign = "center"; holder.appendChild(b);
       host.appendChild(holder);
     }
     if (new URLSearchParams(location.search).get("room")) setTimeout(() => entry("join"), 300);
   }
 
-  return { init, q, progress, done, get active() { return active(); }, get room() { return room; } };
+  /* ---------- 모둠 게임 공용 연결 ----------
+     setup(설정)·G(진행: G.tm 모둠, G.k 몇 번째, G.total 전체)를 쓰는 게임에 한 줄로 붙여요.
+     방에서는 각자 '혼자' 모드로, 방장이 고른 문제 수만큼 풀어요.
+     문제마다(G.k가 바뀔 때마다) 같은 씨앗으로 난수를 다시 맞춰서, 모두에게 같은 문제가 나와요. */
+  function team(c) {
+    window.__RQG = c.G; // 시험용
+    const orig = Math.random;
+    let on = false, inStart = false, lastK = null, rng = orig, t0 = 0, poll = 0;
+    const ser = o => { const r = {}; for (const k in o) if (k !== "n" && k !== "names") r[k] = o[k] instanceof Set ? { __set: [...o[k]] } : o[k]; return r; };
+    const rows = () => [...document.querySelectorAll((c.setupSel || "#setup") + " .row")].map(r => { const b = r.querySelector('[aria-pressed="true"]'); return b ? b.textContent.replace(/\s+/g, " ").trim() : null; });
+    const sc = t => +(t.score ?? t.coin ?? t.words ?? 0) || 0;
+    Math.random = () => {
+      if (!on) return orig();
+      if (!inStart) { const G = c.G(), k = G ? G.k : -1; if (k !== lastK) { lastK = k; rng = mulberry(seed * 1000003 + (k + 2) * 7919 + 13); } }
+      return rng();
+    };
+    function check() {
+      const G = c.G(); if (!on || !G || !G.tm) return;
+      const score = sc(G.tm[0]);
+      if (G.done || G.k >= G.total) { on = false; clearInterval(poll); done({ score, n: G.total, total: G.total, ms: Date.now() - t0 }); }
+      else progress({ score, n: G.k, total: G.total });
+    }
+    init({
+      game: c.game, anchor: c.anchor || "#setup", counts: c.counts || [5, 10, 15], countDefault: c.countDefault || 10,
+      get: () => ser(c.setup()),
+      apply: o => {
+        const s = c.setup();
+        for (const k in o) if (k !== "__cnt") s[k] = o[k] && o[k].__set ? new Set(o[k].__set) : o[k];
+        s.n = 1; s.names = [myName];
+        try { c.render(); } catch (e) {}
+        if (o.__cnt) s.per = o.__cnt; // 화면 그리기가 문제 수를 바꾸지 않도록 마지막에
+      },
+      start: () => {
+        on = true; inStart = true; rng = mulberry(seed * 1000003 + 7); t0 = Date.now();
+        try { c.start(); } finally { inStart = false; const G = c.G(); lastK = G ? G.k : null; }
+        clearInterval(poll); poll = setInterval(check, 400);
+      },
+      describe: o => {
+        // 게임 화면에서 고른 버튼 글자로 설정을 설명 (모둠 수·모둠마다 문제 수 줄은 빼고)
+        let d = [];
+        try {
+          const s = c.setup(), base = rows(), sn = s.n, sp = s.per;
+          try { s.n = -7; s.per = -7; c.render(); const t = rows(); d = base.filter((x, i) => x && t[i] === x); }
+          finally { s.n = sn; s.per = sp; try { c.render(); } catch (e) {} }
+        } catch (e) {}
+        if (c.extra) try { d.unshift(c.extra()); } catch (e) {}
+        if (o.__cnt) d.push(`${o.__cnt}문제`);
+        return d.join(" · ") || "방장이 고른 설정";
+      }
+    });
+  }
+
+  return { init, team, q, progress, done, get active() { return active(); }, get room() { return room; } };
 })();

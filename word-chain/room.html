@@ -242,7 +242,7 @@ function enter(room, code) {
   ROOM = room; CODE = code;
   history.replaceState(null, "", "?room=" + code);
   HamRoom.sync(room).catch(() => {});
-  if (IS_HOST) fetch("dict.txt?v=1").then(r => r.ok ? r.text() : Promise.reject()).then(t => { DICT = new Set(t.split("\n")); FIRST.forEach(w => DICT.add(w)); }).catch(() => { DICT = null; });
+  if (IS_HOST) fetch("dict.txt?v=2").then(r => r.ok ? r.text() : Promise.reject()).then(t => { DICT = new Set(t.split("\n")); FIRST.forEach(w => DICT.add(w)); }).catch(() => { DICT = null; });
   show("lobby"); $("lCode").textContent = code;
   stop = HamRoom.listen(room, d => { R = d || {}; if (IS_HOST) hostStep(); render(); }, why => { if (why === "net") say("연결이 잠깐 끊겼어요. 다시 잇는 중…", "bad"); });
 }

@@ -184,9 +184,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* 한글 분해와 두음법칙 */
-// 국어사전 명사 목록(국립국어원 한국어기초사전·표준국어대사전에서 뽑은 32,000여 개, CC BY-SA) — dict.txt
+// 국어사전 명사 목록(국립국어원 한국어기초사전·표준국어대사전 표제어 21만여 개) — dict.txt
 let DICT = null;
-fetch("dict.txt?v=1").then(r => r.ok ? r.text() : Promise.reject()).then(t => { DICT = new Set(t.split("\n")); WORDS.forEach(w => DICT.add(w)); }).catch(() => { DICT = null; });
+fetch("dict.txt?v=2").then(r => r.ok ? r.text() : Promise.reject()).then(t => { DICT = new Set(t.split("\n")); WORDS.forEach(w => DICT.add(w)); }).catch(() => { DICT = null; });
 const H = 0xAC00;
 const eun = w => ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? "은" : "는");
 const dec = ch => { const k = ch.charCodeAt(0) - H; return k < 0 || k > 11171 ? null : { i: Math.floor(k / 588), v: Math.floor(k % 588 / 28), f: k % 28 }; };
@@ -300,7 +300,8 @@ function foul() {
 
 function hint() {
   const ok = allowed(), used = new Set(S.chain.map(c => c.w));
-  const cand = (DICT ? [...DICT] : WORDS).filter(w => ok.includes(w[0]) && !used.has(w));
+  let cand = WORDS.filter(w => ok.includes(w[0]) && !used.has(w));
+  if (!cand.length && DICT) cand = [...DICT].filter(w => ok.includes(w[0]) && !used.has(w) && w.length <= 3);
   if (!cand.length) return say("힌트 낱말이 없어요. 스스로 생각해 봐요!", "");
   const w = cand[Math.floor(Math.random() * cand.length)];
   say(`힌트: ${w[0]}${"○".repeat(w.length - 1)} (${w.length}글자)`, "");

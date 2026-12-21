@@ -79,6 +79,9 @@ button:disabled{opacity:.5;cursor:default}
 .choices button.right{background:var(--ok);border-color:var(--ok);color:#fff}
 .choices button.right:disabled,.choices button.wrong:disabled{opacity:1}
 .choices button.wrong{background:var(--no);border-color:var(--no);color:#fff}
+.choices .pair{grid-column:span 2;display:flex;flex-direction:column;gap:4px;padding:6px 8px 8px;border:2px dashed #E0A34A;border-radius:16px;background:#FFF6E6}
+.choices .pair span{font:400 14px Jua,sans-serif;color:#B5701A;text-align:center}
+.choices .pair div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .choices button small{display:block;font:14px "Gowun Dodum",sans-serif;opacity:.8}
 .fb{min-height:56px;text-align:center;margin-top:12px}
 .fb h2{margin:0;font-size:28px}.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--no)}
@@ -309,7 +312,9 @@ function render() {
   } else {
     if (done) cls[ans.arr] = "right " + ARR[ans.arr].heat;
     $("dia").innerHTML = diagram({ labels: done, cls, lock: true });
-    const nameBtns = Object.entries(NAMES).map(([k, v]) => { let c = ""; if (G.pickName) { if (k === sc[2]) c = "right"; else if (k === G.pickName) c = "wrong"; } return `<button data-n="${k}" class="${c}" ${G.pickName ? "disabled" : ""}>${v.n}</button>`; }).join("");
+    const nb = k => { const v = NAMES[k]; let c = ""; if (G.pickName) { if (k === sc[2]) c = "right"; else if (k === G.pickName) c = "wrong"; } return `<button data-n="${k}" class="${c}" ${G.pickName ? "disabled" : ""}>${v.n}</button>`; };
+    // 증발·끓음은 같은 화살표(물 → 수증기)라서 한 묶음으로 나란히
+    const nameBtns = nb("melt") + nb("freeze") + `<div class="pair"><span>물 → 수증기</span><div>${nb("evap")}${nb("boil")}</div></div>` + nb("cond");
     let h = `<div class="ask">어떤 변화일까요?</div><div class="choices" id="nameCh">${nameBtns}</div>`;
     if (G.mode === 2 && G.pickName) {
       const hb = [[1, "열을 얻어요", "따뜻해지며"], [0, "열을 잃어요", "차가워지며"]].map(([v, l, s]) => { let c = ""; if (G.pickHeat != null) { if (v === ans.heat) c = "right"; else if (v === G.pickHeat) c = "wrong"; } return `<button data-h="${v}" class="${c}" ${G.pickHeat != null ? "disabled" : ""}>${l}<small>${s}</small></button>`; }).join("");

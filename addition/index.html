@@ -179,7 +179,7 @@
   </section>
 </div>
 
-<script src="../common/rank.js?v=4"></script>
+<script src="../common/rank.js?v=5"></script>
 <script>
 // ---------- 설정 ----------
 const GRADE_NAME = { "12": "1·2학년", "34": "3·4학년", "56": "5·6학년" };
@@ -544,7 +544,14 @@ $("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") $("save
 
 setupSelectors();
 refreshStart();
-if (window.HamRank && HamRank.on()) { db = HamRank.fakeDb("addition", HamRank.gradeSpec); refreshStart(); }
+if (window.HamRank && HamRank.on()) {
+  db = HamRank.fakeDb("addition", HamRank.gradeSpec); refreshStart();
+  const old = Object.entries(loadLocal()).flatMap(([k, list]) => (list || []).map(r => {
+    const e = HamRank.gradeSpec.enc("rank_" + k.replace(/-/g, "_"), r);
+    return { id: r.id, name: r.name, m: e.m, s: r.score, t: e.t };
+  }));
+  HamRank.migrate("addition", old).then(n => { if (n) db = HamRank.fakeDb("addition", HamRank.gradeSpec), Object.keys(subscribed).forEach(k => delete subscribed[k]), refreshStart(); });
+}
 else if (window.claude?.use) {
   window.claude.use("db").then(d => { if (d) { db = d; refreshStart(); } }).catch(() => {});
 }

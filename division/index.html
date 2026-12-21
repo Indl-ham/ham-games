@@ -92,7 +92,7 @@ tr.me td{background:light-dark(#fff0a8,#3a3f8a);font-weight:700}
 <div><h1>나눗셈 도전</h1><p>무제한 또는 10·15·20문제로 빠르고 정확하게! 순위표에 이름을 올려 보세요.</p></div>
 </header>
 <main id="app"></main>
-<script src="../common/rank.js?v=4"></script>
+<script src="../common/rank.js?v=5"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -206,6 +206,7 @@ function useLocal(){dbState='local';ranks=localRanks().map(clean);renderRanks()}
   loadTimer=setTimeout(()=>{if(dbState==='loading')useLocal()},10000);
   try{db=window.HamRank&&HamRank.on()?HamRank.fakeDb('division',DIV_SPEC):window.claude?.use?await window.claude.use('db'):null}catch(e){db=null}
   if(!db){clearTimeout(loadTimer);if(dbState==='loading')useLocal();return}
+  if(window.HamRank&&HamRank.on())HamRank.migrate('division',localRanks().map(r=>{const c=clean(r),e=DIV_SPEC.enc('ranks',c);return{id:c.id,name:c.name,m:e.m,s:e.s,t:e.t,ts:c.at}})).then(n=>{if(n)location.reload()});
   try{db.collection('ranks').onSnapshot(s=>{clearTimeout(loadTimer);dbState='ok';ranks=s.docs.map(d=>clean({id:d.id,...d.data()}));renderRanks()},()=>{clearTimeout(loadTimer);useLocal()})}
   catch(e){clearTimeout(loadTimer);useLocal()}
 })();

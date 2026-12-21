@@ -58,3 +58,19 @@ HamRank.gradeSpec = {
     return { name: r.name, cnt: +m.slice(p.length), score: r.score, time: r.ms == null ? Infinity : r.ms, ts: r.ts };
   },
 };
+
+// 시트 연결 전에 이 기기에만 저장된 기록을 한 번씩 시트로 올려요 (올린 기록 id는 기억해서 다시 안 올려요)
+HamRank.migrate = async function (game, recs) {
+  if (!HamRank.on()) return 0;
+  let done = {}; try { done = JSON.parse(localStorage.getItem("hamrank-up") || "{}"); } catch (e) {}
+  let n = 0;
+  for (const r of recs) {
+    if (!r || !r.id || done[game + "/" + r.id] || !(r.s > 0) || !r.m || !r.name) continue;
+    try {
+      await HamRank.add(game, r.m, { id: r.id, name: r.name, score: r.s, ms: r.t, ts: r.ts || Date.now() });
+      done[game + "/" + r.id] = 1; n++;
+      try { localStorage.setItem("hamrank-up", JSON.stringify(done)); } catch (e) {}
+    } catch (e) { break; }
+  }
+  return n;
+};

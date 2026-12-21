@@ -125,7 +125,7 @@ form small{color:var(--muted);font-size:15px}
     <div class="rank" id="rankRes"></div>
   </section>
 </main>
-<script src="../common/rank.js?v=4"></script>
+<script src="../common/rank.js?v=5"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -287,7 +287,7 @@ async function pullSheet(){
 }
 window.__GU={get S(){return S},gameOver:()=>gameOver()};
 async function connect(){
-  if(window.HamRank&&HamRank.on()){pullSheet();setInterval(()=>{if(S.screen!=='play'&&!document.hidden)pullSheet()},20000);return}
+  if(window.HamRank&&HamRank.on()){HamRank.migrate('gugudan',local.map(r=>({id:r.id,name:r.name,m:r.cnt+'-'+(r.sub?1:0),s:r.score,t:r.ms??'',ts:r.ts}))).then(n=>{if(n)pullSheet()});pullSheet();setInterval(()=>{if(S.screen!=='play'&&!document.hidden)pullSheet()},20000);return}
   try{
     db=await window.claude?.use?.('db');if(!db)return;
     db.collection('scores').onSnapshot(snap=>{

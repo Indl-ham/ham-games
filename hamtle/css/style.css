@@ -142,14 +142,37 @@ body {
   transition: left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
+/* 눈금 글자는 색 칸의 경계(20%·40%·60%·80%) 바로 아래 가운데에 놓는다 */
 .tier-labels {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  margin-top: 4px;
-  font-size: 0.68rem;
-  opacity: 0.85;
+  position: relative;
+  height: 1.5em;
+  margin: 4px 2px 0;
+  font-size: 0.72rem;
+  opacity: 0.9;
 }
-.tier-labels span { text-align: right; }
+.tier-labels span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+}
+.tier-labels span::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 2px;
+  height: 4px;
+  background: currentColor;
+  opacity: 0.6;
+}
+.tier-labels span:nth-child(1) { left: 20%; }
+.tier-labels span:nth-child(2) { left: 40%; }
+.tier-labels span:nth-child(3) { left: 60%; }
+.tier-labels span:nth-child(4) { left: 80%; }
+.tier-labels span:nth-child(5) { left: 100%; transform: translateX(-100%); }
+.tier-labels span:nth-child(5)::before { left: auto; right: 4px; }
 
 /* 맞힌 뒤 위쪽에 남는 줄 */
 .solved-bar {

@@ -75,5 +75,18 @@ window.HamRoom = (() => {
     return !!at && Date.now() - at < 12 * 3600e3;
   }
 
-  return { me, TS, get, put, patch, del, push, sync, now, listen, create, exists };
+  // 초대 링크 보내기: 폰·태블릿은 공유 창, 컴퓨터는 복사
+  async function invite(link, btn, label) {
+    const text = `${label || "게임 방"}에 들어와요! 링크를 누르고 닉네임만 넣으면 돼요.`;
+    const say = t => { if (!btn) return; const o = btn.dataset.label || (btn.dataset.label = btn.textContent); btn.textContent = t; clearTimeout(btn._t); btn._t = setTimeout(() => (btn.textContent = o), 2600); };
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        try { await navigator.share({ title: label || "게임 방", text, url: link }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+      }
+      await navigator.clipboard.writeText(link);
+      say("✅ 링크를 복사했어요! 메신저·클래스룸에 붙여 넣으세요");
+    } catch (e) { window.prompt("이 링크를 복사해서 보내 주세요", link); }
+  }
+  const inviteLink = code => location.origin + location.pathname + "?room=" + code;
+  return { me, TS, get, put, patch, del, push, sync, now, listen, create, exists, invite, inviteLink };
 })();

@@ -122,6 +122,15 @@ async function init() {
   }
   const params = readParams();
   if (await roomResume()) return;
+  // 초대 링크(?room=1234)로 왔으면 방 들어가기 창을 번호를 채워서 연다
+  const inv = params.get("room");
+  if (/^\d{4}$/.test(inv || "")) {
+    setTimeout(() => {
+      entryTab = "join"; openRoomSheet();
+      rmEl("room-code").value = inv;
+      rmEl("room-name").focus();
+    }, 0);
+  }
   if (params.has("c")) {
     // ?c=코드 : 친구 도전 링크
     const id = decodeChallenge(params.get("c"));
@@ -141,7 +150,7 @@ async function init() {
   }
 
   // 처음 들어왔을 때 한 번 게임 방법을 연다
-  if (!hasSeenHelp()) {
+  if (!hasSeenHelp() && !/^\d{4}$/.test(params.get("room") || "")) {
     markHelpSeen();
     openSheet(els.helpSheet);
   }
@@ -1009,6 +1018,7 @@ async function roomGo() {
     } else {
       const code = rmEl("room-code").value.trim();
       if (!/^\d{4}$/.test(code)) { btn.disabled = false; return rmSay("room-msg", "방 번호 4자리를 적어 주세요"); }
+      rmSay("room-msg", "방에 들어가는 중이에요…", "info");
       if (!(await HR.exists("hamtle", code))) { btn.disabled = false; return rmSay("room-msg", `${code}번 방이 없어요. 번호를 다시 확인해 주세요`); }
       const room = `hamtle-${code}`;
       const ps = (await HR.get(`rooms/${room}/p`)) || {};
@@ -1033,6 +1043,7 @@ function enterRoom(code, name) {
   document.body.classList.add("in-room");
   rmEl("rb-code").textContent = code;
   rmEl("rp-code").textContent = code;
+  rmEl("rp-link").textContent = roomLink();
   HR.sync(RM.room).catch(() => {});
   RM.stop = HR.listen(RM.room, (d) => { RM.data = d || {}; roomUpdate(); });
 }
@@ -1218,6 +1229,8 @@ rmEl("rt-join").addEventListener("click", () => { entryTab = "join"; openRoomShe
 rmEl("room-go").addEventListener("click", roomGo);
 for (const id of ["room-code", "room-name"]) rmEl(id).addEventListener("keydown", (e) => { if (e.key === "Enter") roomGo(); });
 rmEl("rp-new").addEventListener("click", roomNew);
+const roomLink = () => { const u = new URL(location.href); u.search = ""; u.hash = ""; u.searchParams.set("room", RM.code); return u.href; };
+rmEl("rp-invite").addEventListener("click", () => HR.invite(roomLink(), rmEl("rp-invite"), `햄틀 ${RM.code}번 방`));
 rmEl("rp-reveal").addEventListener("click", roomReveal);
 rmEl("rp-leave").addEventListener("click", () => { roomLeave(); openPuzzle(latestNo()); });
 

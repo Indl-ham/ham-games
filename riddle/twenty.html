@@ -111,7 +111,8 @@ input{font:inherit;font-size:20px;padding:10px 14px;border-radius:14px;border:2p
     <div class="card" style="text-align:center">
       <p class="note" style="margin:0">방 번호</p>
       <div class="code" id="code"></div>
-      <p class="note">친구들은 ‘스무고개 방 들어가기’를 누르고 이 번호를 넣어요.</p>
+      <p class="note">친구들은 아래 링크로 바로 들어오거나, ‘스무고개 방 들어가기’를 누르고 이 번호를 넣어요.</p>
+      <div class="row" style="justify-content:center;margin:4px 0 10px"><button type="button" class="main" id="invBtn">🔗 초대 링크 보내기</button></div>
       <div class="people" id="people"></div>
       <p id="pCount" class="jua" style="font-size:20px;margin:4px 0 0"></p>
     </div>
@@ -156,7 +157,7 @@ input{font:inherit;font-size:20px;padding:10px 14px;border-radius:14px;border:2p
     </div>
   </section>
 </main>
-<script src="../common/room.js?v=1"></script>
+<script src="../common/room.js?v=2"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -309,6 +310,7 @@ $("log").onclick = e => {
   HamRoom.patch(`rooms/${ROOM}/ev/${b.dataset.id}`, { ans: b.dataset.a }).catch(() => {});
 };
 $("peekBtn").onclick = () => { hidePeek = !hidePeek; render(); };
+$("invBtn").onclick = () => HamRoom.invite(HamRoom.inviteLink(CODE), $("invBtn"), `스무고개 ${CODE}번 방`);
 $("revealBtn").onclick = () => { if (confirm("정답을 공개하고 이번 문제를 끝낼까요?")) HamRoom.patch(`rooms/${ROOM}/g`, { status: "end", reveal: lastSecret || "" }).catch(() => {}); };
 $("againBtn").onclick = () => HamRoom.patch(`rooms/${ROOM}/g`, { status: "lobby" }).catch(() => {});
 

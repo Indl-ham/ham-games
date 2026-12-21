@@ -559,3 +559,5 @@ body {
 @media (prefers-reduced-motion: reduce) { .room-panel { transition: none; } }
 .row.has-who .rank { white-space: nowrap; }
 .row.has-who .who { max-width: 5.5em; }
+.rp-invite { margin: 10px 0 2px; }
+.rp-link { margin: 0 0 6px; font-size: .72rem; color: var(--muted); word-break: break-all; }

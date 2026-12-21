@@ -65,6 +65,7 @@ window.HamRQ = (() => {
 .hrq-mini div.me{font-weight:900;color:var(--acc,#3f68e0)}
 .hrq-big .hrq-card{width:min(880px,100%);font-size:1.25rem}.hrq-big .hrq-card h2{font-size:1.8rem}.hrq-big .hrq-rank li{padding:.75em 1em}.hrq-big .hrq-rank em{font-size:1.05rem}.hrq-big .hrq-code{font-size:5rem}
 @media (max-width:520px){.hrq-code{font-size:2.6rem}}
+.hrq-inv{font:inherit;font-weight:800;padding:.6em 1.2em;border-radius:999px;border:0;background:var(--acc,#3f68e0);color:#fff;cursor:pointer;margin:.2em 0}.hrq-inv:hover{filter:brightness(1.08)}.hrq-link{font-size:.78rem;color:#777;word-break:break-all;margin:.3em 0 .6em}
 `;
   let wrap = null, pill = null;
   function modal(html) {
@@ -169,7 +170,8 @@ window.HamRQ = (() => {
     const link = location.origin + location.pathname + "?room=" + code;
     const c = modal(`<h2>${isHost ? "방을 만들었어요" : "방에 들어왔어요"}</h2>
       <p>방 번호</p><div class="hrq-code">${code}</div>
-      <p class="hrq-hint">친구들은 같은 게임에서 ‘방 들어가기’를 누르고 이 번호를 넣어요.<br>${esc(link)}</p>
+      <p class="hrq-hint">친구들은 아래 링크로 바로 들어오거나, 같은 게임에서 ‘방 들어가기’를 누르고 이 번호를 넣어요.</p>
+      <button class="hrq-inv" data-inv>🔗 초대 링크 보내기</button><p class="hrq-link">${esc(link)}</p>
       <div class="hrq-chips">${ps.length ? ps.map(p => `<span class="${p.id === HamRoom.me ? "me" : ""}">${esc(p.name)}</span>`).join("") : '<span>아직 아무도 없어요</span>'}</div>
       <p><b>${ps.length}명</b> 들어왔어요</p>
       ${isHost ? `<div class="hrq-set">문제 설정: ${esc(A.describe(set))}</div>
@@ -179,6 +181,8 @@ window.HamRQ = (() => {
         : `<div class="hrq-set">방장이 시작하기를 기다리고 있어요…</div>`}
       <button class="hrq-sub" data-a="leave">방 나가기</button>`);
     c.onclick = e => {
+      const inv = e.target.closest("[data-inv]");
+      if (inv) return HamRoom.invite(link, inv, `${document.title.split(/[·|]/)[0].trim()} ${code}번 방`);
       const a = e.target.closest("[data-a]");
       const cb = e.target.closest("[data-c]"); if (cb) { cntSel = +cb.dataset.c; return lobby(g); }
       if (!a) return;

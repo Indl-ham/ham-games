@@ -92,6 +92,7 @@ tr.me td{background:light-dark(#fff0a8,#3a3f8a);font-weight:700}
 <div><h1>나눗셈 도전</h1><p>무제한 또는 10·15·20문제로 빠르고 정확하게! 순위표에 이름을 올려 보세요.</p></div>
 </header>
 <main id="app"></main>
+<script src="../common/rank.js?v=4"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -193,6 +194,9 @@ function newRound(){
 const tfmt=ms=>{const s=ms/1000,m=Math.floor(s/60);return m?`${m}분 ${(s-m*60).toFixed(1)}초`:`${s.toFixed(1)}초`};
 
 /* ---------- ranking store ---------- */
+// 구글 시트 모드키: 학년-난이도-형식-문제수 (예: 34-0-mc-10)
+const DIV_SPEC={enc:(c,d)=>({m:`${d.band}-${d.lvl}-${d.mode}-${d.cnt}`,s:d.correct,t:Math.round(d.ms)}),
+  dec:(c,m,r)=>{const a=m.split('-');if(a.length!==4)return null;return{name:r.name,band:a[0],lvl:+a[1],mode:a[2],cnt:+a[3],correct:r.score,ms:r.ms??0,at:r.ts}}};
 let db=null,ranks=[],dbState='loading',loadTimer;
 // 예전 기록(문제 수 없음)은 모두 10문제였음
 const clean=r=>({id:String(r.id||''),name:String(r.name||'').slice(0,12),band:String(r.band),lvl:+r.lvl,mode:String(r.mode),cnt:r.cnt==null?10:CNTS.includes(+r.cnt)?+r.cnt:10,correct:+r.correct||0,ms:+r.ms||0,at:+r.at||0});
@@ -200,11 +204,12 @@ function localRanks(){try{return JSON.parse(localStorage.getItem('div-ranks')||'
 function useLocal(){dbState='local';ranks=localRanks().map(clean);renderRanks()}
 (async()=>{
   loadTimer=setTimeout(()=>{if(dbState==='loading')useLocal()},10000);
-  try{db=window.claude?.use?await window.claude.use('db'):null}catch(e){db=null}
+  try{db=window.HamRank&&HamRank.on()?HamRank.fakeDb('division',DIV_SPEC):window.claude?.use?await window.claude.use('db'):null}catch(e){db=null}
   if(!db){clearTimeout(loadTimer);if(dbState==='loading')useLocal();return}
   try{db.collection('ranks').onSnapshot(s=>{clearTimeout(loadTimer);dbState='ok';ranks=s.docs.map(d=>clean({id:d.id,...d.data()}));renderRanks()},()=>{clearTimeout(loadTimer);useLocal()})}
   catch(e){clearTimeout(loadTimer);useLocal()}
 })();
+window.__DIV={get S(){return S},saveRank:n=>saveRank(n),sorted:()=>sorted(),get st(){return dbState}};
 async function saveRank(name){
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const rec={name,band:S.band,lvl:S.lvl,mode:S.mode,cnt:S.cnt,correct:S.res.filter(r=>r.ok).length,ms:S.t1-S.t0,at:Date.now()};

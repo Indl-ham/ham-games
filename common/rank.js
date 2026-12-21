@@ -1,6 +1,6 @@
 // 모두가 같이 보는 랭킹: 선생님 구글 시트(Apps Script 웹 앱)에 기록을 모아요.
 // 주소는 아래 RANK_URL 한 곳만 바꾸면 모든 게임에 적용돼요. 비어 있으면 이 기기 기록만 보여요.
-window.RANK_URL = window.RANK_URL || "https://script.google.com/macros/s/AKfycbzex7Tn-Tka8mVc4DX10-mcq6oBIpDd_iTon0RopypEOFIqNRUi9zlZ0ndemxtPkqdPKQ/exec";
+window.RANK_URL = window.RANK_URL || "https://script.google.com/macros/s/AKfycbxUdHqy1bNGY6l1x4IiHZuPUWKS6DxjzzmzBUSwxR2J6yFna_SkCKWQM_WVd4qcKYsd/exec";
 window.HamRank = {
   on: () => !!window.RANK_URL,
   async call(p) {

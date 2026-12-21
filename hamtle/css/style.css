@@ -348,7 +348,7 @@ body {
 }
 
 /* 의미 지도(왼쪽) + 추측 목록(오른쪽) */
-.board { display: grid; grid-template-columns: minmax(0, 1fr) 7.6rem; gap: 10px; align-items: start; }
+.board { display: grid; grid-template-columns: minmax(0, 17rem) minmax(7.6rem, 1fr); gap: 10px; align-items: start; }
 .map-wrap { position: relative; aspect-ratio: 1; border-radius: 16px; background: var(--surface); }
 .map { display: block; width: 100%; height: 100%; }
 .map .zone { fill: var(--tier); stroke: var(--tier); stroke-width: 0.5; }
@@ -528,7 +528,7 @@ body {
 .room-word { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
 .row.has-who { grid-template-columns: 8px minmax(0, 1fr) auto; grid-template-areas: "dot word rank" ". who who"; row-gap: 0; }
 .row.has-who .dot { grid-area: dot; } .row.has-who .word { grid-area: word; font-size: .9rem; } .row.has-who .rank { grid-area: rank; } .row.has-who .who { grid-area: who; }
-body.in-room .board { grid-template-columns: minmax(0, 1fr) 10.5rem; }
+
 .row .who { font-size: .72rem; font-weight: 700; color: var(--accent); max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .who.mine { color: var(--muted); }
 

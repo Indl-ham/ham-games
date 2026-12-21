@@ -143,6 +143,8 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=4"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -271,6 +273,8 @@ function boot(d) {
   if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); maybeAI(); } else show("setup");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+// 방 모드: 방에서는 각자 혼자 모드로 (각자 컴퓨터와 겨룬 점수)
+if (window.HamRQ) HamRQ.team({ game: "candy-jar", setup: () => setup, render: renderSetup, start: startGame, G: () => G, counts: false, key: G => G.round, prog: G => ({ n: G.round, total: G.rounds, done: !!G.done }), metric: G => ({ score: G.tm[0].score, label: `${G.tm[0].score}점 (컴퓨터 ${G.tm[1] ? G.tm[1].score : 0}점)` }) });
 }
 </script>
 <script src="../common/ux.js"></script>

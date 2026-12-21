@@ -192,6 +192,8 @@ button:disabled{opacity:.35;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=4"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -498,7 +500,7 @@ function tryLock() {
   }
 }
 function finish(win) {
-  clearTimeout(timer); G.done = true;
+  clearTimeout(timer); G.done = true; G.win = !!win;
   const used = G.total - left();
   $("endIcon").textContent = win ? "🗝️" : "⌛";
   $("endTitle").textContent = win ? "탈출 성공!" : "시간이 다 됐어요";
@@ -536,6 +538,8 @@ function boot(d) {
   if (d && d.G && !d.G.done) { G = d.G; G.endAt = Date.now() + d.G.remain * 1000; show("play"); render(); tick(); } else show("setup");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+// 방 모드: 방에서는 각자 혼자 모드로 (같은 방과 문제, 연 자물쇠 수와 시간)
+if (window.HamRQ) HamRQ.team({ game: "escape", setup: () => setup, render: renderSetup, start: startGame, G: () => G, counts: false, key: G => G.room, prog: G => ({ n: G.room, total: ROOMS.length, done: !!G.done }), metric: G => { const n = G.win ? ROOMS.length : G.room; return { score: n, label: `자물쇠 ${n}개${G.win ? " · 탈출!" : ""}` }; } });
 }
 </script>
 <script src="../common/ux.js"></script>

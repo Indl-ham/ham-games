@@ -140,6 +140,8 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </section>
 </main>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=4"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -380,6 +382,8 @@ function boot(d) {
   if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+// 방 모드: 방에서는 각자 혼자 모드로 (같은 리듬 문제)
+if (window.HamRQ) HamRQ.team({ game: "rhythm", setup: () => setup, render: renderSetup, start: startGame, G: () => G });
 }
 </script>
 <script src="../common/ux.js"></script>

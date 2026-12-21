@@ -171,6 +171,8 @@ button:disabled{opacity:.4;cursor:default}
     <div class="qres"><b id="qmsg"></b><button class="main" id="qnext" hidden>계속</button></div>
   </div>
 </div>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=4"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -579,6 +581,8 @@ function boot(d) {
   if (d && d.G && !d.G.done) { G = d.G; G.used = new Set(G.used); show("play"); render(); } else show("setup");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+// 방 모드: 방에서는 각자 혼자 모드로 (같은 섬 지도에서 각자 땅 넓히기)
+if (window.HamRQ) HamRQ.team({ game: "territory", desc: o => `${LV[o.lv]} · 땅 ${o.rounds}번 고르기 · ${o.sec ? `문제마다 ${o.sec}초` : "시간 제한 없음"}`, setup: () => setup, render: renderSetup, start: startGame, G: () => G, counts: false, key: G => G.turn, prog: G => ({ n: G.turn, total: G.total, done: !!G.done }), metric: G => { const t = scoreOf(0).total; return { score: t, label: `땅 ${t}점` }; } });
 }
 </script>
 <script src="../common/feedback.js?v=2" data-watch="#qmsg"></script>

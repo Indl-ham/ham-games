@@ -111,6 +111,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:
     </div>
   </section>
 </main>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=4"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -173,7 +175,7 @@ function flip(i) {
       tone(660); setTimeout(() => tone(880), 90);
       if (Object.keys(G.by).length === G.pairs) { render(); return setTimeout(finish, 900); }
     } else {
-      G.msg = "짝이 아니에요…"; lock = true;
+      G.msg = "짝이 아니에요…"; lock = true; G.miss = (G.miss || 0) + 1;
       setTimeout(() => { G.open = []; G.turn = (G.turn + 1) % G.tm.length; G.msg = ""; lock = false; render(); }, 1400);
     }
   }
@@ -211,6 +213,8 @@ function boot(d) {
   if (d && d.G && !d.G.done) { G = d.G; show("play"); render(); } else show("setup");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+// 방 모드: 방에서는 각자 혼자 모드로 (같은 카드 배치, 틀린 횟수가 적을수록 위)
+if (window.HamRQ) HamRQ.team({ game: "memory", setup: () => setup, render: renderSetup, start: startGame, G: () => G, counts: false, prog: G => ({ n: Object.keys(G.by).length, total: G.pairs, done: !!G.done }), metric: G => ({ score: G.pairs * 1000 - (G.miss || 0), label: `짝 ${Object.keys(G.by).length}개 · 틀림 ${G.miss || 0}번` }) });
 }
 </script>
 <script src="../common/ux.js"></script>

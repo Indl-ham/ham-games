@@ -205,7 +205,7 @@ window.HamRQ = (() => {
     const c = modal(`${myName ? '<button class="hrq-x" aria-label="닫기">✕</button>' : ""}
       <h2>🏁 ${code}번 방 순위</h2>
       <p class="hrq-hint">${esc(g.desc || "")}</p>
-      <ol class="hrq-rank">${st.map((p, i) => `<li class="${p.id === HamRoom.me ? "me" : ""}"><b class="n">${i + 1}</b><span><b>${esc(p.name)}</b></span><em>${p.score}점 · ${p.done ? sec(p.ms) : `푸는 중 ${p.n}${p.total ? "/" + p.total : ""}`}</em></li>`).join("") || "<li>아직 아무도 없어요</li>"}</ol>
+      <ol class="hrq-rank">${st.map((p, i) => `<li class="${p.id === HamRoom.me ? "me" : ""}"><b class="n">${i + 1}</b><span><b>${esc(p.name)}</b></span><em>${p.label ? esc(p.label) : p.score + "점"} · ${p.done ? sec(p.ms) : `푸는 중 ${p.n}${p.total ? "/" + p.total : ""}`}</em></li>`).join("") || "<li>아직 아무도 없어요</li>"}</ol>
       <p><b>${left ? `${left}명이 아직 풀고 있어요` : "모두 다 풀었어요!"}</b></p>
       ${isHost ? `<button class="hrq-go" data-a="again">대기실로 (다시 하기)</button>` : ""}
       <button class="hrq-sub" data-a="leave">방 나가기</button>`);
@@ -226,7 +226,7 @@ window.HamRQ = (() => {
     let mini = "";
     if (g.status === "play" && playing && !finished) {
       const st = standings().slice(0, 5);
-      mini = `<div class="hrq-mini">${st.map((p, i) => `<div class="${p.id === HamRoom.me ? "me" : ""}"><span>${i + 1}. ${esc(p.name)}</span><span>${p.score}점</span></div>`).join("")}</div>`;
+      mini = `<div class="hrq-mini">${st.map((p, i) => `<div class="${p.id === HamRoom.me ? "me" : ""}"><span>${i + 1}. ${esc(p.name)}</span><span>${p.label ? esc(p.label) : p.score + "점"}</span></div>`).join("")}</div>`;
     }
     pill.innerHTML = mini + `<button>🏁 ${code}번 방 · ${g.status === "lobby" ? "대기실" : "순위 보기"}</button>`;
   }
@@ -278,42 +278,48 @@ window.HamRQ = (() => {
     const ser = o => { const r = {}; for (const k in o) if (k !== "n" && k !== "names") r[k] = o[k] instanceof Set ? { __set: [...o[k]] } : o[k]; return r; };
     const rows = () => [...document.querySelectorAll((c.setupSel || "#setup") + " .row")].map(r => { const b = r.querySelector('[aria-pressed="true"]'); return b ? b.textContent.replace(/\s+/g, " ").trim() : null; });
     const sc = t => +(t.score ?? t.coin ?? t.words ?? 0) || 0;
+    // 게임마다 바꿀 수 있는 것: key(G) 문제 번호, prog(G) {n,total,done}, metric(G) {score,label}
+    const keyOf = G => c.key ? c.key(G) : G.k;
+    const prog = G => c.prog ? c.prog(G) : { n: G.k, total: G.total, done: G.done || G.k >= G.total };
+    const metric = G => c.metric ? c.metric(G) : { score: sc(G.tm[0]) };
     Math.random = () => {
       if (!on) return orig();
-      if (!inStart) { const G = c.G(), k = G ? G.k : -1; if (k !== lastK) { lastK = k; rng = mulberry(seed * 1000003 + (k + 2) * 7919 + 13); } }
+      if (!inStart) { const G = c.G(), k = G ? keyOf(G) : -1; if (k !== lastK) { lastK = k; rng = mulberry(seed * 1000003 + (k + 2) * 7919 + 13); } }
       return rng();
     };
     function check() {
-      const G = c.G(); if (!on || !G || !G.tm) return;
-      const score = sc(G.tm[0]);
-      if (G.done || G.k >= G.total) { on = false; clearInterval(poll); done({ score, n: G.total, total: G.total, ms: Date.now() - t0 }); }
-      else progress({ score, n: G.k, total: G.total });
+      const G = c.G(); if (!on || !G) return;
+      let p, m; try { p = prog(G); m = metric(G); } catch (e) { return; }
+      const o = { score: m.score, label: m.label || "", n: p.n, total: p.total };
+      if (p.done) { on = false; clearInterval(poll); done({ ...o, n: p.total, ms: c.ms ? c.ms(G) : Date.now() - t0 }); }
+      else progress(o);
     }
     init({
-      game: c.game, anchor: c.anchor || "#setup", counts: c.counts || [5, 10, 15], countDefault: c.countDefault || 10,
+      game: c.game, anchor: c.anchor || "#setup", counts: c.counts === false ? null : c.counts || [5, 10, 15], countDefault: c.countDefault || 10,
       get: () => ser(c.setup()),
       apply: o => {
         const s = c.setup();
         for (const k in o) if (k !== "__cnt") s[k] = o[k] && o[k].__set ? new Set(o[k].__set) : o[k];
         s.n = 1; s.names = [myName];
         try { c.render(); } catch (e) {}
-        if (o.__cnt) s.per = o.__cnt; // 화면 그리기가 문제 수를 바꾸지 않도록 마지막에
+        if (o.__cnt) s[c.cntKey || "per"] = o.__cnt; // 화면 그리기가 문제 수를 바꾸지 않도록 마지막에
       },
       start: () => {
         on = true; inStart = true; rng = mulberry(seed * 1000003 + 7); t0 = Date.now();
-        try { c.start(); } finally { inStart = false; const G = c.G(); lastK = G ? G.k : null; }
+        try { c.start(); } finally { inStart = false; const G = c.G(); lastK = G ? keyOf(G) : null; }
         clearInterval(poll); poll = setInterval(check, 400);
       },
       describe: o => {
         // 게임 화면에서 고른 버튼 글자로 설정을 설명 (모둠 수·모둠마다 문제 수 줄은 빼고)
         let d = [];
         try {
-          const s = c.setup(), base = rows(), sn = s.n, sp = s.per;
-          try { s.n = -7; s.per = -7; c.render(); const t = rows(); d = base.filter((x, i) => x && t[i] === x); }
-          finally { s.n = sn; s.per = sp; try { c.render(); } catch (e) {} }
+          const s = c.setup(), base = rows(), ck = c.cntKey || "per", sn = s.n, sp = s[ck];
+          try { s.n = -7; if (c.counts !== false) s[ck] = -7; c.render(); const t = rows(); d = base.filter((x, i) => x && t[i] === x); }
+          finally { s.n = sn; s[ck] = sp; try { c.render(); } catch (e) {} }
         } catch (e) {}
+        if (c.desc) try { d = [c.desc(o)]; } catch (e) {} // 게임이 직접 설명을 정할 때
         if (c.extra) try { d.unshift(c.extra()); } catch (e) {}
-        if (o.__cnt) d.push(`${o.__cnt}문제`);
+        if (o.__cnt) d.push(`${o.__cnt}${c.cntUnit || "문제"}`);
         return d.join(" · ") || "방장이 고른 설정";
       }
     });

@@ -93,6 +93,13 @@ form button{font-size:22px}
 #twMsg{min-height:30px;text-align:center;font-size:20px;margin-top:12px;font-family:Jua,sans-serif}
 #twMsg.ok{color:var(--ok)}#twMsg.bad{color:var(--bad)}
 .why{display:block;font-family:"Gowun Dodum",sans-serif;font-size:16px;color:var(--muted);margin-top:4px}
+.twf{margin:14px 0 4px}
+.twf input{font-size:22px}
+.tw-room{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:2px dashed var(--line)}
+.tw-room a{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--band);color:var(--band);text-decoration:none;font-family:Jua,sans-serif;font-size:18px;background:var(--panel)}
+.tw-room a:hover{background:var(--band);color:#fff}
+.tw-room p{width:100%;text-align:center;margin:0 0 4px;color:var(--muted);font-size:15px}
+.hrq-btn,.hrq-wrap,.hrq-pill{--acc:#5b3fd1}
 .help{margin-top:16px;color:var(--muted);font-size:15px;text-align:center}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
 .back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
@@ -139,13 +146,24 @@ form button{font-size:22px}
     <h3>물어볼 질문</h3>
     <div class="qs" id="twQs"></div>
     <div id="twLog" class="tlog"></div>
-    <h3>정답 카드 <small>(답과 맞지 않는 카드는 흐려져요)</small></h3>
+    <h3>정답 적기 <small>(틀리면 한 고개가 지나가요)</small></h3>
+    <form id="twForm" class="twf" autocomplete="off">
+      <input id="twAns" aria-label="스무고개 정답 입력" placeholder="정답을 적어 보세요" maxlength="12">
+      <button class="main">맞히기</button>
+    </form>
+    <h3>정답 카드 <small>(답과 맞지 않는 카드는 흐려져요. 눌러서 맞혀도 돼요)</small></h3>
     <div class="cands" id="twCands"></div>
     <div id="twMsg" role="status"></div>
     <div class="after" id="twAfter"></div>
+    <div class="tw-room">
+      <p>친구들과 함께: 출제자가 정답을 정하면 친구들이 직접 질문을 적고, 출제자가 ‘예·아니요’로 대답해요.</p>
+      <a href="twenty.html">🏠 스무고개 방 만들기</a><a href="twenty.html?join=1">🚪 스무고개 방 들어가기</a>
+    </div>
   </section>
   <p class="help" id="help"></p>
 </main>
+<script src="../common/room.js?v=1"></script>
+<script src="../common/roomquiz.js?v=3"></script>
 <script>
 {
 /* 문제: [수수께끼, 정답, 다른 정답...] */
@@ -845,7 +863,7 @@ function render() {
   if (f.q == null) nextFree();
   const it = item(), ans = it.ans[0], r = rec();
   $("freeStats").innerHTML = `<span>맞힌 문제 ${f.solved}</span><span>점수 ${f.score}</span><span>연속 정답 ${f.streak}</span><span>최고 연속 ${f.best}</span>`;
-  $("num").textContent = m === "rid" ? "수수께끼" : "넌센스 퀴즈";
+  $("num").textContent = (m === "rid" ? "수수께끼" : "넌센스 퀴즈") + (rqOn() ? ` · 방 ${Math.min(RQ.cnt, RQ.n + (r.state ? 0 : 1))} / ${RQ.cnt}번` : "");
   $("qText").textContent = it.q;
   const done = !!r.state, chars = [...ans];
   const show = done ? chars : r.cho ? cho(ans) : r.len ? chars.map(() => "") : null;
@@ -857,8 +875,8 @@ function render() {
   if (done) say(r.state === "ok" ? `정답! ${esc(r.got || ans)} (${points(r)}점)${why}${more}` : `정답은 ‘${esc(ans)}’${ida(ans)}어요.${why}${more}`, r.state === "ok" ? "ok" : "bad");
   else if (!$("msg").dataset.keep) say(r.len || r.cho ? "힌트를 보고 생각해 봐요." : "");
   delete $("msg").dataset.keep;
-  $("after").innerHTML = done ? `<button class="main" id="goNext">다음 문제 →</button>` : "";
-  if (done) $("goNext").onclick = () => { nextFree(); render(); $("ans").focus(); };
+  $("after").innerHTML = done && !(RQ && RQ.end) ? `<button class="main" id="goNext">다음 문제 →</button>` : "";
+  if (done && $("goNext")) $("goNext").onclick = () => { nextFree(); render(); $("ans").focus(); };
 }
 
 function check() {
@@ -872,6 +890,7 @@ function check() {
     r.state = "ok"; r.got = hit;
     const f = F(); f.solved++; f.streak++; f.best = Math.max(f.best, f.streak); f.score += points(r);
     $("ans").value = "";
+    rqTick();
   } else {
     const card = $("card");
     card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
@@ -898,27 +917,58 @@ function renderTw() {
   $("twCands").innerHTML = TA.map(([n, e], i) => `<button data-i="${i}" class="${done && i === t.a ? "hit" : t.wrong.includes(i) ? "wrong" : !fits(i) ? "out" : ""}" ${done || t.wrong.includes(i) ? "disabled" : ""} aria-label="${n}"><b>${e}</b>${n}</button>`).join("");
   $("twMsg").className = t.state === "ok" ? "ok" : t.state ? "bad" : t.flash ? "bad" : "";
   $("twMsg").textContent = t.state === "ok" ? `정답! ‘${TA[t.a][0]}’ — ${left}고개 남기고 맞혔어요!` : t.state === "lose" ? `스무 고개가 끝났어요. 정답은 ‘${TA[t.a][0]}’${ida(TA[t.a][0])}어요.` : t.flash || "";
+  $("twAns").disabled = done; $("twForm").querySelector("button").disabled = done;
   $("twAfter").innerHTML = done ? `<button class="main" id="twNext">새 문제 →</button>` : `<button id="twGive">정답 보기</button>`;
   if (done) $("twNext").onclick = () => { newTw(); render(); };
   else $("twGive").onclick = () => { t.state = "lose"; t.flash = ""; render(); };
 }
 function twSpend() { const t = st.tw; t.used++; if (t.used >= 20 && !t.state) t.state = "lose"; }
 $("twQs").onclick = e => { const b = e.target.closest("button"); const t = st.tw; if (!b || t.state || t.asked.includes(b.dataset.k)) return; t.asked.push(b.dataset.k); t.flash = ""; twSpend(); render(); };
-$("twCands").onclick = e => {
-  const b = e.target.closest("button"); const t = st.tw; if (!b || t.state) return; const i = +b.dataset.i;
+// 맞히기: 카드 번호(i) 또는 적은 글자(w)
+function twGuess(i, w) {
+  const t = st.tw; if (t.state) return;
   twSpend();
-  if (i === t.a) { t.state = "ok"; st.twStat.win++; st.twStat.best = Math.max(st.twStat.best, 20 - t.used); }
-  else if (!t.state) { t.wrong.push(i); t.flash = `‘${TA[i][0]}’${eun(TA[i][0])} 아니에요!`; }
+  if (i === t.a) { t.state = "ok"; t.flash = ""; st.twStat.win++; st.twStat.best = Math.max(st.twStat.best, 20 - t.used); }
+  else if (!t.state) { if (i >= 0) t.wrong.push(i); const n = i >= 0 ? TA[i][0] : w; t.flash = `‘${n}’${eun(n)} 아니에요!`; }
   render();
-};
+}
+$("twCands").onclick = e => { const b = e.target.closest("button"); if (!b || st.tw.state) return; twGuess(+b.dataset.i); };
+$("twForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = norm($("twAns").value); if (!v || st.tw.state) return;
+  $("twAns").value = "";
+  twGuess(TA.findIndex(x => norm(x[0]) === v), v);
+});
 $("form").addEventListener("submit", e => { e.preventDefault(); check(); });
 $("ans").addEventListener("keydown", e => { if (e.key === "Enter" && e.isComposing) e.preventDefault(); });
 $("hLen").onclick = () => { rec().len = true; render(); };
 $("hCho").onclick = () => { const r = rec(); r.cho = true; r.len = true; render(); };
-$("giveUp").onclick = () => { rec().state = "gave"; F().streak = 0; render(); };
-$("tabRid").onclick = () => { st.mode = "rid"; render(); };
-$("tabNon").onclick = () => { st.mode = "non"; render(); };
-$("tabTw").onclick = () => { st.mode = "tw"; render(); };
+$("giveUp").onclick = () => { rec().state = "gave"; F().streak = 0; rqTick(); render(); };
+// 방에서 푸는 동안에는 탭을 바꾸지 않아요
+const tab = m => () => { if (rqOn()) return; if (RQ) RQ.end = false; st.mode = m; render(); };
+$("tabRid").onclick = tab("rid");
+$("tabNon").onclick = tab("non");
+$("tabTw").onclick = tab("tw");
+
+/* 방 모드 (수수께끼·넌센스): 모두 같은 문제를 같은 순서로, 방장이 고른 개수만큼 풀고 점수로 순위 */
+let RQ = null; // { cnt, n, t0, end }
+function rqOn() { return !!(RQ && window.HamRQ && HamRQ.active); }
+function rqTick() {
+  if (!rqOn()) return;
+  const f = F(); RQ.n++;
+  const o = { score: f.score, n: RQ.n, total: RQ.cnt };
+  if (RQ.n >= RQ.cnt) { RQ.end = true; HamRQ.done({ ...o, ms: Date.now() - RQ.t0 }); } else HamRQ.progress(o);
+}
+if (window.HamRQ) HamRQ.init({ game: "riddle", anchor: "#card", counts: [5, 10, 15], countDefault: 10,
+  get: () => ({ mode: st.mode === "non" ? "non" : "rid" }),
+  apply: o => { st.mode = o.mode === "non" ? "non" : "rid"; RQ = { cnt: +o.__cnt || 10, n: 0, t0: 0, end: false }; },
+  start: () => {
+    Object.assign(F(), mk());
+    HamRQ.q(0, () => nextFree()); // 같은 순서의 문제 목록
+    RQ.n = 0; RQ.end = false; RQ.t0 = Date.now(); $("ans").value = ""; $("msg").textContent = "";
+    render(); $("ans").focus();
+  },
+  describe: o => `${o.mode === "non" ? "넌센스" : "수수께끼"} · ${o.__cnt}문제` });
 window.__RID = { get st() { return st; }, TA, TQ, TY, N, R };
 
 window.claude?.hot?.snapshot?.(() => st);

@@ -11,7 +11,8 @@
 - 단어 사슬 배틀: `word-chain/room.html` (차례대로 이어 말하기)
 - 구구단·더하기·빼기·사칙연산·나눗셈: `common/roomquiz.js` — 모두 같은 문제를 같은 순서로 풀고, 점수와 걸린 시간으로 실시간 순위를 겨룹니다. 방장이 닉네임을 비우면 선생님 화면(순위만 크게)이 됩니다.
 - 모둠 문제 게임 32종(맞춤법·속담·문장 부호·시계·달력·지도·태양계 등): `HamRQ.team` 한 줄로 연결. 방에서는 각자 '혼자' 모드로, 방장이 고른 문제 수(5·10·15)만큼 같은 문제를 풉니다. 문제마다 같은 씨앗으로 난수를 다시 맞춰서, 답을 다르게 골라도 다음 문제가 같습니다.
-- 땅따먹기·넓이 땅따먹기 농장·수수께끼처럼 한 화면을 같이 쓰는 게임은 방 모드가 없습니다.
+- 수수께끼·넌센스: 같은 문제를 각자 풀고 점수로 순위. 스무고개 방(`riddle/twenty.html`): 출제자가 비밀 정답을 정하면(해시로만 저장) 참가자가 질문을 적고 출제자가 예·아니요로 대답, 정답 칸에 적어 맞힙니다.
+- 땅따먹기·넓이 땅따먹기 농장처럼 한 화면을 같이 쓰는 게임은 방 모드가 없습니다.
 
 ## 사용한 자료와 출처
 - 글꼴: Jua, Gowun Dodum, Gaegu, Yeon Sung, Poor Story, Gamja Flower, Song Myung, Gowun Batang, Fredoka, Hi Melody, Nanum Pen Script, Dongle, Single Day, East Sea Dokdo, Do Hyeon, Hahmlet, Gugi, Sunflower — Google Fonts, SIL Open Font License 1.1

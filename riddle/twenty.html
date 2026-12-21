@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스무고개 방</title>
+<meta name="claude:search" content="여럿이 각자 컴퓨터로 함께 하는 스무고개입니다. 출제자가 비밀 정답을 정하면, 참가자들이 예·아니요로 답할 수 있는 질문을 직접 적고 출제자가 대답합니다. 정답 칸에 답을 적어 스무 고개 안에 맞히면 이겨요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f3efff,#17132b);
+  --band:#5b3fd1;
+  --panel:light-dark(#ffffff,#241e42);
+  --soft:light-dark(#f1ecff,#2d2650);
+  --ink:light-dark(#241a4d,#f2eeff);
+  --muted:light-dark(#685f8c,#b8afd9);
+  --line:light-dark(#ded5ff,#3d3566);
+  --acc:#ffcc2e;
+  --ok:light-dark(#178a4c,#6fe0a0);
+  --bad:light-dark(#d33b30,#ff8a80);
+  --mid:light-dark(#8a6d00,#ffd96a);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,button,.jua{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
+[hidden]{display:none!important}
+.band{background:var(--band);color:#fff;padding:72px 16px 64px}
+.band .in{max-width:900px;margin:0 auto}
+.band h1{margin:0;font-size:clamp(32px,6vw,46px);line-height:1.05}
+.band p{margin:6px 0 0;color:#e6deff}
+main{max-width:900px;margin:-48px auto 0;padding:0 16px 56px}
+.back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);color:var(--ink);border:2px solid var(--line);text-decoration:none;font-family:Jua,sans-serif;font-size:17px;box-shadow:0 4px 14px rgb(40 20 120 / .15)}
+.card{background:var(--panel);border-radius:26px;padding:22px;border:2px solid var(--line);box-shadow:0 10px 30px rgb(40 20 120 / .12);margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:26px}
+button{font-size:18px;min-height:46px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--band)}
+button.main{background:var(--band);border-color:var(--band);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:inherit;font-size:20px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--soft);color:var(--ink);width:100%}
+.lab{font-family:Jua,sans-serif;font-size:19px;margin:14px 0 6px}
+.note{color:var(--muted);font-size:15px;margin:6px 0 0}
+.err{color:var(--bad);min-height:1.5em;margin:8px 0 0;font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1}
+.code{font-family:Jua,sans-serif;font-size:clamp(56px,14vw,100px);line-height:1;letter-spacing:.12em;color:var(--band);text-align:center;margin:4px 0}
+@media(prefers-color-scheme:dark){.code{color:#b7a6ff}}
+.people{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.people span{padding:6px 14px;border-radius:999px;background:var(--soft);font-family:Jua,sans-serif;font-size:19px}
+.people span.me{outline:3px solid var(--band)}
+.secret{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--soft);border:2px dashed var(--band);border-radius:18px;padding:10px 14px}
+.secret b{font-family:Jua,sans-serif;font-size:28px;flex:1}
+.goges{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 2px}
+.goges i{width:26px;height:26px;border-radius:50%;background:var(--acc);display:block}
+.goges i.used{background:var(--line)}
+.left{text-align:center;font-family:Jua,sans-serif;font-size:22px;margin:4px 0 10px}
+.log{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px}
+.ev{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--soft);border:2px solid transparent}
+.ev .who{font-family:Jua,sans-serif;color:var(--band);white-space:nowrap}
+@media(prefers-color-scheme:dark){.ev .who{color:#b7a6ff}}
+.ev .t{font-size:19px}
+.ev .a{font-family:Jua,sans-serif;font-size:20px;white-space:nowrap}
+.ev.y{border-color:var(--ok)}.ev.y .a{color:var(--ok)}
+.ev.n{border-color:var(--bad)}.ev.n .a{color:var(--bad)}
+.ev.m .a{color:var(--mid)}
+.ev.wait{border-style:dashed;border-color:var(--band)}
+.ev.g{background:light-dark(#fff6d8,#3a3220)}
+.ev.g.win{background:var(--ok);color:#fff}.ev.g.win .who,.ev.g.win .a{color:#fff}
+.ev .btns{display:flex;gap:6px;flex-wrap:wrap}
+.ev .btns button{min-height:40px;font-size:17px;padding:4px 12px}
+.ev .btns .y{background:var(--ok);border-color:var(--ok);color:#fff}
+.ev .btns .n{background:var(--bad);border-color:var(--bad);color:#fff}
+.banner{text-align:center;font-family:Jua,sans-serif;font-size:clamp(26px,5vw,38px);padding:14px;border-radius:20px;margin-bottom:12px}
+.banner.win{background:var(--ok);color:#fff}.banner.lose{background:var(--bad);color:#fff}
+.banner small{display:block;font-size:18px;opacity:.9}
+.empty{color:var(--muted);text-align:center;padding:14px}
+</style>
+</head>
+<body>
+<a class="back-pill" href="./">← 수수께끼 놀이</a>
+<div class="band"><div class="in"><h1>스무고개 방</h1><p>출제자가 떠올린 것을 예·아니요 질문으로 좁혀서 맞혀요.</p></div></div>
+<main>
+  <!-- 들어가기 -->
+  <section id="entry" class="grid2">
+    <div class="card">
+      <h2>🏠 방 만들기 (출제자)</h2>
+      <p class="note">방을 만든 사람이 출제자예요. 비밀 정답을 정하고, 친구들의 질문에 ‘예·아니요’로 대답해요.</p>
+      <div class="lab">출제자 이름</div>
+      <input id="hNick" maxlength="10" placeholder="비워 두면 ‘출제자’">
+      <div class="row" style="margin-top:14px"><button class="main" id="mkBtn">방 만들기</button></div>
+      <p class="err" id="mkErr"></p>
+    </div>
+    <div class="card">
+      <h2>🚪 방 들어가기</h2>
+      <div class="lab">방 번호 (4자리)</div>
+      <input id="jCode" inputmode="numeric" maxlength="4" placeholder="예: 1234" style="font-family:Jua,sans-serif;font-size:30px;letter-spacing:.3em;text-align:center">
+      <div class="lab">내 닉네임</div>
+      <input id="jNick" maxlength="10">
+      <div class="row" style="margin-top:14px"><button class="main" id="jBtn">들어가기</button></div>
+      <p class="err" id="jErr"></p>
+    </div>
+  </section>
+
+  <!-- 대기실 -->
+  <section id="lobby" hidden>
+    <div class="card" style="text-align:center">
+      <p class="note" style="margin:0">방 번호</p>
+      <div class="code" id="code"></div>
+      <p class="note">친구들은 ‘스무고개 방 들어가기’를 누르고 이 번호를 넣어요.</p>
+      <div class="people" id="people"></div>
+      <p id="pCount" class="jua" style="font-size:20px;margin:4px 0 0"></p>
+    </div>
+    <div class="card" id="hostSet" hidden>
+      <h2>🤫 비밀 정답 정하기</h2>
+      <p class="note">친구들에게 보이지 않게 적어요. 다른 말로도 맞다고 할 낱말이 있으면 쉼표로 이어 적어요. (예: 강아지, 개, 멍멍이)</p>
+      <div class="row" style="margin-top:10px"><input id="secretIn" maxlength="40" placeholder="정답" autocomplete="off"><button id="randBtn">🎲 컴퓨터가 정하기</button></div>
+      <p class="note" id="randNote"></p>
+      <div class="row" style="margin-top:14px;justify-content:center"><button class="main" id="startBtn" style="font-size:22px;padding:10px 32px">스무고개 시작</button></div>
+      <p class="err" id="startErr"></p>
+    </div>
+    <div class="card" id="waitBox" hidden style="text-align:center">
+      <h2 style="margin:0">출제자가 비밀 정답을 정하고 있어요…</h2>
+      <p class="note">시작하면 질문을 적어 물어보고, 알 것 같으면 정답 칸에 적어 맞혀요.</p>
+    </div>
+  </section>
+
+  <!-- 놀이 -->
+  <section id="play" hidden>
+    <div id="banner"></div>
+    <div class="card">
+      <div class="secret" id="secretBox" hidden><span>🤫 비밀 정답</span><b id="secretTxt"></b><button id="peekBtn">가리기</button></div>
+      <div class="goges" id="goges"></div>
+      <div class="left" id="left"></div>
+      <div id="askBox">
+        <div class="lab">❓ 질문하기 <small class="note">(예·아니요로 답할 수 있게 물어봐요)</small></div>
+        <form class="row" id="qForm" autocomplete="off"><input id="qIn" maxlength="40" placeholder="예: 살아 있는 것인가요?"><button class="main">물어보기</button></form>
+        <div class="lab">✏️ 정답 적기 <small class="note">(틀리면 한 고개가 지나가요)</small></div>
+        <form class="row" id="gForm" autocomplete="off"><input id="gIn" maxlength="20" placeholder="정답은?"><button class="main">맞히기</button></form>
+        <p class="err" id="playErr"></p>
+      </div>
+      <p class="note" id="hostHelp" hidden>질문이 오면 ‘예 / 아니요 / 잘 모르겠어요’를 눌러 대답해요. ‘잘 모르겠어요’는 고개를 쓰지 않아요.</p>
+    </div>
+    <div class="card">
+      <h2 style="font-size:22px">질문과 대답</h2>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="row" style="justify-content:center">
+      <button id="revealBtn" hidden>정답 공개하고 끝내기</button>
+      <button class="main" id="againBtn" hidden>새 문제 (대기실로)</button>
+      <button id="leaveBtn">방 나가기</button>
+    </div>
+  </section>
+</main>
+<script src="../common/room.js?v=1"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = s => String(s).replace(/[\s.!?~,]/g, "").toLowerCase();
+const eun = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? "은" : "는"; };
+const GAME = "twenty", MAX = 20;
+// 컴퓨터가 정해 줄 낱말 (초등학생에게 익숙한 것)
+const POOL = "강아지 고양이 토끼 곰 코끼리 기린 사자 호랑이 원숭이 펭귄 돌고래 고래 상어 문어 거북이 개구리 나비 개미 벌 잠자리 참새 독수리 닭 병아리 오리 말 소 돼지 양 다람쥐 사과 바나나 수박 딸기 포도 귤 복숭아 감자 고구마 당근 옥수수 김치 떡볶이 피자 아이스크림 우유 빵 라면 연필 지우개 가위 자 책 공책 필통 가방 칠판 시계 우산 안경 모자 신발 양말 장갑 침대 의자 책상 냉장고 텔레비전 컴퓨터 휴대전화 선풍기 세탁기 자전거 버스 기차 비행기 배 자동차 소방차 로켓 축구공 줄넘기 피아노 기타 북 해 달 별 구름 비 눈 무지개 바다 산 나무 꽃 해바라기 장미 민들레 선인장 눈사람 거울 칫솔 수건 비누 풍선 인형 로봇".split(" ");
+
+let ROOM = null, CODE = "", IS_HOST = false, MY = "", data = {}, stop = null, hidePeek = false, lastSecret = "";
+
+/* ---------- 비밀 정답은 해시로만 올려요 (친구 화면에 글자가 드러나지 않게) ---------- */
+async function hash(salt, w) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + "|" + norm(w)));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+/* ---------- 들어가기 ---------- */
+const show = id => { for (const s of ["entry", "lobby", "play"]) $(s).hidden = s !== id; };
+try { $("jNick").value = localStorage.getItem("hamroom-name") || ""; } catch (e) {}
+const qs = new URLSearchParams(location.search);
+if (/^\d{4}$/.test(qs.get("room") || "")) $("jCode").value = qs.get("room");
+if (qs.has("join") || qs.get("room")) setTimeout(() => ($("jCode").value ? $("jNick") : $("jCode")).focus(), 100);
+$("jCode").oninput = () => { $("jCode").value = $("jCode").value.replace(/\D/g, "").slice(0, 4); };
+
+$("mkBtn").onclick = async () => {
+  const b = $("mkBtn"); b.disabled = true; $("mkErr").textContent = "";
+  try {
+    MY = $("hNick").value.trim().slice(0, 10) || "출제자";
+    const r = await HamRoom.create(GAME, { game: GAME, host: HamRoom.me, hostName: MY, g: { status: "lobby", round: 0 } });
+    ROOM = r.room; CODE = r.code; IS_HOST = true;
+    enter();
+  } catch (e) { $("mkErr").textContent = "방을 만들지 못했어요. 인터넷 연결을 확인해 주세요."; }
+  b.disabled = false;
+};
+$("jBtn").onclick = async () => {
+  const code = $("jCode").value, nick = $("jNick").value.trim().slice(0, 10);
+  $("jErr").textContent = "";
+  if (code.length !== 4) return $("jErr").textContent = "방 번호 4자리를 넣어 주세요.";
+  if (!nick) return $("jErr").textContent = "닉네임을 넣어 주세요.";
+  const b = $("jBtn"); b.disabled = true;
+  try {
+    if (!(await HamRoom.exists(GAME, code))) { b.disabled = false; return $("jErr").textContent = `${code}번 방이 없어요. 번호를 다시 확인해 주세요.`; }
+    const room = `${GAME}-${code}`;
+    const ps = (await HamRoom.get(`rooms/${room}/p`)) || {}, hn = await HamRoom.get(`rooms/${room}/hostName`);
+    if (nick === hn || Object.entries(ps).some(([id, p]) => id !== HamRoom.me && p && p.name === nick)) { b.disabled = false; return $("jErr").textContent = `‘${nick}’ 닉네임은 이미 있어요. 다른 닉네임을 써 주세요.`; }
+    ROOM = room; CODE = code; IS_HOST = false; MY = nick;
+    try { localStorage.setItem("hamroom-name", nick); } catch (e) {}
+    await HamRoom.put(`rooms/${ROOM}/p/${HamRoom.me}`, { name: nick, at: HamRoom.TS });
+    enter();
+  } catch (e) { $("jErr").textContent = "들어가지 못했어요. 인터넷 연결을 확인해 주세요."; }
+  b.disabled = false;
+};
+function enter() {
+  history.replaceState(null, "", "?room=" + CODE);
+  HamRoom.sync(ROOM).catch(() => {});
+  stop = HamRoom.listen(ROOM, d => { data = d || {}; render(); });
+  render();
+}
+$("leaveBtn").onclick = () => {
+  if (IS_HOST && !confirm("출제자가 나가면 이 방은 더 진행할 수 없어요. 나갈까요?")) return;
+  if (!IS_HOST) HamRoom.del(`rooms/${ROOM}/p/${HamRoom.me}`).catch(() => {});
+  stop && stop(); location.href = "twenty.html";
+};
+
+/* ---------- 지금 상태 계산 (모두 같은 자료로 같은 결과) ---------- */
+function state() {
+  const g = data.g || {}, round = g.round || 0;
+  const evs = Object.entries(data.ev || {}).filter(([, e]) => e && e.round === round).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([id, e]) => ({ id, ...e }));
+  let used = 0, win = null;
+  for (const e of evs) {
+    if (win) { e.after = true; continue; }
+    if (e.t === "q" && (e.ans === "y" || e.ans === "n")) used++;
+    if (e.t === "g") { if (e.ok) { win = e; e.win = true; } else used++; }
+    if (used >= MAX) break;
+  }
+  const over = !!win || used >= MAX || g.status === "end";
+  return { g, round, evs, used: Math.min(used, MAX), win, over };
+}
+
+/* ---------- 화면 ---------- */
+function render() {
+  if (!ROOM) return show("entry");
+  const g = data.g || { status: "lobby" };
+  const ps = Object.entries(data.p || {}).filter(([, p]) => p && p.name);
+  if (g.status === "lobby") {
+    show("lobby");
+    $("code").textContent = CODE;
+    $("people").innerHTML = `<span>🤫 ${esc(data.hostName || "출제자")}</span>` + ps.map(([id, p]) => `<span class="${id === HamRoom.me ? "me" : ""}">${esc(p.name)}</span>`).join("");
+    $("pCount").textContent = `친구 ${ps.length}명이 들어왔어요`;
+    $("hostSet").hidden = !IS_HOST; $("waitBox").hidden = IS_HOST;
+    $("startBtn").disabled = !ps.length;
+    $("startErr").textContent = ps.length ? "" : "친구가 한 명 이상 들어와야 시작할 수 있어요.";
+    return;
+  }
+  show("play");
+  const s = state();
+  // 출제자: 끝나면 정답을 공개하고 상태를 ‘끝’으로
+  if (IS_HOST && s.over && g.status !== "end") HamRoom.patch(`rooms/${ROOM}/g`, { status: "end", reveal: lastSecret || g.reveal || "", winner: s.win ? s.win.name : "" }).catch(() => {});
+  const left = MAX - s.used;
+  $("goges").innerHTML = Array.from({ length: MAX }, (_, i) => `<i class="${i < s.used ? "used" : ""}"></i>`).join("");
+  $("left").textContent = s.over ? "" : `남은 고개 ${left}개`;
+  const ans = g.reveal || "";
+  $("banner").innerHTML = !s.over ? "" : s.win
+    ? `<div class="banner win">🎉 ${esc(s.win.name)} 정답!<small>‘${esc(s.win.text)}’ — ${left}고개 남기고 맞혔어요${ans ? ` · 출제자의 정답: ${esc(ans)}` : ""}</small></div>`
+    : `<div class="banner lose">스무 고개가 끝났어요${ans ? `<small>정답은 ‘${esc(ans)}’였어요</small>` : "<small>출제자가 정답을 공개하면 보여요</small>"}</div>`;
+  // 출제자 화면
+  $("secretBox").hidden = !IS_HOST;
+  if (IS_HOST) { $("secretTxt").textContent = hidePeek ? "●●●" : (lastSecret || g.reveal || "(새로고침해서 안 보여요)"); $("peekBtn").textContent = hidePeek ? "보기" : "가리기"; }
+  $("hostHelp").hidden = !IS_HOST || s.over;
+  $("askBox").hidden = IS_HOST || s.over;
+  $("revealBtn").hidden = !IS_HOST || s.over;
+  $("againBtn").hidden = !IS_HOST || !s.over;
+  // 내 질문이 아직 대답을 기다리면 새 질문은 잠깐 막아요
+  const myWait = s.evs.some(e => e.t === "q" && !e.ans && e.by === HamRoom.me);
+  $("qIn").disabled = myWait; $("qForm").querySelector("button").disabled = myWait;
+  $("qIn").placeholder = myWait ? "출제자가 대답하기를 기다려요…" : "예: 살아 있는 것인가요?";
+  // 기록
+  const rows = s.evs.slice().reverse().map(e => {
+    if (e.t === "q") {
+      const a = e.ans === "y" ? "⭕ 예" : e.ans === "n" ? "❌ 아니요" : e.ans === "m" ? "🤔 잘 모르겠어요" : "";
+      const btn = IS_HOST && !e.ans && !s.over ? `<span class="btns"><button class="y" data-id="${e.id}" data-a="y">예</button><button class="n" data-id="${e.id}" data-a="n">아니요</button><button data-id="${e.id}" data-a="m">잘 모르겠어요</button></span>` : "";
+      return `<div class="ev ${e.ans || "wait"}"><span class="who">${esc(e.name)}</span><span class="t">${esc(e.text)}</span>${btn || `<span class="a">${a || "대답 기다리는 중…"}</span>`}</div>`;
+    }
+    return `<div class="ev g ${e.win ? "win" : ""}"><span class="who">${esc(e.name)}</span><span class="t">정답은 ‘${esc(e.text)}’?</span><span class="a">${e.win ? "🎉 정답!" : e.after ? "" : "❌ 아니에요"}</span></div>`;
+  });
+  $("log").innerHTML = rows.join("") || `<p class="empty">${IS_HOST ? "친구들의 질문을 기다리고 있어요." : "첫 질문을 적어 보세요!"}</p>`;
+}
+
+/* ---------- 출제자 ---------- */
+$("randBtn").onclick = () => { const w = POOL[Math.floor(Math.random() * POOL.length)]; $("secretIn").value = w; $("randNote").textContent = `‘${w}’${eun(w)} 어때요? 다시 누르면 바뀌어요.`; };
+$("startBtn").onclick = async () => {
+  const words = $("secretIn").value.split(",").map(x => x.trim()).filter(x => norm(x));
+  if (!words.length) return $("startErr").textContent = "비밀 정답을 적거나 ‘컴퓨터가 정하기’를 눌러 주세요.";
+  $("startBtn").disabled = true;
+  try {
+    const salt = Math.random().toString(36).slice(2, 10);
+    const hs = await Promise.all(words.map(w => hash(salt, w)));
+    lastSecret = words.join(", ");
+    const g = data.g || {};
+    await HamRoom.put(`rooms/${ROOM}/g`, { status: "play", round: (g.round || 0) + 1, salt, hs, reveal: "", winner: "", at: HamRoom.TS });
+    $("secretIn").value = ""; $("randNote").textContent = "";
+  } catch (e) { $("startErr").textContent = "시작하지 못했어요. 인터넷 연결을 확인해 주세요."; }
+  $("startBtn").disabled = false;
+};
+$("log").onclick = e => {
+  const b = e.target.closest("button[data-id]"); if (!b || !IS_HOST) return;
+  b.closest(".btns").querySelectorAll("button").forEach(x => x.disabled = true);
+  HamRoom.patch(`rooms/${ROOM}/ev/${b.dataset.id}`, { ans: b.dataset.a }).catch(() => {});
+};
+$("peekBtn").onclick = () => { hidePeek = !hidePeek; render(); };
+$("revealBtn").onclick = () => { if (confirm("정답을 공개하고 이번 문제를 끝낼까요?")) HamRoom.patch(`rooms/${ROOM}/g`, { status: "end", reveal: lastSecret || "" }).catch(() => {}); };
+$("againBtn").onclick = () => HamRoom.patch(`rooms/${ROOM}/g`, { status: "lobby" }).catch(() => {});
+
+/* ---------- 참가자 ---------- */
+$("qForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = $("qIn").value.trim(); if (!v) return;
+  const s = state(); if (s.over) return;
+  $("qIn").value = ""; $("playErr").textContent = "";
+  try { await HamRoom.push(`rooms/${ROOM}/ev`, { round: s.round, by: HamRoom.me, name: MY, t: "q", text: v.slice(0, 40), at: HamRoom.TS }); }
+  catch (x) { $("playErr").textContent = "질문을 보내지 못했어요. 다시 해 보세요."; $("qIn").value = v; }
+});
+$("gForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = $("gIn").value.trim(); if (!norm(v)) return;
+  const s = state(); if (s.over) return;
+  $("gIn").value = ""; $("playErr").textContent = "";
+  try {
+    const ok = (s.g.hs || []).includes(await hash(s.g.salt || "", v));
+    await HamRoom.push(`rooms/${ROOM}/ev`, { round: s.round, by: HamRoom.me, name: MY, t: "g", text: v.slice(0, 20), ok, at: HamRoom.TS });
+  } catch (x) { $("playErr").textContent = "정답을 보내지 못했어요. 다시 해 보세요."; $("gIn").value = v; }
+});
+["qIn", "gIn"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter" && e.isComposing) e.preventDefault(); }));
+
+window.__TW = { get data() { return data; }, state, hash };
+render();
+}
+</script>
+<script src="../common/ux.js"></script>
+</body>
+</html>

@@ -55,6 +55,13 @@ button:disabled{opacity:.45;cursor:default}
 .belt{position:relative;height:190px;margin:12px 0 0;border-radius:20px;background:linear-gradient(#fff 0 62%,transparent 62%);overflow:hidden}
 .belt .track{position:absolute;left:0;right:0;bottom:22px;height:34px;background:repeating-linear-gradient(90deg,var(--belt) 0 30px,#4F5D60 30px 60px);border-radius:18px;animation:roll 1.2s linear infinite}
 .belt .track.stop{animation:none}
+.belt .track.rev{animation-direction:reverse}
+.item.ride{transition:left .7s cubic-bezier(.45,.05,.35,1)}
+.flyer{position:fixed;z-index:50;pointer-events:none;display:flex;flex-direction:column;align-items:center;transform-origin:50% 100%}
+.flyer .pic{font-size:78px;line-height:1;filter:drop-shadow(0 6px 4px rgb(0 0 0 / .18))}
+.flyer .tag{font-family:Jua,sans-serif;font-size:24px;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:2px 14px;margin-top:2px;white-space:nowrap}
+.bin.gulp .can{animation:gulp .35s}
+@keyframes gulp{40%{transform:scale(1.06,.94)}}
 @keyframes roll{to{background-position:60px 0}}
 .belt .wheels{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between}
 .belt .wheels span{width:24px;height:24px;border-radius:50%;background:#6B787A;border:4px solid #3D4A4C}
@@ -330,17 +337,46 @@ function startTimer() {
   timer = requestAnimationFrame(tick);
 }
 function stopTimer() { if (timer) cancelAnimationFrame(timer); timer = null; }
+const slow = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// 통을 누르면: 레일이 굴러 물건을 그 통 위로 옮기고 → 통 안으로 떨어뜨린다(틀리면 튕겨 나온다)
 function judge(binId) {
   if (G.res) return;
   stopTimer();
   const it = ITEMS[G.Q.idx], ok = binId === it[2];
   G.picked = binId; G.res = ok ? "ok" : "no";
-  if (ok) { team().score++; clunk(); setTimeout(() => tone(880, .1), 150); } else { tone(180, .3, "square"); G.missed.push(G.Q.idx); }
-  const el = $("belt").querySelector(".item"); if (el) el.classList.add(ok ? "drop" : "shake");
-  render();
-  const right = BINS.find(b => b.id === it[2]);
-  $("fb").innerHTML = (ok ? `<h2 class="ok">딩동! ${right.n} +1</h2>` : binId ? `<h2 class="no">아니에요, ${iey(right.n)}</h2>` : `<h2 class="no">시간이 다 됐어요! ${iey(right.n)}</h2>`) + `<p>${esc(it[4])}</p>`;
-  $("nextBtn").focus();
+  const el = $("belt").querySelector(".item"), bin = binId && $("bins").querySelector(`[data-b="${binId}"]`);
+  const Q0 = G.Q, after = () => {
+    if (!G || G.Q !== Q0) return;
+    if (ok) { team().score++; clunk(); setTimeout(() => tone(880, .1), 150); } else { tone(180, .3, "square"); G.missed.push(G.Q.idx); }
+    render();
+    const right = BINS.find(b => b.id === it[2]);
+    $("fb").innerHTML = (ok ? `<h2 class="ok">딩동! ${right.n} +1</h2>` : binId ? `<h2 class="no">아니에요, ${iey(right.n)}</h2>` : `<h2 class="no">시간이 다 됐어요! ${iey(right.n)}</h2>`) + `<p>${esc(it[4])}</p>`;
+    $("nextBtn").focus();
+  };
+  if (!el || !bin || slow()) { if (el) el.classList.add(ok ? "drop" : "shake"); return after(); }
+  $("bins").querySelectorAll(".bin").forEach(x => x.disabled = true);
+  // 1) 레일 이동
+  const br = $("belt").getBoundingClientRect(), r = bin.getBoundingClientRect();
+  const x = Math.min(92, Math.max(8, (r.left + r.width / 2 - br.left) / br.width * 100));
+  const now = parseFloat(el.style.left) || 50, tr = $("track");
+  tr.classList.toggle("rev", x < now); tr.classList.remove("stop");
+  el.classList.add("ride"); el.style.left = x + "%";
+  setTimeout(() => {
+    tr.classList.add("stop");
+    // 2) 통 안으로 떨어지기
+    const er = el.getBoundingClientRect(), can = bin.querySelector(".can").getBoundingClientRect();
+    const f = el.cloneNode(true); f.className = "flyer";
+    Object.assign(f.style, { left: er.left + "px", top: er.top + "px", width: er.width + "px" });
+    document.body.appendChild(f); el.style.visibility = "hidden";
+    bin.classList.add("open");
+    const dy = can.top + can.height * .35 - er.bottom, dx = (can.left + can.width / 2) - (er.left + er.width / 2);
+    const kf = ok
+      ? [{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${dx}px,${dy * .55}px) scale(.8)`, opacity: 1, offset: .6 }, { transform: `translate(${dx}px,${dy}px) scale(.35)`, opacity: 0 }]
+      : [{ transform: "translate(0,0) scale(1)" }, { transform: `translate(${dx}px,${dy * .7}px) scale(.7)`, offset: .45 }, { transform: `translate(${dx}px,${dy * .25}px) scale(.85) rotate(-14deg)`, offset: .7 }, { transform: `translate(${dx * .6}px,${dy * .5}px) scale(.8) rotate(10deg)`, opacity: .9, offset: .85 }, { transform: `translate(${dx * .4}px,${dy}px) scale(.6) rotate(30deg)`, opacity: 0 }];
+    const an = f.animate(kf, { duration: ok ? 520 : 900, easing: ok ? "cubic-bezier(.5,0,.9,.6)" : "ease-in-out", fill: "forwards" });
+    if (ok) setTimeout(() => { bin.classList.add("gulp"); }, 470);
+    an.onfinish = () => { f.remove(); setTimeout(after, ok ? 120 : 0); };
+  }, 720);
 }
 $("bins").onclick = e => { const b = e.target.closest(".bin"); if (!b || !G || G.res) return; b.classList.add("open"); judge(b.dataset.b); };
 function iey(w) { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c % 28 ? "이에요" : "예요"); }

@@ -66,7 +66,16 @@ button:disabled{opacity:.45;cursor:default}
 .cards button:disabled{opacity:1}
 .score{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:6px;max-width:640px;margin:0 auto}
 .score svg{display:block;width:100%;height:auto}
-.padWrap{display:flex;justify-content:center;margin:16px 0}
+.padWrap{position:relative;display:flex;justify-content:center;margin:16px 0}
+#goBtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-56%);font-size:clamp(22px,4vw,28px);padding:14px 26px;border-radius:999px;box-shadow:0 6px 0 rgb(0 0 0 / .18);z-index:2}
+#goBtn:hover{transform:translate(-50%,-60%)}
+.padCount{position:absolute;left:50%;top:50%;transform:translate(-50%,-58%);pointer-events:none;font-family:Jua,sans-serif;color:#5b3413;text-shadow:0 2px 0 #fff6;z-index:1;line-height:1;white-space:nowrap}
+.padCount:empty{display:none}
+.padCount.ready{font-size:clamp(46px,9vw,64px)}
+.padCount.num{font-size:clamp(80px,16vw,120px);animation:cpop .35s ease-out}
+.padCount.go{font-size:clamp(40px,8vw,56px);color:#b0331f}
+@keyframes cpop{from{transform:translate(-50%,-58%) scale(1.5);opacity:.3}}
+#pad.wait{color:transparent}
 #pad{width:min(300px,70vw);aspect-ratio:1;border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 50% 46%,var(--skin) 0 58%,#F3D9AF 59% 62%,var(--wood) 63% 100%);box-shadow:0 12px 0 #8C552A,inset 0 0 0 6px #8C552A;font:400 26px Jua,sans-serif;color:#8C552A;transition:transform .05s}
 #pad.hit{transform:translateY(6px) scale(.98);box-shadow:0 6px 0 #8C552A,inset 0 0 0 6px #8C552A}
 #pad:disabled{opacity:.6}
@@ -122,9 +131,8 @@ button:disabled{opacity:.45;cursor:default}
     </div>
     <div id="copyBox">
       <div class="score" id="score"></div>
-      <div class="count" id="count" aria-live="polite"></div>
-      <div class="padWrap"><button id="pad" disabled aria-label="북 치기">둥!</button></div>
-      <div class="ctl"><button id="hearBtn">🔊 들어 보기</button><button class="main" id="goBtn">치기 시작</button></div>
+      <div class="padWrap"><button id="pad" disabled aria-label="북 치기">둥!</button><button class="main" id="goBtn">▶ 치기 시작</button><div class="padCount" id="count" aria-live="polite"></div></div>
+      <div class="ctl"><button id="hearBtn">🔊 들어 보기</button></div>
     </div>
     <div class="fb" id="fb"></div>
     <div class="ctl"><button class="main" id="nextBtn" hidden>다음</button></div>
@@ -239,11 +247,11 @@ function lightBeat(k) { document.querySelectorAll("#beats span").forEach((s, i) 
 function playPattern(p, withCount, onCell, done) {
   const a = actx(); a.resume?.();
   const spb = 60 / setup.tempo, t0 = a.currentTime + .15, pre = withCount ? 4 : 0;
-  for (let k = 0; k < pre; k++) { click(t0 + k * spb, k === 0); later(() => { lightBeat(k); $("count").textContent = k + 1; }, (k * spb + .15) * 1000); }
+  for (let k = 0; k < pre; k++) { click(t0 + k * spb, k === 0); later(() => { lightBeat(k); cnt(String(k + 1), "num"); }, (k * spb + .15) * 1000); }
   const start = t0 + pre * spb;
   onsets(p).forEach(o => drum(start + o * spb, o % 1 === 0 ? 1 : .8));
   let b = 0; p.forEach((c, i) => { const at = b; later(() => onCell && onCell(i), ((pre + at) * spb + .15) * 1000); b += CELLS[c].len; });
-  for (let k = 0; k < 4; k++) later(() => { lightBeat(k); if (withCount) $("count").textContent = ""; }, ((pre + k) * spb + .15) * 1000);
+  for (let k = 0; k < 4; k++) later(() => { lightBeat(k); if (withCount && k === 0) cnt("", ""); }, ((pre + k) * spb + .15) * 1000);
   later(() => { lightBeat(-1); onCell && onCell(-1); done && done(); }, ((pre + 4) * spb + .2) * 1000);
 }
 
@@ -294,7 +302,8 @@ function render() {
   } else {
     $("q").textContent = G.res ? "결과" : "악보를 보고, 들어 보고, 북을 쳐요.";
     $("score").innerHTML = scoreSvg(Q.p, G.hl) + (G.taps ? tapLine() : "");
-    $("hearBtn").disabled = G.busy || !!G.res; $("goBtn").disabled = G.busy || !!G.res; $("pad").disabled = !G.recording;
+    $("hearBtn").disabled = G.busy || !!G.res; $("goBtn").hidden = G.busy || !!G.res; $("pad").disabled = !G.recording;
+    $("pad").classList.toggle("wait", !$("goBtn").hidden || (G.busy && !G.recording && !!$("count").textContent));
   }
   $("nextBtn").hidden = !G.res;
   $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기" : (G.tm.length > 1 ? `다음: ${G.tm[(G.k + 1) % G.tm.length].name}` : "다음 리듬");
@@ -329,18 +338,22 @@ $("hearBtn").onclick = () => {
   G.busy = true; render();
   playPattern(G.Q.p, false, i => { G.hl = i; render(); }, () => { G.busy = false; G.hl = -1; render(); });
 };
+const cnt = (t, c) => { const e = $("count"); e.textContent = t; e.className = "padCount " + c; void e.offsetWidth; render(); };
 $("goBtn").onclick = () => {
   if (G.busy || G.res) return;
   const a = actx(); a.resume?.();
-  const spb = 60 / setup.tempo, t0 = a.currentTime + .15;
+  const spb = 60 / setup.tempo, ready = Math.max(.9, spb * 1.5), t0 = a.currentTime + ready;
   G.busy = true; G.taps = null; render();
+  // 준비 → 1·2·3·4(똑딱) → 다섯째 박부터 치기
+  cnt("준비", "ready");
   $("fb").innerHTML = `<p>똑딱 넷을 듣고, 다섯째 박부터 쳐요.</p>`;
-  for (let k = 0; k < 4; k++) { click(t0 + k * spb, k === 0); later(() => { lightBeat(k); $("count").textContent = k + 1; }, (k * spb + .15) * 1000); }
+  for (let k = 0; k < 4; k++) { click(t0 + k * spb, k === 0); later(() => { lightBeat(k); cnt(String(k + 1), "num"); }, (ready + k * spb) * 1000); }
   const start = t0 + 4 * spb;
-  for (let k = 0; k < 4; k++) { click(start + k * spb, false); later(() => { lightBeat(k); $("count").textContent = ""; }, ((4 + k) * spb + .15) * 1000); }
+  later(() => cnt("쳐요!", "go"), (ready + 4 * spb) * 1000);
+  for (let k = 0; k < 4; k++) { click(start + k * spb, false); later(() => { lightBeat(k); if (k === 1) cnt("", ""); }, (ready + (4 + k) * spb) * 1000); }
   G.rec = { start, spb, taps: [] };
-  later(() => { G.recording = true; render(); $("pad").focus(); }, (3 * spb + .1) * 1000); // 넷째 똑딱 즈음부터 받기
-  later(() => { G.recording = false; lightBeat(-1); judgeCopy(); }, (8.6 * spb + .15) * 1000);
+  later(() => { G.recording = true; render(); $("pad").focus(); }, (ready + 3 * spb - .05) * 1000); // 넷째 똑딱 즈음부터 받기
+  later(() => { G.recording = false; lightBeat(-1); cnt("", ""); judgeCopy(); }, (ready + 8.6 * spb) * 1000);
 };
 function hit() {
   if (!G || !G.recording) return;

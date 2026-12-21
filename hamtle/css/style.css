@@ -6,11 +6,11 @@
   --border: #e3e1dc;
   --accent: #c2611f;
 
-  --hot: #e0453a;   /* 10위 안 */
-  --warm: #e8811f;  /* 100위 안 */
-  --near: #3aa35b;  /* 1000위 안 */
-  --far: #3b7fd6;   /* 1만 위 안 */
-  --cold: #9a9aa0;  /* 그 밖 */
+  --hot: #e3245c;   /* 10위 안 */
+  --warm: #b95c00;  /* 100위 안 */
+  --near: #0e7c5f;  /* 1000위 안 */
+  --far: #3f68e0;   /* 1만 위 안 */
+  --cold: #6b6e8f;  /* 그 밖 */
   --win: #8b5cf6;
 }
 
@@ -102,53 +102,81 @@ body {
 .message.error { color: var(--hot); }
 .message.rare { color: var(--far); }
 
-/* 결과 카드: 배경 = 순위 단계 색 */
+/* 결과 카드: 단계마다 밝은 그라데이션 + 오른쪽 위 물결 무늬 */
 .card {
-  padding: 16px 18px 14px;
+  --card-a: #c9cbda; --card-b: #e2e4ee; --card-ink: #22243a;
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px 16px;
   margin-bottom: 16px;
-  border-radius: 18px;
-  background: var(--tier);
-  color: #fff;
-  transition: background-color 0.3s ease;
+  border-radius: 22px;
+  background: linear-gradient(120deg, var(--card-a), var(--card-b));
+  color: var(--card-ink);
+  transition: background 0.3s ease, color 0.3s ease;
 }
-.card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.card-word { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; word-break: keep-all; }
-.card-rank { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.card-order { font-size: 0.85rem; opacity: 0.9; margin-top: 2px; }
-.card-next { font-size: 0.95rem; font-weight: 600; margin-top: 10px; }
+.card::before {
+  content: "";
+  position: absolute;
+  right: -70px; top: -90px;
+  width: 260px; height: 260px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 22px, rgba(255, 255, 255, 0.22) 22px 24px);
+  pointer-events: none;
+}
+.card > * { position: relative; }
+.card.tier-hot  { --card-a: #ff7fa3; --card-b: #ffb0c6; --card-ink: #4a0a1f; }
+.card.tier-warm { --card-a: #ffae4d; --card-b: #ffd38f; --card-ink: #3f2200; }
+.card.tier-near { --card-a: #22c597; --card-b: #45dcc4; --card-ink: #04362a; }
+.card.tier-far  { --card-a: #7da3ff; --card-b: #aec6ff; --card-ink: #0f2463; }
+.card.tier-cold { --card-a: #c4c6d8; --card-b: #e0e2ec; --card-ink: #262840; }
+.card.tier-win  { --card-a: #a98bff; --card-b: #d2c3ff; --card-ink: #2a1066; }
+.card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "order order" "word label" "word rank";
+  align-items: end;
+  column-gap: 12px;
+}
+.card-order { grid-area: order; text-align: left; font-size: 0.9rem; font-weight: 700; margin-bottom: 10px; }
+.card-label { grid-area: label; font-size: 0.8rem; font-weight: 600; text-align: right; opacity: 0.85; }
+.card-word { grid-area: word; text-align: left; font-size: clamp(1.35rem, 6vw, 2rem); font-weight: 800; letter-spacing: -0.03em; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.15; padding-bottom: 4px; }
+.card-rank { grid-area: rank; font-size: clamp(2.2rem, 10vw, 3.2rem); font-weight: 900; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.card-rank small { font-size: 0.5em; font-weight: 800; margin-left: 2px; letter-spacing: 0; }
+.card-next { text-align: left; font-size: 1rem; font-weight: 700; margin-top: 12px; }
 
 .tier-bar {
   position: relative;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 3px;
-  height: 10px;
-  margin-top: 14px;
-  padding: 2px;
+  gap: 4px;
+  height: 20px;
+  margin-top: 16px;
+  padding: 3px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 .tier-bar .seg { border-radius: 999px; background: var(--tier); }
 .tier-bar .marker {
   position: absolute;
   top: 50%;
   left: 0;
-  width: 18px;
-  height: 18px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: #fff;
-  border: 3px solid #1d1d1f;
+  background: #16172a;
+  border: 4px solid #fff;
   transform: translate(-50%, -50%);
   transition: left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 /* 눈금 글자는 색 칸의 경계(20%·40%·60%·80%) 바로 아래 가운데에 놓는다 */
 .tier-labels {
   position: relative;
   height: 1.5em;
   margin: 4px 2px 0;
-  font-size: 0.72rem;
-  opacity: 0.9;
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 .tier-labels span {
   position: absolute;

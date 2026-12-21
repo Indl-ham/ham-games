@@ -423,8 +423,20 @@ function renderCard(g) {
   els.card.hidden = false;
   els.card.className = `card tier-${t.key}`;
   els.cardWord.textContent = g.word;
-  els.cardRank.textContent = formatRank(g.rank);
-  els.cardOrder.textContent = `${g.order}번째 추측 · ${t.desc}`;
+  // 큰 숫자 + 작은 '위'
+  const rk = formatRank(g.rank), m = rk.match(/^(.*?)(\s?위.*)$/);
+  els.cardRank.replaceChildren(...(m ? [m[1], Object.assign(document.createElement("small"), { textContent: m[2].trim() })] : [rk]));
+  // 지금까지의 최고 순위(이 단어 빼고)와 비교
+  const others = state.guesses.filter((x) => x !== g && x.order !== g.order).map((x) => x.rank);
+  const best = others.length ? Math.min(...others) : null;
+  let cmp = "";
+  if (g.rank === 0) cmp = "정답이에요!";
+  else if (best === null) cmp = "첫 추측";
+  else if (g.rank < best) cmp = "새 최고 기록!";
+  else if (g.rank === best) cmp = "최고 기록과 같아요";
+  else if (Number.isFinite(g.rank) && Number.isFinite(best)) cmp = `최고보다 ${(g.rank - best).toLocaleString("ko-KR")}위 낮아요`;
+  else cmp = `최고 기록 ${formatRank(best)}보다 낮아요`;
+  els.cardOrder.textContent = `${g.order}번째 · ${cmp}`;
   els.cardMarker.style.left = `${barPosition(g.rank) * 100}%`;
   els.cardNext.textContent = nextTierText(g.rank);
 }

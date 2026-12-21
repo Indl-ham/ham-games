@@ -123,6 +123,22 @@ body{background:linear-gradient(180deg,#CDEBFF 0,#E6F6D2 300px,#D3EBAE 100%) fix
 .board.bigB .num{font-size:clamp(13px,2.2vw,22px);border-radius:8px;margin:1px}.board.bigB .num.col{height:30px}.board.bigB .num.rw{width:30px}.board.bigB .corner{width:30px;height:30px}
 .board.hugeB .num{font-size:clamp(11px,1.8vw,19px)}
 .board.bigB .num.full::after{content:none}
+/* 규칙은 고르는 곳 아래 */
+#setup{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
+/* 휴대폰: 여백을 줄여 밭을 크게 */
+@media(max-width:600px){
+main{padding:72px 6px 40px}
+.top{padding:0 6px}
+.boardWrap{padding:6px;border-width:4px;border-radius:16px}
+.board{gap:3px;width:100%}
+.num{margin:1px;border-radius:8px;font-size:clamp(16px,5vw,24px)}
+.num.col{height:28px}.num.rw{width:28px}.corner{width:28px;height:28px}
+.cell{border-radius:9px}
+.board.bigB{gap:2px}.board.bigB .cell{border-radius:5px}
+.board.bigB .num{font-size:clamp(11px,3.4vw,16px);margin:0;border-radius:5px}.board.bigB .num.col{height:22px}.board.bigB .num.rw{width:22px}.board.bigB .corner{width:22px;height:22px}
+.board.hugeB{gap:1px}.board.hugeB .cell{border-radius:3px}.board.hugeB .num{font-size:11px}.board.hugeB .num.col{height:18px}.board.hugeB .num.rw{width:18px}.board.hugeB .corner{width:18px;height:18px}
+.board.hugeB .cell{box-shadow:none}
+}
 .back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
 .back-pill:hover{transform:translateY(-1px)}
 .back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -135,15 +151,6 @@ body{background:linear-gradient(180deg,#CDEBFF 0,#E6F6D2 300px,#D3EBAE 100%) fix
   <div class="top"><h1>🥕 토끼네 당근밭</h1><button id="newBtn" hidden>그만하기</button></div>
 
   <section id="setup">
-    <div class="box">
-      <h2 style="margin:0 0 12px">규칙</h2>
-      <ul class="rules">
-        <li><span id="r1"></span><span><b>당근밭마다 토끼 한 마리</b>를 바로 옆(위·아래·왼쪽·오른쪽)에 놓아요. 대각선은 안 돼요.</span></li>
-        <li><span id="r2"></span><span><b>토끼끼리는 붙으면 싸워요.</b> 대각선으로 닿아도 안 돼요.</span></li>
-        <li><span class="jua" style="font-size:34px;text-align:center;color:var(--acc)">3</span><span>줄 옆과 칸 위의 <b>숫자</b>는 그 줄에 있는 토끼 수예요.</span></li>
-        <li><span id="r4"></span><span>토끼가 없는 칸은 <b>풀</b>로 칠해 두면 생각하기 쉬워요. 숫자를 누르면 그 줄의 빈칸이 한꺼번에 풀이 돼요.</span></li>
-      </ul>
-    </div>
     <div class="box">
       <div class="modes" id="modes">
         <button data-m="daily" class="mode"><b>📅 일일 도전</b><span id="dailySub"></span></button>
@@ -167,6 +174,15 @@ body{background:linear-gradient(180deg,#CDEBFF 0,#E6F6D2 300px,#D3EBAE 100%) fix
         <p class="desc">퍼즐은 그때그때 새로 만들어요. 모두 답이 하나뿐이에요.</p>
       </div>
       <button class="main btn-start" id="startBtn">밭으로 가기 →</button>
+    </div>
+    <div class="box">
+      <h2 style="margin:0 0 12px">규칙</h2>
+      <ul class="rules">
+        <li><span id="r1"></span><span><b>당근밭마다 토끼 한 마리</b>를 바로 옆(위·아래·왼쪽·오른쪽)에 놓아요. 대각선은 안 돼요.</span></li>
+        <li><span id="r2"></span><span><b>토끼끼리는 붙으면 싸워요.</b> 대각선으로 닿아도 안 돼요.</span></li>
+        <li><span class="jua" style="font-size:34px;text-align:center;color:var(--acc)">3</span><span>줄 옆과 칸 위의 <b>숫자</b>는 그 줄에 있는 토끼 수예요.</span></li>
+        <li><span id="r4"></span><span>토끼가 없는 칸은 <b>풀</b>로 칠해 두면 생각하기 쉬워요. 숫자를 누르면 그 줄의 빈칸이 한꺼번에 풀이 돼요.</span></li>
+      </ul>
     </div>
   </section>
 

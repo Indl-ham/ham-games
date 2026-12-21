@@ -155,6 +155,7 @@ input{font:inherit;font-size:20px;padding:10px 14px;border-radius:14px;border:2p
     <div class="row" style="margin-top:16px"><button class="main" id="againBtn" hidden>같은 방에서 다시 하기</button><span class="note" id="endNote"></span></div>
   </section>
 </main>
+<p class="dict-src" style="text-align:center;font-size:.78rem;opacity:.6;margin:18px auto 28px;max-width:640px;line-height:1.5">사전: 국립국어원 표준국어대사전·우리말샘(CC BY-SA 2.0 KR)·한국어기초사전</p>
 
 <script src="../common/room.js?v=1"></script>
 <script>
@@ -165,6 +166,7 @@ const GAME = "wc";
 
 /* 국어사전 + 두음법칙 (index.html과 같은 규칙) */
 let DICT = null;
+const inDict = w => { if (DICT.has(w)) return true; for (let k = 2; k <= w.length - 2; k++) if (DICT.has(w.slice(0, k)) && DICT.has(w.slice(k))) return true; return false; }; // 사전 낱말 두 개를 붙인 합성어(피아노+학원)도 인정
 const H = 0xAC00;
 const eun = w => ((w.charCodeAt(w.length - 1) - H) % 28 ? "은" : "는");
 const dec = ch => { const k = ch.charCodeAt(0) - H; return k < 0 || k > 11171 ? null : { i: Math.floor(k / 588), v: Math.floor(k % 588 / 28), f: k % 28 }; };
@@ -242,7 +244,7 @@ function enter(room, code) {
   ROOM = room; CODE = code;
   history.replaceState(null, "", "?room=" + code);
   HamRoom.sync(room).catch(() => {});
-  if (IS_HOST) fetch("dict.txt?v=2").then(r => r.ok ? r.text() : Promise.reject()).then(t => { DICT = new Set(t.split("\n")); FIRST.forEach(w => DICT.add(w)); }).catch(() => { DICT = null; });
+  if (IS_HOST) fetch("dict.txt?v=3").then(r => r.ok ? r.text() : Promise.reject()).then(t => { DICT = new Set(t.split("\n")); FIRST.forEach(w => DICT.add(w)); }).catch(() => { DICT = null; });
   show("lobby"); $("lCode").textContent = code;
   stop = HamRoom.listen(room, d => { R = d || {}; if (IS_HOST) hostStep(); render(); }, why => { if (why === "net") say("연결이 잠깐 끊겼어요. 다시 잇는 중…", "bad"); });
 }
@@ -284,7 +286,7 @@ function judge(id, w) {
   if (!/^[가-힣]{2,}$/.test(w)) return penalize(id, `‘${w || "빈칸"}’${w ? eun(w) : "은"} 두 글자 이상의 한글 낱말이 아니에요`);
   if (!ok.includes(w[0])) return penalize(id, `‘${w}’${eun(w)} ‘${ok.join("’ 또는 ‘")}’(으)로 시작하지 않아요`);
   if (HG.chain.some(c => c.w === w)) return penalize(id, `‘${w}’${eun(w)} 이미 나온 낱말이에요`);
-  if (DICT && !DICT.has(w)) return penalize(id, `‘${w}’${eun(w)} 국어사전에 없는 낱말이에요`);
+  if (DICT && !inDict(w)) return penalize(id, `‘${w}’${eun(w)} 국어사전에 없는 낱말이에요`);
   HG.chain.push({ w, p: id }); HG.p[id].words++;
   HG.msg = { text: `${HG.names[id]} 성공! ‘${w}’`, cls: "good" };
   advance(id);

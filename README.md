@@ -10,5 +10,5 @@
 ## 사용한 자료와 출처
 - 글꼴: Jua, Gowun Dodum, Gaegu, Yeon Sung, Poor Story, Gamja Flower, Song Myung, Gowun Batang, Fredoka, Hi Melody, Nanum Pen Script, Dongle, Single Day, East Sea Dokdo, Do Hyeon, Hahmlet, Gugi, Sunflower — Google Fonts, SIL Open Font License 1.1
 - 지도(`korea-map/`): 시·도 경계는 통계청(KOSTAT) 2018 자료를 정리한 southkorea/southkorea-maps 저장소에서 가져와 단순화했습니다. (KOSTAT: 자유롭게 공유·변형 가능)
-- 단어 사슬 배틀 사전(`word-chain/dict.txt`): 국립국어원 한국어기초사전·표준국어대사전 표제어(명사 등) 21만여 개. spellcheck-ko/hunspell-dict-ko 프로젝트의 정리 자료(CC BY-SA 4.0)와 p-sw/STDICT_WORD_DB(표준국어대사전 오픈 API 수집 목록)를 합쳤습니다. 원자료 출처: 국립국어원.
+- 단어 사슬 배틀 사전(`word-chain/dict.txt`): 국립국어원 표준국어대사전·우리말샘·한국어기초사전의 명사 33만 3,242개(방언·옛말·북한어 제외). 표준국어대사전 전체 내려받기 자료(2023-09-06판), AIPMP/korean-dict의 우리말샘 가공 목록(2026-11-04판, CC BY-SA 2.0 KR), spellcheck-ko/hunspell-dict-ko 정리 자료(CC BY-SA 4.0), p-sw/STDICT_WORD_DB를 합쳤습니다. 원자료 출처: 국립국어원. 사전 낱말 두 개를 붙인 합성어도 인정합니다.
 - 문제·문장·그림·효과음은 이 사이트를 위해 새로 만들었습니다. 그림은 CSS·SVG로 그렸고, 효과음은 브라우저에서 직접 만듭니다. 이모지는 각 기기의 글꼴로 보입니다.

@@ -584,3 +584,11 @@ body {
   body.in-room .room-panel { left: calc(50% + 123px); right: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .rp-people .typing { animation: none; } }
+
+/* 최근 추측 접고 펴기 */
+.rp-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; padding: 6px 8px; margin: 12px 0 6px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--muted) 30%, transparent); }
+.rp-fold > summary::-webkit-details-marker { display: none; }
+.rp-fold > summary::after { content: "▸ 펼치기"; margin-left: auto; font-size: .75rem; }
+.rp-fold[open] > summary::after { content: "▾ 접기"; }
+.rp-fold > summary:focus-visible { outline: 2px solid var(--accent, #6a5acd); outline-offset: 2px; }
+#rp-fcount { font-weight: 400; }

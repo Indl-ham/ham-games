@@ -957,6 +957,10 @@ els.makeSend.addEventListener("click", sendChallenge);
 const HR = window.HamRoom;
 const RM = { code: "", room: "", name: "", host: false, setter: false, round: 0, data: {}, stop: null, loading: false, pending: [], seenEv: new Set(), winner: "", winBy: "", shownDone: false };
 const rmEl = (id) => document.getElementById(id);
+{ // 최근 추측: 접고 편 상태를 기억해요 (처음엔 접힘)
+  const f = rmEl("rp-fold");
+  if (f) { try { f.open = localStorage.getItem("hamtle:feedOpen") === "1"; } catch {} f.addEventListener("toggle", () => { try { localStorage.setItem("hamtle:feedOpen", f.open ? "1" : "0"); } catch {} }); }
+}
 const MODES = [
   ["random", "🎲 무작위 제시어", "컴퓨터가 정답을 골라요. 방장도 같이 맞히고, 맞힌 사람이 다음 방장이 돼요."],
   ["word", "✏️ 방장이 문제 내기", "방장이 정답을 정해요. 맞힌 사람이 다음 방장이 돼요."],
@@ -1145,6 +1149,7 @@ function renderPanel() {
   }));
   // 최근 추측 (새것부터 8개)
   const recent = (state.puzzle?.kind === "room" ? [...state.guesses] : []).sort((a, b) => b.order - a.order).slice(0, 8);
+  rmEl("rp-fcount").textContent = recent.length ? `(${recent.length})` : "";
   rmEl("rp-feed").replaceChildren(...(recent.length ? recent.map((x) => {
     const li = document.createElement("li");
     li.className = `tier-${tierOf(x.rank).key}`;

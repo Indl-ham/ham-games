@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>햄틀</title>
   <meta name="claude:search" content="매일 숨은 한국어 명사 하나를 뜻이 얼마나 가까운지 알려 주는 순위만 보고 맞히는 단어 추측 게임입니다. 단어를 넣으면 정답과의 의미 유사도 순위가 나오고, 의미 지도와 순위 흐름 그래프로 가까워지는 과정을 보여 줍니다. 연습 모드와 친구에게 문제 내기 링크가 있습니다. 시맨틀 같은 단어 유사도 게임입니다.">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 <style>.hub-wrap{width:100%;box-sizing:border-box;padding:12px 16px}.hub-back{display:inline-flex;align-items:center;min-height:40px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.85);color:#333;border:1px solid rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.08);font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;transition:transform .15s,box-shadow .15s}.hub-back:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.12)}.hub-back:focus-visible{outline:3px solid #8ab4f8;outline-offset:2px}@media (prefers-reduced-motion:reduce){.hub-back{transition:none}}</style><div class="hub-wrap"><a href="../" class="hub-back">← 게임 모음</a></div>
@@ -57,18 +57,6 @@
       <button id="guess-submit" type="submit" disabled>보내기</button>
     </form>
     <p id="message" class="message" role="status" aria-live="polite"></p>
-    <div id="game-actions" class="game-actions" hidden>
-      <button id="open-hint" type="button" class="chip">💡 힌트</button>
-      <button id="open-giveup" type="button" class="chip">정답 보기</button>
-    </div>
-    <ul id="hint-lines" class="hint-lines"></ul>
-
-    <section id="solved-bar" class="solved-bar" hidden>
-      <span id="solved-text"></span>
-      <button id="reopen-answer" type="button">정답 화면 보기</button>
-    </section>
-
-    <!-- 결과 카드: 방금 넣은 단어. 배경색 = 순위 단계 색 -->
     <section id="card" class="card" hidden aria-live="polite">
       <div class="card-grid">
         <div id="card-order" class="card-order"></div>
@@ -86,6 +74,18 @@
       </div>
       <div id="card-next" class="card-next"></div>
     </section>
+    <div id="game-actions" class="game-actions" hidden>
+      <button id="open-hint" type="button" class="chip">💡 힌트</button>
+      <button id="open-giveup" type="button" class="chip">정답 보기</button>
+    </div>
+    <ul id="hint-lines" class="hint-lines"></ul>
+
+    <section id="solved-bar" class="solved-bar" hidden>
+      <span id="solved-text"></span>
+      <button id="reopen-answer" type="button">정답 화면 보기</button>
+    </section>
+
+    <!-- 결과 카드: 방금 넣은 단어. 배경색 = 순위 단계 색 -->
 
     <!-- 순위 흐름: 추측할 때마다 순위가 어떻게 바뀌었는지 -->
     <section id="flow" class="flow" hidden>

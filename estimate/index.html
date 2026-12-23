@@ -178,7 +178,16 @@ const BENCH = [
     ["1시간", "60분이에요. 수업 한 시간(40분)과 쉬는 시간(10분)을 하고 10분이 더 지나야 해요."],
   ]],
 ];
-const BMAP = {}; BENCH.forEach(([, l]) => l.forEach(([u, t]) => BMAP[u] = t));
+const BMAP = {}, BCAT = {}; BENCH.forEach(([k, l]) => l.forEach(([u, t]) => { BMAP[u] = t; BCAT[u] = k; }));
+/* 문제와 겹치는 기준은 빼요 (예: '달걀 무게' 문제에 '달걀 2개 = 100g' 힌트가 나오면 답이 보여요) */
+const BTAG = {"1mm": "카드", "1cm": "손톱", "10cm": "손|뼘|지우개", "30cm": "공책|교과서|책", "1m": "걸음|문", "1km": "걷|운동장|트랙|달리", "1g": "클립|지폐|종이", "10g": "동전|연필", "100g": "귤|달걀", "1kg": "1L|생수|우유|물", "1t": "자동차|승용차", "1mL": "스포이트|물약", "200mL": "우유", "1L": "우유|생수|물", "1초": "심장|말하", "10초": "손뼉", "1분": "손 씻|씻기", "10분": "쉬는", "1시간": "수업|교시"};
+function benchFor(it) {
+  const first = BFOR[it[2]]; if (!first) return [];
+  const bad = u => (BTAG[u] || "").split("|").some(w => w && (it[1].includes(w) || it[4].includes(w)));
+  const cat = BCAT[first[0]], pool = [...first, ...BENCH.find(b => b[0] === cat)[1].map(x => x[0])];
+  const a = first.filter(u => !bad(u));
+  return a.length >= 2 ? a.slice(0, 3) : [...new Set([...a, ...pool])].filter(u => !bad(u)).slice(0, 2);
+}
 const BFOR = { mm: ["1mm", "1cm"], cm: ["1cm", "10cm", "30cm", "1m"], m: ["1m", "30cm", "1km"], km: ["1km", "1m"], g: ["1g", "10g", "100g", "1kg"], kg: ["1kg", "100g", "1t"], t: ["1t", "1kg"], mL: ["1mL", "200mL", "1L"], L: ["1L", "200mL"], "초": ["1초", "10초", "1분"], "분": ["1분", "10분", "1시간"], "시간": ["1시간", "10분"] };
 document.getElementById("dictBody").innerHTML = BENCH.map(([k, l]) => `<h4>${k}</h4><ul>${l.map(([u, t]) => `<li><b>${u}</b><span>${t}</span></li>`).join("")}</ul>`).join("");
 /* [종류, 문제, 단위, 정답, 설명] */
@@ -318,9 +327,9 @@ function render() {
   $("qn").textContent = `${G.k + 1} / ${G.total}번 문제 · ${it[0]}`;
   $("qt").textContent = it[1];
   $("unit").textContent = `단위: ${it[2]}`;
-  const bl = BFOR[it[2]];
-  $("bench").hidden = !bl || open;
-  if (bl) $("bench").innerHTML = "💡 기준 떠올리기<br>" + bl.slice(0, 3).map(u => `<b>${u}</b> ≈ ${BMAP[u]}`).join("<br>");
+  const bl = benchFor(it);
+  $("bench").hidden = !bl.length || open;
+  if (bl.length) $("bench").innerHTML = "💡 기준 떠올리기<br>" + bl.map(u => `<b>${u}</b> ≈ ${BMAP[u]}`).join("<br>");
   $("inputArea").hidden = G.phase !== "input";
   if (G.phase === "input") { $("guess").placeholder = `${G.tm[ci].name}의 어림값`; $("guess").style.borderColor = G.tm[ci].c; $("hint").textContent = `${G.tm[ci].name} 차례예요. 다른 모둠은 화면을 보지 않기!`; }
   $("openBtn").hidden = G.phase !== "ready";

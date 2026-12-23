@@ -77,6 +77,14 @@ form button{font-size:22px}
 .rank div{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:16px;background:var(--soft);font-size:17px}
 .rank .n{font-family:Jua,sans-serif;font-size:26px;width:34px}
 .rank .nm{flex:1;font-family:Jua,sans-serif;font-size:22px;color:var(--c)}
+.bench{margin:10px auto 0;max-width:620px;background:var(--soft);border:2px dashed var(--line);border-radius:14px;padding:8px 14px;font-size:16px;text-align:left}
+.bench b{font-family:Jua,sans-serif;font-weight:400;font-size:18px;color:var(--main)}
+.dict{margin-top:14px}
+.dict summary{cursor:pointer;font-family:Jua,sans-serif;font-size:20px;padding:6px 0}
+.dict h4{margin:12px 0 4px;font-family:Jua,sans-serif;font-weight:400;font-size:18px}
+.dict ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.dict li{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:start;background:var(--soft);border-radius:10px;padding:6px 10px;font-size:16px}
+.dict li b{font-family:Jua,sans-serif;font-weight:400;font-size:19px;color:var(--main)}
 .back-pill{position:fixed;top:12px;left:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:color-mix(in oklab,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0 / .12);font:18px/1 Jua,"Gowun Dodum",system-ui,sans-serif;text-decoration:none;transition:transform .15s}
 .back-pill:hover{transform:translateY(-1px)}
 .back-pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -105,6 +113,7 @@ form button{font-size:22px}
         <li>정답에 가장 가까운 모둠 3점, 두 번째 2점, 세 번째 1점이에요.</li>
         <li>내 몸(한 뼘, 한 걸음, 내 키)을 기준으로 생각하면 잘 맞힐 수 있어요.</li>
       </ol>
+      <details class="dict" id="dict"><summary>📏 단위 감각 사전 (1cm, 1g은 얼마쯤?)</summary><div id="dictBody"></div></details>
     </div>
   </section>
 
@@ -113,6 +122,7 @@ form button{font-size:22px}
       <div class="qn" id="qn"></div>
       <div class="qt" id="qt"></div>
       <span class="unit" id="unit"></span>
+      <div class="bench" id="bench" hidden></div>
       <div id="inputArea">
         <form id="form" autocomplete="off"><input id="guess" type="number" inputmode="decimal" min="0" step="any" aria-label="어림한 숫자"><button class="main">넣기</button></form>
         <div class="hint" id="hint"></div>
@@ -138,6 +148,39 @@ form button{font-size:22px}
 <script src="../common/roomquiz.js?v=5"></script>
 <script>
 {
+/* 단위마다 떠올리기 쉬운 기준 (어림할 때 도움) */
+const BENCH = [
+  ["길이", [
+    ["1mm", "신용카드 한 장의 두께쯤이에요. 1cm를 10칸으로 나눈 한 칸이에요."],
+    ["1cm", "새끼손가락 손톱의 너비쯤이에요. 자의 작은 숫자 한 칸이에요."],
+    ["10cm", "어른 손바닥의 너비쯤, 새 지우개 두 개를 이은 길이쯤이에요."],
+    ["30cm", "긴 자 하나의 길이예요. 공책 세로 길이보다 조금 길어요."],
+    ["1m", "어린이 두 걸음쯤, 문손잡이까지의 높이쯤이에요. 100cm예요."],
+    ["1km", "걸어서 약 15분 걸리는 거리예요. 200m 운동장 트랙 5바퀴예요. 1000m예요."],
+  ]],
+  ["무게", [
+    ["1g", "종이 클립 1개, 지폐 1장의 무게쯤이에요."],
+    ["10g", "500원짜리 동전 1개(약 8g)보다 조금 무거워요. 연필 2자루쯤이에요."],
+    ["100g", "작은 귤 1개, 달걀 2개(1개 약 50~60g)쯤이에요."],
+    ["1kg", "1L 생수 한 병의 무게예요. 1000g이에요."],
+    ["1t", "작은 승용차 한 대쯤, 어른 15명쯤의 무게예요. 1000kg이에요."],
+  ]],
+  ["들이", [
+    ["1mL", "물약 스포이트로 약 20방울이에요."],
+    ["200mL", "작은 우유갑 하나예요."],
+    ["1L", "큰 우유갑 하나, 생수 큰 병 하나예요. 1000mL예요."],
+  ]],
+  ["시간", [
+    ["1초", "\"하나\" 하고 천천히 말하는 동안이에요. 심장이 한 번 뛰는 시간쯤이에요."],
+    ["10초", "손뼉을 천천히 10번 치는 동안이에요."],
+    ["1분", "60초예요. 손 씻기(30초)를 두 번 하는 시간이에요."],
+    ["10분", "쉬는 시간 한 번이에요."],
+    ["1시간", "60분이에요. 수업 한 시간(40분)과 쉬는 시간(10분)을 하고 10분이 더 지나야 해요."],
+  ]],
+];
+const BMAP = {}; BENCH.forEach(([, l]) => l.forEach(([u, t]) => BMAP[u] = t));
+const BFOR = { mm: ["1mm", "1cm"], cm: ["1cm", "10cm", "30cm", "1m"], m: ["1m", "30cm", "1km"], km: ["1km", "1m"], g: ["1g", "10g", "100g", "1kg"], kg: ["1kg", "100g", "1t"], t: ["1t", "1kg"], mL: ["1mL", "200mL", "1L"], L: ["1L", "200mL"], "초": ["1초", "10초", "1분"], "분": ["1분", "10분", "1시간"], "시간": ["1시간", "10분"] };
+document.getElementById("dictBody").innerHTML = BENCH.map(([k, l]) => `<h4>${k}</h4><ul>${l.map(([u, t]) => `<li><b>${u}</b><span>${t}</span></li>`).join("")}</ul>`).join("");
 /* [종류, 문제, 단위, 정답, 설명] */
 const Q = [
 ["길이", "교실 문의 높이는 약 몇 cm일까요?", "cm", 200, "어른 키(약 170cm)보다 한 뼘 반쯤 더 높아요. 약 2m예요."],
@@ -275,6 +318,9 @@ function render() {
   $("qn").textContent = `${G.k + 1} / ${G.total}번 문제 · ${it[0]}`;
   $("qt").textContent = it[1];
   $("unit").textContent = `단위: ${it[2]}`;
+  const bl = BFOR[it[2]];
+  $("bench").hidden = !bl || open;
+  if (bl) $("bench").innerHTML = "💡 기준 떠올리기<br>" + bl.slice(0, 3).map(u => `<b>${u}</b> ≈ ${BMAP[u]}`).join("<br>");
   $("inputArea").hidden = G.phase !== "input";
   if (G.phase === "input") { $("guess").placeholder = `${G.tm[ci].name}의 어림값`; $("guess").style.borderColor = G.tm[ci].c; $("hint").textContent = `${G.tm[ci].name} 차례예요. 다른 모둠은 화면을 보지 않기!`; }
   $("openBtn").hidden = G.phase !== "ready";

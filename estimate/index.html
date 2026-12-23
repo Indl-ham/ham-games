@@ -52,6 +52,7 @@ button:disabled{opacity:.4;cursor:default}
 .tm{border:3px solid var(--line);border-radius:18px;padding:12px;background:var(--panel);text-align:center;display:grid;gap:6px;position:relative}
 .tm.now{border-color:var(--c);box-shadow:0 6px 18px color-mix(in oklab,var(--c) 30%,transparent)}
 .tm h3{margin:0;font-size:20px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm.edit{cursor:pointer}.tm.edit:hover{transform:translateY(-2px)}.tm.edit:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .tm .g{font-family:Jua,sans-serif;font-size:28px;min-height:40px}
 .tm .s{font-size:14px;color:var(--muted)}
 .tm.win{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in oklab,var(--acc) 45%,transparent)}
@@ -285,13 +286,13 @@ function startGame() {
   show("play"); render(); $("guess").focus();
 }
 const q = () => Q[G.pool[G.k]];
-const curT = () => G.tm.findIndex(t => t.g == null);
+const curT = () => G.edit != null ? G.edit : G.tm.findIndex(t => t.g == null);
 
 function submit() {
   const v = parseFloat($("guess").value);
   if (!(v >= 0)) { $("hint").textContent = "0보다 크거나 같은 숫자를 넣어 주세요."; return; }
   const i = curT(); if (i < 0) return;
-  G.tm[i].g = v; $("guess").value = ""; tone(520 + i * 60);
+  G.tm[i].g = v; G.edit = null; $("guess").value = ""; tone(520 + i * 60);
   if (curT() < 0) G.phase = "ready";
   render();
   if (G.phase === "input") $("guess").focus(); else $("openBtn").focus();
@@ -313,7 +314,7 @@ function next() {
   G.k++;
   if (G.k >= G.total) return finish();
   G.tm.forEach(t => { t.g = null; t.pts = 0; t.rank = null; });
-  G.phase = "input"; render(); $("guess").focus();
+  G.edit = null; G.phase = "input"; render(); $("guess").focus();
 }
 function finish() {
   const r = [...G.tm].sort((a, b) => b.score - a.score);
@@ -331,15 +332,16 @@ function render() {
   $("bench").hidden = !bl.length || open;
   if (bl.length) $("bench").innerHTML = "💡 기준 떠올리기<br>" + bl.map(u => `<b>${u}</b> ≈ ${BMAP[u]}`).join("<br>");
   $("inputArea").hidden = G.phase !== "input";
-  if (G.phase === "input") { $("guess").placeholder = `${G.tm[ci].name}의 어림값`; $("guess").style.borderColor = G.tm[ci].c; $("hint").textContent = `${G.tm[ci].name} 차례예요. 다른 모둠은 화면을 보지 않기!`; }
+  if (G.phase === "input") { $("guess").placeholder = `${G.tm[ci].name}의 어림값`; $("guess").style.borderColor = G.tm[ci].c; $("hint").textContent = G.edit != null ? `✏️ ${G.tm[ci].name} 어림값을 다시 넣어요. (카드를 한 번 더 누르면 그대로 두기)` : `${G.tm[ci].name} 차례예요. 다른 모둠은 화면을 보지 않기!${G.tm.some(t => t.g != null) ? " · 잘못 넣었으면 그 모둠 카드를 눌러 고쳐요." : ""}`; }
   $("openBtn").hidden = G.phase !== "ready";
   $("nextBtn").hidden = !open;
   $("nextBtn").textContent = G.k + 1 >= G.total ? "결과 보기 →" : "다음 문제 →";
   $("teams").innerHTML = G.tm.map((t, i) => {
     const g = t.g == null ? (i === ci && G.phase === "input" ? "입력 중…" : "") : open ? `${num(t.g)}${it[2]}` : "●●●";
-    return `<div class="tm${G.phase === "input" && i === ci ? " now" : ""}${open && t.rank === 0 ? " win" : ""}" style="--c:${t.c}">${open && t.rank === 0 ? '<span class="medal">가장 가까움</span>' : ""}
+    const can = G.tm.length > 1 && (G.phase === "input" || G.phase === "ready") && (t.g != null || i === G.edit);
+    return `<div data-i="${i}"${can ? ' role="button" tabindex="0" title="눌러서 다시 넣기"' : ""} class="tm${can ? " edit" : ""}${G.phase === "input" && i === ci ? " now" : ""}${open && t.rank === 0 ? " win" : ""}" style="--c:${t.c}">${open && t.rank === 0 ? '<span class="medal">가장 가까움</span>' : ""}
       <h3>${esc(t.name)}</h3><div class="g">${g}</div>
-      <div class="s">${open ? `차이 ${num(+t.d.toFixed(2))}${it[2]} · +${t.pts}점<br>` : ""}모두 ${t.score}점</div></div>`;
+      <div class="s">${can && !open ? `<span style="color:var(--main)">${i === G.edit ? "✏️ 고치는 중" : "✏️ 눌러서 고치기"}</span><br>` : ""}${open ? `차이 ${num(+t.d.toFixed(2))}${it[2]} · +${t.pts}점<br>` : ""}모두 ${t.score}점</div></div>`;
   }).join("");
   $("reveal").hidden = $("line").hidden = !open;
   if (open) {
@@ -352,6 +354,16 @@ function render() {
   }
 }
 
+function editTeam(i) {
+  if (!G || !(G.phase === "input" || G.phase === "ready") || G.tm.length < 2) return;
+  if (G.edit === i) G.edit = null;            // 한 번 더 누르면 그대로 두기
+  else if (G.tm[i].g != null) G.edit = i; else return;
+  G.phase = curT() < 0 ? "ready" : "input";
+  $("guess").value = ""; render();
+  if (G.phase === "input") $("guess").focus(); else $("openBtn").focus();
+}
+$("teams").addEventListener("click", e => { const c = e.target.closest(".tm.edit"); if (c) editTeam(+c.dataset.i); });
+$("teams").addEventListener("keydown", e => { const c = e.target.closest(".tm.edit"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); editTeam(+c.dataset.i); } });
 $("form").addEventListener("submit", e => { e.preventDefault(); submit(); });
 $("openBtn").onclick = open;
 $("nextBtn").onclick = next;
